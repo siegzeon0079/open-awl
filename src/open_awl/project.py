@@ -22,7 +22,18 @@ _SUBBLK_TYPE_CODES: dict[int, str] = {
 
 _VALID_BLOCK_TYPES = {"OB", "FC", "FB", "DB"}
 
-_GRAPH_LANG_CODES = {7, 70}
+_GRAPH_LANG_CODES = {6, 7, 70}
+
+_BLKLANG_NAMES: dict[int, str] = {
+    1: "STL",
+    2: "LAD",
+    3: "FBD",
+    4: "SCL",
+    5: "DB",
+    6: "S7-GRAPH",
+    7: "S7-GRAPH",
+    70: "S7-GRAPH",
+}
 
 
 @dataclass
@@ -137,13 +148,21 @@ def _detect_language(raw_lang: Any, title: str, family: str, comment: str) -> tu
     if "S7-GRAPH" in combined or "S7GRAPH" in combined:
         return ("S7-GRAPH", True)
 
-    if isinstance(raw_lang, (int, float)) and int(raw_lang) in _GRAPH_LANG_CODES:
-        return ("S7-GRAPH", True)
+    if isinstance(raw_lang, (int, float)):
+        code = int(raw_lang)
+        if code in _GRAPH_LANG_CODES:
+            return ("S7-GRAPH", True)
+        if code in _BLKLANG_NAMES:
+            return (_BLKLANG_NAMES[code], False)
 
     if raw_lang is not None:
         lang_str = str(raw_lang).strip().upper()
-        if lang_str.isdigit() and int(lang_str) in _GRAPH_LANG_CODES:
-            return ("S7-GRAPH", True)
+        if lang_str.isdigit():
+            code = int(lang_str)
+            if code in _GRAPH_LANG_CODES:
+                return ("S7-GRAPH", True)
+            if code in _BLKLANG_NAMES:
+                return (_BLKLANG_NAMES[code], False)
         if "GRAPH" in lang_str:
             return ("S7-GRAPH", True)
         if lang_str:
@@ -260,11 +279,11 @@ def load_project(path: str | Path) -> S7Project:
                 except (ValueError, TypeError):
                     bnum = 0
 
-                title = str(_pick(rec, ("TITLE", "NAME", "BLKNAME")) or "").strip()
-                author = str(_pick(rec, ("AUTHOR",)) or "").strip()
-                family = str(_pick(rec, ("FAMILY",)) or "").strip()
+                title = str(_pick(rec, ("TITLE", "NAME", "BLKNAME", "BLOCKNAME")) or "").strip()
+                author = str(_pick(rec, ("AUTHOR", "USERNAME")) or "").strip()
+                family = str(_pick(rec, ("FAMILY", "BLOCKFNAME")) or "").strip()
                 comment = str(_pick(rec, ("COMMENT", "DESC")) or "").strip()
-                raw_lang = _pick(rec, ("LANG", "LANGCODE", "LANGUAGE"))
+                raw_lang = _pick(rec, ("BLKLANG", "LANG", "LANGCODE", "LANGUAGE"))
                 language, is_graph = _detect_language(raw_lang, title, family, comment)
 
                 flags: list[str] = []
@@ -275,6 +294,15 @@ def load_project(path: str | Path) -> S7Project:
                 memo_ptr = _pick(rec, ("MC5CODE", "CODE", "BLKDATA", "MC7", "MEMOPTR"))
                 if dbt is not None and isinstance(memo_ptr, int) and memo_ptr > 0:
                     raw_mc7 = dbt.read_raw(memo_ptr)
+
+                raw_mc5len = _pick(rec, ("MC5LEN",))
+                if raw_mc5len is not None:
+                    try:
+                        mc5len = int(raw_mc5len)
+                        if mc5len > 0 and len(raw_mc7) > mc5len:
+                            raw_mc7 = raw_mc7[:mc5len]
+                    except (ValueError, TypeError):
+                        pass
 
                 disasm: DisassemblyResult | None = None
                 if btype in ("OB", "FC", "FB") and raw_mc7:

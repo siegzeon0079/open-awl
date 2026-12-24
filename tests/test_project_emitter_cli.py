@@ -84,3 +84,73 @@ def test_cli_inspect_export_and_batch(
     assert batch_summary["projects_found"] == 1
     assert batch_summary["projects_succeeded"] == 1
     assert (batch_out / "DemoPlant" / "awl" / "OB_1.awl").exists()
+
+
+def test_step7_v5_blklang_mc5len_and_metadata(tmp_path: Path) -> None:
+    from conftest import build_dbf, build_dbt
+
+    subblk = build_dbf(
+        fields=[
+            ("SUBBLKTYP", "C", 5, 0),
+            ("BLKNUMBER", "C", 5, 0),
+            ("BLKLANG", "C", 5, 0),
+            ("MC5LEN", "N", 11, 0),
+            ("BLOCKNAME", "C", 8, 0),
+            ("BLOCKFNAME", "C", 8, 0),
+            ("USERNAME", "C", 8, 0),
+            ("MC5CODE", "M", 10, 0),
+        ],
+        rows=[
+            (
+                False,
+                {
+                    "SUBBLKTYP": "00014",
+                    "BLKNUMBER": "00001",
+                    "BLKLANG": "00006",
+                    "MC5LEN": 2,
+                    "BLOCKNAME": "SEQ_FB",
+                    "BLOCKFNAME": "CELL",
+                    "USERNAME": "ENG",
+                    "MC5CODE": 1,
+                },
+            ),
+            (
+                False,
+                {
+                    "SUBBLKTYP": "00012",
+                    "BLKNUMBER": "00002",
+                    "BLKLANG": "00004",
+                    "MC5LEN": 2,
+                    "BLOCKNAME": "CALC_FC",
+                    "BLOCKFNAME": "MATH",
+                    "USERNAME": "ENG",
+                    "MC5CODE": 2,
+                },
+            ),
+        ],
+    )
+    # Append 2 trailing garbage bytes beyond MC5LEN=2 to verify slicing
+    dbt = build_dbt({1: bytes([0x65, 0x00, 0xDE, 0xAD]), 2: bytes([0x65, 0x00, 0xBE, 0xEF])})
+
+    zip_path = tmp_path / "V5Proj.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("V5Proj/ombstx/offline/00000001/SUBBLK.DBF", subblk)
+        zf.writestr("V5Proj/ombstx/offline/00000001/SUBBLK.DBT", dbt)
+
+    project = load_project(zip_path)
+    assert len(project.blocks) == 2
+
+    fb1 = next(b for b in project.blocks if b.label == "FB 1")
+    assert fb1.language == "S7-GRAPH"
+    assert fb1.is_s7_graph is True
+    assert fb1.title == "SEQ_FB"
+    assert fb1.family == "CELL"
+    assert fb1.author == "ENG"
+    assert len(fb1.raw_mc7) == 2
+    assert fb1.unknown_count == 0
+
+    fc2 = next(b for b in project.blocks if b.label == "FC 2")
+    assert fc2.language == "SCL"
+    assert fc2.is_s7_graph is False
+    assert len(fc2.raw_mc7) == 2
+    assert fc2.unknown_count == 0

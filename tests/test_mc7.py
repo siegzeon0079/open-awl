@@ -59,3 +59,54 @@ def test_s5time_and_control_flow() -> None:
         "NOP    0",
         "BE",
     ]
+
+
+def test_real_s7_mc7_opcodes_and_local_temps() -> None:
+    bytecode = bytes([
+        0x68, 0x1D,                          # SET
+        0x30, 0x03, 0x00, 0x01,              # L 1
+        0x7E, 0x66, 0x00, 0x02,              # T LW 2
+        0x7E, 0x62, 0x00, 0x02,              # L LW 2
+        0x59, 0x00,                          # -I
+        0x60, 0x01,                          # MOD
+        0x70, 0x02,                          # TAK
+        0x21, 0x80,                          # ==I
+        0xFF, 0xB8, 0x00, 0x04,              # JCN M001E
+        0x38, 0x01, 0x40, 0x00, 0x00, 0x00,  # L 2
+        0x60, 0x07,                          # *R
+        0x30, 0x0C, 0x20, 0x05,              # L S5T#5S
+        0x1C, 0x01,                          # SD T 1
+        0xF8, 0x01,                          # A T 1
+        0xFB, 0xC2, 0x00, 0x02,              # L P#W 2
+        0xFB, 0xC6, 0x00, 0x04,              # T P#W 4
+        0x3D, 0x01,                          # CALL FC 1
+        0x10, 0x03,                          # BLD 3
+        0x41, 0x60, 0x00, 0x14,              # = L 20.0
+        0x68, 0x1C,                          # SAVE
+        0xFF, 0xFF,                          # NOP 1
+    ])
+    result = disassemble(bytecode)
+    assert result.unknown_count == 0
+    assert result.to_awl_lines() == [
+        "SET",
+        "L      1",
+        "T      LW 2",
+        "L      LW 2",
+        "-I",
+        "MOD",
+        "TAK",
+        "==I",
+        "JCN    M001E",
+        "L      2",
+        "*R",
+        "L      S5T#5S",
+        "SD     T 1",
+        "A      T 1",
+        "L      P#W 2",
+        "T      P#W 4",
+        "CALL   FC 1",
+        "BLD    3",
+        "=      L 20.0",
+        "SAVE",
+        "NOP    1",
+    ]

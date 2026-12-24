@@ -93,18 +93,33 @@ _FIXED_2BYTE: dict[int, tuple[str, str]] = {
     0x7901: ("-I", ""),
     0x7902: ("*I", ""),
     0x7903: ("/I", ""),
+    0x5900: ("-I", ""),
+    0x6001: ("MOD", ""),
     # Integer comparisons
     0x7000: ("==I", ""),
     0x7001: ("<>I", ""),
-    0x7002: (">I", ""),
+    0x7002: ("TAK", ""),
     0x7003: ("<I", ""),
     0x7004: (">=I", ""),
     0x7005: ("<=I", ""),
-    # Real math
+    0x2180: ("==I", ""),
+    0x21A0: (">=I", ""),
+    0x21C0: ("<=I", ""),
+    # Real math & comparisons (verified S7 MC7)
+    0x6003: ("+R", ""),
+    0x6007: ("*R", ""),
+    0x600B: ("-R", ""),
+    0x600F: ("/R", ""),
+    0x3120: (">R", ""),
+    0x3160: ("<R", ""),
     0x7B00: ("+R", ""),
     0x7B01: ("-R", ""),
     0x7B02: ("*R", ""),
     0x7B03: ("/R", ""),
+    # Stack / control / display (verified S7 MC7)
+    0x681C: ("SAVE", ""),
+    0x681D: ("SET", ""),
+    0xFFFF: ("NOP", "1"),
 }
 
 # 2-byte bit-address instructions: (opcode_hi, byte_addr_and_bit_lo)
@@ -182,11 +197,27 @@ _LOAD_TRANSFER_AREA: dict[int, tuple[str, str]] = {
     0x5B: ("T", "DBD"),
 }
 
+# 4-byte local temp & parameter addressing (verified S7 MC7)
+_LOCAL_AND_PARAM_4BYTE: dict[int, tuple[str, str]] = {
+    0x7E61: ("L", "LB"),
+    0x7E62: ("L", "LW"),
+    0x7E63: ("L", "LD"),
+    0x7E65: ("T", "LB"),
+    0x7E66: ("T", "LW"),
+    0x7E67: ("T", "LD"),
+    0xFBC2: ("L", "P#W"),
+    0xFBC3: ("L", "P#D"),
+    0xFBC6: ("T", "P#W"),
+    0xFBC7: ("T", "P#D"),
+}
+
 # 4-byte control-flow & block-call instructions: (opcode_word, mnemonic, mode)
 _CALL_AND_JUMP_4BYTE: dict[int, tuple[str, str]] = {
     0xFB00: ("JU", "rel"),
     0xFB01: ("JC", "rel"),
     0xFB02: ("JCN", "rel"),
+    0x700B: ("JU", "rel"),
+    0xFFB8: ("JCN", "rel"),
     0xFB10: ("CALL", "FC"),
     0xFB11: ("CALL", "FB"),
     0xFB12: ("UC", "FC"),
@@ -260,6 +291,152 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             mnemonic, operand = _FIXED_2BYTE[word]
             instructions.append(
                 Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic=mnemonic, operand=operand)
+            )
+            decoded += 1
+            pos += 2
+            continue
+
+        # 1a. Real S7 MC7 4-byte Load 16-bit integer immediate: 0x3003 <int16>
+        if word == 0x3003 and pos + 4 <= length:
+            imm16 = struct.unpack_from(">h", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 4],
+                    mnemonic="L",
+                    operand=str(imm16),
+                )
+            )
+            decoded += 1
+            pos += 4
+            continue
+
+        # 1b. Real S7 MC7 4-byte Load S5TIME: 0x300C <s5time16>
+        if word == 0x300C and pos + 4 <= length:
+            s5word = struct.unpack_from(">H", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 4],
+                    mnemonic="L",
+                    operand=format_s5time(s5word),
+                )
+            )
+            decoded += 1
+            pos += 4
+            continue
+
+        # 1c. Real S7 MC7 6-byte Load 32-bit IEEE-754 real: 0x3801 <float32>
+        if word == 0x3801 and pos + 6 <= length:
+            fval = struct.unpack_from(">f", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 6],
+                    mnemonic="L",
+                    operand=f"{fval:g}",
+                )
+            )
+            decoded += 1
+            pos += 6
+            continue
+
+        # 1d. Real S7 MC7 6-byte Load 32-bit immediate: 0x3803 <imm32>
+        if word == 0x3803 and pos + 6 <= length:
+            imm32 = struct.unpack_from(">I", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 6],
+                    mnemonic="L",
+                    operand=f"DW#16#{imm32:08X}",
+                )
+            )
+            decoded += 1
+            pos += 6
+            continue
+
+        # 1e. Real S7 MC7 4-byte local temp & parameter addressing
+        if word in _LOCAL_AND_PARAM_4BYTE and pos + 4 <= length:
+            mnemonic, area = _LOCAL_AND_PARAM_4BYTE[word]
+            offset_val = struct.unpack_from(">H", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 4],
+                    mnemonic=mnemonic,
+                    operand=f"{area} {offset_val}",
+                )
+            )
+            decoded += 1
+            pos += 4
+            continue
+
+        # 1f. Real S7 MC7 BLD <n>: 0x10 <n>
+        if hi == 0x10:
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 2],
+                    mnemonic="BLD",
+                    operand=str(lo),
+                )
+            )
+            decoded += 1
+            pos += 2
+            continue
+
+        # 1g. Real S7 MC7 CALL FC <n>: 0x3D <n>
+        if hi == 0x3D:
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 2],
+                    mnemonic="CALL",
+                    operand=f"FC {lo}",
+                )
+            )
+            decoded += 1
+            pos += 2
+            continue
+
+        # 1h. Real S7 MC7 4-byte = L <byte>.0: 0x4160 <byte>
+        if word == 0x4160 and pos + 4 <= length:
+            byte_addr = struct.unpack_from(">H", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 4],
+                    mnemonic="=",
+                    operand=f"L {byte_addr}.0",
+                )
+            )
+            decoded += 1
+            pos += 4
+            continue
+
+        # 1i. Real S7 MC7 timer SD T <n> (0x1C <n>) and A T <n> (0xF8 <n>)
+        if hi == 0x1C:
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 2],
+                    mnemonic="SD",
+                    operand=f"T {lo}",
+                )
+            )
+            decoded += 1
+            pos += 2
+            continue
+
+        if hi == 0xF8:
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 2],
+                    mnemonic="A",
+                    operand=f"T {lo}",
+                )
             )
             decoded += 1
             pos += 2
