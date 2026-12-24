@@ -13,6 +13,8 @@ from typing import Union
 
 __all__ = [
     "Contact",
+    "EdgeContact",
+    "CompareBox",
     "And",
     "Or",
     "Xor",
@@ -20,6 +22,7 @@ __all__ = [
     "LogicNode",
     "Coil",
     "TimerBox",
+    "CounterBox",
     "OutputNode",
     "Rung",
     "ParsedNetwork",
@@ -31,6 +34,19 @@ __all__ = [
 class Contact:
     operand: str
     negated: bool = False
+
+
+@dataclass(frozen=True)
+class EdgeContact:
+    kind: str  # "FP", "FN"
+    operand: str
+
+
+@dataclass(frozen=True)
+class CompareBox:
+    op: str  # "==I", "<>I", ">I", "<I", ">=I", "<=I", and D/R variants
+    left: str
+    right: str
 
 
 @dataclass(frozen=True)
@@ -53,7 +69,7 @@ class Not:
     child: LogicNode
 
 
-LogicNode = Union[Contact, And, Or, Xor, Not]
+LogicNode = Union[Contact, EdgeContact, CompareBox, And, Or, Xor, Not]
 
 
 @dataclass(frozen=True)
@@ -69,7 +85,14 @@ class TimerBox:
     preset: str
 
 
-OutputNode = Union[Coil, TimerBox]
+@dataclass(frozen=True)
+class CounterBox:
+    kind: str  # "CU", "CD", "S"
+    counter: str
+    preset: str = ""
+
+
+OutputNode = Union[Coil, TimerBox, CounterBox]
 
 
 @dataclass(frozen=True)
@@ -90,11 +113,19 @@ class ParsedNetwork:
 
 _BENIGN_OPS = frozenset({"BLD", "NOP", "BE", "BEU"})
 _BIT_OPS = frozenset({"A", "AN", "O", "ON", "X", "XN"})
+_EDGE_OPS = frozenset({"FP", "FN"})
+_COMPARE_OPS = frozenset({
+    "==I", "<>I", ">I", "<I", ">=I", "<=I",
+    "==D", "<>D", ">D", "<D", ">=D", "<=D",
+    "==R", "<>R", ">R", "<R", ">=R", "<=R",
+})
 _PAREN_OPEN_OPS = frozenset({"A(", "AN(", "O(", "ON(", "X(", "XN("})
 _COIL_OPS = frozenset({"=", "S", "R"})
 _TIMER_OPS = frozenset({"SD", "SE", "SF", "SS", "SP"})
+_COUNTER_OPS = frozenset({"CU", "CD"})
 _END_BLOCK_PREFIXES = ("END_FUNCTION", "END_ORGANIZATION_BLOCK", "END_DATA_BLOCK")
 _S5T_RE = re.compile(r"^S5T#", re.IGNORECASE)
+_C_PRESET_RE = re.compile(r"^C#", re.IGNORECASE)
 
 
 def _combine_and(left: LogicNode | None, right: LogicNode) -> LogicNode:
@@ -233,6 +264,8 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
     outputs: list[OutputNode] = []
     in_outputs = False
     pending_preset: str | None = None
+    pending_counter_preset: str | None = None
+    pending_loads: list[str] = []
 
     def _flush_rung() -> None:
         nonlocal or_terms, current, outputs, in_outputs
@@ -270,11 +303,17 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
         if op in _BENIGN_OPS:
             continue
 
+        # Any pending 2-load buffer must be consumed immediately by a comparator
+        if pending_loads and op not in _COMPARE_OPS and not (op == "L" and len(pending_loads) == 1):
+            return _unsupported(f"STL-only instruction: L {pending_loads[0]}")
+
         # Nested group open: A(, AN(, O(, ON(, X(, XN(
         if op in _PAREN_OPEN_OPS:
             if in_outputs and not stack:
                 if pending_preset is not None:
                     return _unsupported("Dangling timer preset load: L " + pending_preset)
+                if pending_counter_preset is not None:
+                    return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
                 _flush_rung()
             stack.append((op[:-1], or_terms, current))
             or_terms = []
@@ -306,6 +345,28 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
             current = _negate(current)
             continue
 
+        # Edge detection contacts: FP <op>, FN <op>
+        if op in _EDGE_OPS:
+            if not operand:
+                return _unsupported(f"Missing operand for instruction: {op}")
+            if in_outputs and not stack:
+                if pending_preset is not None:
+                    return _unsupported("Dangling timer preset load: L " + pending_preset)
+                if pending_counter_preset is not None:
+                    return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
+                _flush_rung()
+            current = _combine_and(current, EdgeContact(kind=op, operand=operand))
+            continue
+
+        # Comparators: ==I, <>I, >I, <I, >=I, <=I (plus D and R variants)
+        if op in _COMPARE_OPS:
+            if len(pending_loads) != 2:
+                return _unsupported(f"Comparator '{op}' without two preceding L loads")
+            left_op, right_op = pending_loads
+            pending_loads.clear()
+            current = _combine_and(current, CompareBox(op=op, left=left_op, right=right_op))
+            continue
+
         # Bit logic instructions (and bare O for OR-combining AND terms)
         if op in _BIT_OPS:
             if op == "O" and not operand:
@@ -324,6 +385,8 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
             if in_outputs and not stack:
                 if pending_preset is not None:
                     return _unsupported("Dangling timer preset load: L " + pending_preset)
+                if pending_counter_preset is not None:
+                    return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
                 _flush_rung()
 
             negated = op.endswith("N")
@@ -332,7 +395,7 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
             current = _combine(base_op, current, node)
             continue
 
-        # Coil outputs: =, S, R
+        # Coil outputs: =, S, R (and Counter preset set: L C#...; S C...)
         if op in _COIL_OPS:
             if stack:
                 return _unsupported(f"Coil instruction '{op}' inside unclosed parenthesis")
@@ -340,21 +403,57 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
                 return _unsupported(f"Missing operand for instruction: {op}")
             if pending_preset is not None:
                 return _unsupported("Dangling timer preset load: L " + pending_preset)
+            if op == "S" and pending_counter_preset is not None:
+                in_outputs = True
+                outputs.append(CounterBox(kind="S", counter=operand, preset=pending_counter_preset))
+                pending_counter_preset = None
+                continue
+            if pending_counter_preset is not None:
+                return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
             in_outputs = True
             outputs.append(Coil(kind=op, operand=operand))
             continue
 
-        # S5 timer preset load: L S5T#...
+        # Load instruction: S5 timer preset (L S5T#...), counter preset (L C#...), or comparator operand
         if op == "L":
-            if stack:
-                return _unsupported("Load instruction 'L' inside unclosed parenthesis")
-            if operand and _S5T_RE.match(operand):
-                if pending_preset is not None:
+            if not operand:
+                return _unsupported("Missing operand for instruction: L")
+            if not stack and _S5T_RE.match(operand):
+                if pending_preset is not None or pending_counter_preset is not None or pending_loads:
                     return _unsupported("Consecutive timer preset loads: L " + operand)
                 pending_preset = operand
                 in_outputs = True
                 continue
-            return _unsupported(f"STL-only instruction: L {operand}".strip())
+            if not stack and _C_PRESET_RE.match(operand):
+                if pending_counter_preset is not None or pending_preset is not None or pending_loads:
+                    return _unsupported("Consecutive counter preset loads: L " + operand)
+                pending_counter_preset = operand
+                in_outputs = True
+                continue
+            if in_outputs and not stack and not pending_loads:
+                if pending_preset is not None:
+                    return _unsupported("Dangling timer preset load: L " + pending_preset)
+                if pending_counter_preset is not None:
+                    return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
+                _flush_rung()
+            if len(pending_loads) >= 2:
+                return _unsupported(f"STL-only instruction: L {pending_loads[0]}")
+            pending_loads.append(operand)
+            continue
+
+        # S7 counter box: CU, CD
+        if op in _COUNTER_OPS:
+            if stack:
+                return _unsupported(f"Counter instruction '{op}' inside unclosed parenthesis")
+            if not operand:
+                return _unsupported(f"Missing counter operand for instruction: {op}")
+            if pending_preset is not None:
+                return _unsupported("Dangling timer preset load: L " + pending_preset)
+            if pending_counter_preset is not None:
+                return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
+            in_outputs = True
+            outputs.append(CounterBox(kind=op, counter=operand))
+            continue
 
         # S5 timer box: SD, SE, SF, SS, SP
         if op in _TIMER_OPS:
@@ -375,6 +474,10 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
         return _unsupported("Unclosed parenthesis '(' in network")
     if pending_preset is not None:
         return _unsupported("Dangling timer preset load: L " + pending_preset)
+    if pending_counter_preset is not None:
+        return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
+    if pending_loads:
+        return _unsupported(f"STL-only instruction: L {pending_loads[0]}")
 
     _flush_rung()
     return ParsedNetwork(

@@ -5,7 +5,10 @@ from __future__ import annotations
 from open_awl.logic_ast import (
     And,
     Coil,
+    CompareBox,
     Contact,
+    CounterBox,
+    EdgeContact,
     Not,
     Or,
     TimerBox,
@@ -119,3 +122,95 @@ def test_graceful_fallback_on_stl_only_instructions() -> None:
         assert nw.is_graphical is False
         assert nw.rungs == []
         assert expected_op in nw.unsupported_reason
+
+
+def test_edge_contacts_fp_and_fn() -> None:
+    awl = """
+NETWORK
+TITLE = Edge Detection
+      A      I 0.0
+      FP     M 10.0
+      =      M 10.1
+      A      I 0.1
+      FN     M 10.2
+      =      M 10.3
+"""
+    nw = parse_awl_networks(awl)[0]
+    assert nw.is_graphical is True
+    assert len(nw.rungs) == 2
+    assert nw.rungs[0].condition == And((Contact("I 0.0"), EdgeContact("FP", "M 10.0")))
+    assert nw.rungs[0].outputs == (Coil("=", "M 10.1"),)
+    assert nw.rungs[1].condition == And((Contact("I 0.1"), EdgeContact("FN", "M 10.2")))
+    assert nw.rungs[1].outputs == (Coil("=", "M 10.3"),)
+
+
+def test_comparators_int_dint_real_standalone_and_nested() -> None:
+    awl = """
+NETWORK
+TITLE = Comparisons
+      L      MW 10
+      L      100
+      >I
+      A(
+      L      MD 20
+      L      L#50000
+      <=D
+      O(
+      L      MD 30
+      L      2.500000e+001
+      <>R
+      )
+      )
+      =      Q 0.0
+"""
+    nw = parse_awl_networks(awl)[0]
+    assert nw.is_graphical is True
+    assert len(nw.rungs) == 1
+    rung = nw.rungs[0]
+    assert rung.outputs == (Coil("=", "Q 0.0"),)
+    assert rung.condition == And(
+        (
+            CompareBox(">I", "MW 10", "100"),
+            Or(
+                (
+                    CompareBox("<=D", "MD 20", "L#50000"),
+                    CompareBox("<>R", "MD 30", "2.500000e+001"),
+                )
+            ),
+        )
+    )
+
+
+def test_s7_counters_cu_cd_preset_set_and_reset() -> None:
+    awl = """
+NETWORK
+TITLE = Part Counter
+      A      I 0.0
+      CU     C 1
+      A      I 0.1
+      CD     C 1
+      A      I 0.2
+      L      C#5
+      S      C 1
+      A      I 0.3
+      R      C 1
+"""
+    nw = parse_awl_networks(awl)[0]
+    assert nw.is_graphical is True
+    assert len(nw.rungs) == 4
+    assert nw.rungs[0].outputs == (CounterBox("CU", "C 1"),)
+    assert nw.rungs[1].outputs == (CounterBox("CD", "C 1"),)
+    assert nw.rungs[2].outputs == (CounterBox("S", "C 1", "C#5"),)
+    assert nw.rungs[3].outputs == (Coil("R", "C 1"),)
+
+
+def test_unsupported_loads_and_transfers_stay_non_graphical() -> None:
+    for snippet in [
+        "      L      MW 10\n      T      MW 20\n",
+        "      L      P#0.0\n",
+        "      L      10\n      L      20\n",
+    ]:
+        nw = parse_awl_networks(f"NETWORK\nTITLE = NonGraph\n{snippet}")[0]
+        assert nw.is_graphical is False
+        assert nw.rungs == []
+        assert "L " in nw.unsupported_reason
