@@ -54,9 +54,28 @@ open-awl xref ruta/al/proyecto.zip --format md -o out/xref.md
 # Abrir el inspector local en el navegador (sin dependencias externas)
 open-awl ui --port 8765
 
+# Calcular un diff semántico entre dos proyectos (Markdown o JSON)
+open-awl diff proyecto_v1.zip proyecto_v2.zip --format md -o out/diff.md
+
+# Ejecutar el analizador estático PLC (Markdown, JSON o SARIF 2.1.0)
+open-awl lint ruta/al/proyecto.zip --format sarif -o out/lint.sarif --fail-on-error
+
 # Convertir por lotes una carpeta con archivos .zip y directorios .s7p
 open-awl batch ruta/a/proyectos -o out/lote
 ```
+
+## Analizador Estático PLC
+
+`open-awl lint` ejecuta seis reglas *clean-room* sobre bloques de usuario no marcados y fuentes `.scl`, con exportación opcional a SARIF 2.1.0:
+
+| Regla | Nombre | Severidad | Descripción |
+| --- | --- | --- | --- |
+| `OA001` | `DuplicateCoilWrite` | `ERROR` | Mismo bit o símbolo escrito por múltiples bobinas `=`. |
+| `OA002` | `SetResetImbalance` | `WARNING` | Bit escrito con `S` (Set) sin `R` (Reset) correspondiente, o viceversa. |
+| `OA003` | `DuplicateFbInstanceDb` | `WARNING` | Mismo DB de instancia (`DBn`) reutilizado en múltiples llamadas `CALL FBx, DBy`. |
+| `OA004` | `UnresolvedMc7Opcode` | `INFO` | Instrucción MC7 no decodificada en un bloque de usuario no marcado. |
+| `OA005` | `SclCaseMissingElse` | `WARNING` | Sentencia `CASE ... OF` en `.scl` sin rama `ELSE`. |
+| `OA006` | `SclUnboundedLoop` | `WARNING` | Bucle `WHILE TRUE` o `REPEAT ... UNTIL FALSE` en `.scl` sin `EXIT` ni `RETURN`. |
 
 ## Limitaciones Actuales
 

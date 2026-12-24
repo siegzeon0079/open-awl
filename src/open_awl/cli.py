@@ -7,8 +7,10 @@ import json
 from pathlib import Path
 from typing import Sequence
 
+from .diff import diff_projects, format_diff_markdown
 from .emitter import export_project
 from .html_dossier import render_html_dossier
+from .linter import format_lint_markdown, format_lint_sarif, lint_project, summarize_lint
 from .project import load_project
 from .web_ui import serve_ui
 from .xref import build_xref
@@ -109,6 +111,50 @@ def _cmd_xref(args: argparse.Namespace) -> int:
         print(f"Wrote xref ({args.format}) -> {out_path}")
     else:
         print(text, end="")
+    return 0
+
+
+def _cmd_diff(args: argparse.Namespace) -> int:
+    old_project = load_project(args.old_path)
+    new_project = load_project(args.new_path)
+    diff = diff_projects(old_project, new_project)
+    text = (
+        json.dumps(diff, indent=2)
+        if args.format == "json"
+        else format_diff_markdown(diff)
+    )
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text, encoding="utf-8")
+        print(f"Wrote diff ({args.format}) -> {out_path}")
+    else:
+        print(text, end="")
+    return 0
+
+
+def _cmd_lint(args: argparse.Namespace) -> int:
+    project = load_project(args.path)
+    findings = lint_project(project)
+    summary = summarize_lint(findings)
+    if args.format == "json":
+        text = json.dumps({"project": project.name, "summary": summary, "findings": findings}, indent=2) + "\n"
+    elif args.format == "sarif":
+        sarif = format_lint_sarif(findings, source_uri=Path(args.path).name)
+        text = json.dumps(sarif, indent=2) + "\n"
+    else:
+        text = format_lint_markdown(findings, project.name)
+
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text, encoding="utf-8")
+        print(f"Wrote lint ({args.format}) -> {out_path}")
+    else:
+        print(text, end="")
+
+    if args.fail_on_error and summary["errors"] > 0:
+        return 1
     return 0
 
 
@@ -218,6 +264,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_xref.add_argument("--format", choices=("md", "json"), default="md", help="Output format.")
     p_xref.add_argument("-o", "--output", default="", help="Optional output file path.")
     p_xref.set_defaults(func=_cmd_xref)
+
+    p_diff = sub.add_parser("diff", help="Compute semantic diff between two .s7p/.zip projects.")
+    p_diff.add_argument("old_path", help="Path to baseline .s7p directory or .zip archive.")
+    p_diff.add_argument("new_path", help="Path to updated .s7p directory or .zip archive.")
+    p_diff.add_argument("--format", choices=("md", "json"), default="md", help="Output format.")
+    p_diff.add_argument("-o", "--output", default="", help="Optional output file path.")
+    p_diff.set_defaults(func=_cmd_diff)
+
+    p_lint = sub.add_parser("lint", help="Run static PLC linter (OA001-OA006) with SARIF 2.1.0 export.")
+    p_lint.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
+    p_lint.add_argument("--format", choices=("md", "json", "sarif"), default="md", help="Output format.")
+    p_lint.add_argument("-o", "--output", default="", help="Optional output file path.")
+    p_lint.add_argument("--fail-on-error", action="store_true", help="Exit 1 if any ERROR finding exists.")
+    p_lint.set_defaults(func=_cmd_lint)
 
     p_ui = sub.add_parser("ui", help="Launch localhost browser inspector UI.")
     p_ui.add_argument("--port", type=int, default=8765, help="Local TCP port (default: 8765).")

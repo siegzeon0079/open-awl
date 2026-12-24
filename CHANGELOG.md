@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Semantic Project Diff (`A3.2`)**:
+  - New `open_awl.diff` (`diff_projects`, `format_diff_markdown`) comparing `SYMLIST` symbols, compiled `OB`/`FB`/`FC`/`DB` blocks (interface, instance-DB parent, and normalized AWL unified diffs), and verbatim `.scl`/`.awl` sources.
+  - Added `open-awl diff <old_path> <new_path> [--format md|json] [-o <out>]`.
+- **Static PLC Linter & SARIF 2.1.0 (`A3.2`)**:
+  - New `open_awl.linter` (`LINT_RULES`, `lint_project`, `summarize_lint`, `format_lint_markdown`, `format_lint_sarif`) implementing rules `OA001`–`OA006` (duplicate coil writes, set/reset imbalance, reused FB instance DB, unresolved MC7 opcode in user blocks, SCL `CASE` missing `ELSE`, and unbounded SCL loops).
+  - Added `open-awl lint <path> [--format md|json|sarif] [-o <out>] [--fail-on-error]`, compact `lint` summary in `migration_report.json`, and bilingual **Lint / Diagnóstico** tab in `render_html_dossier()`.
 - **Unified Tag Cross-Reference (`A3.1`)**:
   - New `open_awl.xref.build_xref()` scanning decoded `.awl` instructions and verbatim `.scl` sources (comment/string-safe) into `READ` / `WRITE` / `CALL` references with multi-write/duplicate-coil detection.
   - Added `open-awl xref <path> [--format md|json] [-o <out>]` CLI command and compact `xref` summary counts in `migration_report.json`.

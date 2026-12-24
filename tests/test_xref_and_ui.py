@@ -11,7 +11,7 @@ import urllib.request
 from open_awl.cli import main as cli_main
 from open_awl.html_dossier import render_html_dossier
 from open_awl.mc7 import disassemble
-from open_awl.project import CompiledBlock, S7Project, VerbatimSource, load_project
+from open_awl.project import CompiledBlock, S7Project, VerbatimSource
 from open_awl.symbols import SymbolEntry, SymbolTable
 from open_awl.web_ui import make_handler
 from open_awl.xref import build_xref

@@ -54,9 +54,28 @@ open-awl xref path/to/project.zip --format md -o out/xref.md
 # Launch the local browser inspector UI (zero external dependencies)
 open-awl ui --port 8765
 
+# Compute a semantic diff between two projects (Markdown or JSON)
+open-awl diff old_project.zip new_project.zip --format md -o out/diff.md
+
+# Run the static PLC linter (Markdown, JSON, or SARIF 2.1.0)
+open-awl lint path/to/project.zip --format sarif -o out/lint.sarif --fail-on-error
+
 # Batch-convert a folder of .zip archives and .s7p directories
 open-awl batch path/to/projects -o out/batch
 ```
+
+## Static PLC Linter
+
+`open-awl lint` executes six clean-room static analysis checks across non-flagged user blocks and verbatim `.scl` sources, with optional SARIF 2.1.0 export:
+
+| Rule | Name | Severity | Description |
+| --- | --- | --- | --- |
+| `OA001` | `DuplicateCoilWrite` | `ERROR` | Same physical/memory bit or symbol written by multiple `=` coil instructions. |
+| `OA002` | `SetResetImbalance` | `WARNING` | Bit written with `S` (Set) without a matching `R` (Reset), or vice versa. |
+| `OA003` | `DuplicateFbInstanceDb` | `WARNING` | Same instance DB (`DBn`) reused across multiple `CALL FBx, DBy` call sites. |
+| `OA004` | `UnresolvedMc7Opcode` | `INFO` | Undecoded MC7 instruction in a non-flagged user block. |
+| `OA005` | `SclCaseMissingElse` | `WARNING` | Verbatim `.scl` `CASE ... OF` statement missing an `ELSE` branch. |
+| `OA006` | `SclUnboundedLoop` | `WARNING` | Verbatim `.scl` `WHILE TRUE` or `REPEAT ... UNTIL FALSE` loop without `EXIT` or `RETURN`. |
 
 ## Current Limitations
 

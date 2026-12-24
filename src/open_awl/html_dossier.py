@@ -10,6 +10,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 from .emitter import render_block_awl
+from .linter import lint_project, summarize_lint
 from .project import S7Project
 from .symbols import SymbolTable
 from .xref import build_xref
@@ -127,6 +128,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
 
     instance_dbs = sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is not None)
     shared_dbs = sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is None)
+    lint_findings = lint_project(project)
 
     return {
         "projectName": project.name,
@@ -143,6 +145,10 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
         "blocks": blocks_data,
         "symbols": symbols_data,
         "xref": build_xref(project).to_dict(),
+        "lint": {
+            "summary": summarize_lint(lint_findings),
+            "findings": lint_findings,
+        },
         "csvText": _symbols_to_csv_string(project.symbols),
         "tiaXmlText": _symbols_to_tia_xml_string(project.symbols, project.name),
     }
@@ -319,6 +325,18 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     color: var(--muted);
   }}
   .badge.flag {{ background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }}
+  .badge.err {{ background: #fee2e2; color: #b91c1c; border-color: #b91c1c; }}
+  [data-theme="dark"] .badge.err {{ background: #451a1a; color: #f87171; border-color: #f87171; }}
+  .pill {{
+    background: var(--surface-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }}
+  .pill.active {{ background: var(--accent); color: #fff; border-color: var(--accent); }}
   .codepane {{ display: flex; flex-direction: column; overflow: hidden; }}
   .code-head {{
     display: flex;
@@ -406,6 +424,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   <button class="tab active" data-tab="blocks" type="button" data-i18n="tabBlocks"></button>
   <button class="tab" data-tab="symbols" type="button" data-i18n="tabSymbols"></button>
   <button class="tab" data-tab="xref" type="button" data-i18n="tabXref"></button>
+  <button class="tab" data-tab="lint" type="button" data-i18n="tabLint"></button>
 </nav>
 
 <main>
@@ -481,6 +500,32 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
       </table>
     </div>
   </div>
+
+  <div id="view-lint" class="panel hidden">
+    <div class="toolbar">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center" id="lint-pills">
+        <button type="button" class="pill active" data-sev="ALL">ALL</button>
+        <button type="button" class="pill" data-sev="ERROR">ERROR</button>
+        <button type="button" class="pill" data-sev="WARNING">WARNING</button>
+        <button type="button" class="pill" data-sev="INFO">INFO</button>
+      </div>
+      <span id="lint-summary-badge" class="badge"></span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="colRule"></th>
+            <th data-i18n="colSeverity"></th>
+            <th data-i18n="colBlock"></th>
+            <th data-i18n="colLoc"></th>
+            <th data-i18n="colMessage"></th>
+          </tr>
+        </thead>
+        <tbody id="lint-tbody"></tbody>
+      </table>
+    </div>
+  </div>
 </main>
 
 <footer data-i18n="footer"></footer>
@@ -495,6 +540,7 @@ const I18N = {{
     tabBlocks: "Blocks & Sources",
     tabSymbols: "Symbol Table (SYMLIST)",
     tabXref: "Cross-Reference",
+    tabLint: "Lint",
     blockExplorer: "Block Explorer",
     copy: "Copy",
     copied: "Copied",
@@ -511,6 +557,11 @@ const I18N = {{
     colNet: "Network",
     colAccess: "Access",
     colMnem: "Mnemonic",
+    colRule: "Rule",
+    colSeverity: "Severity",
+    colLoc: "Location",
+    colMessage: "Message",
+    noLint: "No lint findings.",
     dupWrites: "Multi-write tags",
     kpiSymbols: "Symbols",
     kpiBlocks: "Blocks",
@@ -528,6 +579,7 @@ const I18N = {{
     tabBlocks: "Bloques y Fuentes",
     tabSymbols: "Tabla de Símbolos (SYMLIST)",
     tabXref: "Referencias Cruzadas",
+    tabLint: "Diagnóstico",
     blockExplorer: "Explorador de Bloques",
     copy: "Copiar",
     copied: "Copiado",
@@ -544,6 +596,11 @@ const I18N = {{
     colNet: "Red",
     colAccess: "Acceso",
     colMnem: "Instrucción",
+    colRule: "Regla",
+    colSeverity: "Severidad",
+    colLoc: "Ubicación",
+    colMessage: "Mensaje",
+    noLint: "Sin hallazgos de diagnóstico.",
     dupWrites: "Etiquetas multi-escritura",
     kpiSymbols: "Símbolos",
     kpiBlocks: "Bloques",
@@ -562,6 +619,7 @@ try {{
   if (savedLang === "en" || savedLang === "es") lang = savedLang;
 }} catch (_e) {{}}
 let activeBlockIdx = 0;
+let activeLintSev = "ALL";
 
 function esc(str) {{
   return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -683,6 +741,42 @@ function renderXref() {{
         document.getElementById("view-blocks").classList.remove("hidden");
         document.getElementById("view-symbols").classList.add("hidden");
         document.getElementById("view-xref").classList.add("hidden");
+        document.getElementById("view-lint").classList.add("hidden");
+        renderBlocks();
+      }}
+    }});
+  }});
+}}
+
+function renderLint() {{
+  const lintData = DATA.lint || {{ summary: {{ total: 0, errors: 0, warnings: 0, info: 0 }}, findings: [] }};
+  const s = lintData.summary || {{ total: 0, errors: 0, warnings: 0, info: 0 }};
+  document.getElementById("lint-summary-badge").textContent =
+    s.errors + "E / " + s.warnings + "W / " + s.info + "I";
+  const rows = (lintData.findings || []).filter(f => activeLintSev === "ALL" || f.severity === activeLintSev);
+  const tbody = document.getElementById("lint-tbody");
+  if (!rows.length) {{
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">' + esc(I18N[lang].noLint) + '</td></tr>';
+    return;
+  }}
+  tbody.innerHTML = rows.slice(0, 600).map(f => {{
+    const sevCls = f.severity === "ERROR" ? "badge err" : (f.severity === "WARNING" ? "badge flag" : "badge");
+    return '<tr><td><code>' + esc(f.rule_id) + '</code></td><td><span class="' + sevCls + '">' + esc(f.severity) +
+      '</span></td><td><button type="button" class="btn lint-jump" data-block-id="' + esc(f.block_id || "") + '">' +
+      esc(f.block) + '</button></td><td>' + esc(f.network) + ' · L' + esc(f.line) +
+      '</td><td>' + esc(f.message) + '</td></tr>';
+  }}).join("");
+  tbody.querySelectorAll(".lint-jump").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const targetId = btn.dataset.blockId;
+      const idx = DATA.blocks.findIndex(b => b.id === targetId);
+      if (idx >= 0) {{
+        activeBlockIdx = idx;
+        document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === "blocks"));
+        document.getElementById("view-blocks").classList.remove("hidden");
+        document.getElementById("view-symbols").classList.add("hidden");
+        document.getElementById("view-xref").classList.add("hidden");
+        document.getElementById("view-lint").classList.add("hidden");
         renderBlocks();
       }}
     }});
@@ -703,6 +797,7 @@ function applyLanguage() {{
   renderKpis();
   renderBlocks();
   renderXref();
+  renderLint();
 }}
 
 document.getElementById("project-title").textContent = DATA.projectName;
@@ -725,6 +820,14 @@ document.querySelectorAll(".tab").forEach(tab => {{
     document.getElementById("view-blocks").classList.toggle("hidden", target !== "blocks");
     document.getElementById("view-symbols").classList.toggle("hidden", target !== "symbols");
     document.getElementById("view-xref").classList.toggle("hidden", target !== "xref");
+    document.getElementById("view-lint").classList.toggle("hidden", target !== "lint");
+  }});
+}});
+document.querySelectorAll("#lint-pills .pill").forEach(pill => {{
+  pill.addEventListener("click", () => {{
+    activeLintSev = pill.dataset.sev || "ALL";
+    document.querySelectorAll("#lint-pills .pill").forEach(p => p.classList.toggle("active", p === pill));
+    renderLint();
   }});
 }});
 document.getElementById("sym-search").addEventListener("input", renderSymbols);
