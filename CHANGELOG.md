@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Standalone S7-GRAPH SVG Dimensions (`A4.5.1`):** Emitted explicit numeric `width` and `height` attributes alongside `style="max-width:100%;height:auto;..."` on both per-block and combined (`graph_all.svg`) S7-GRAPH SVGs in `open_awl.graph`.
+
 ## [0.5.2] - 2026-12-24
 
 ### Added
-- **Architecture, Contributing, Security & Issue Templates (`A4.5`, `A4.5.1`):**
+- **Architecture, Contributing, Security & Issue Templates (`A4.5`):**
   - Added `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, and `.github/ISSUE_TEMPLATE/feature_request.md`, and linked them from `README.md` and `README.es.md`.
 
 ### Changed

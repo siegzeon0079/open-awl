@@ -373,3 +373,41 @@ END_VAR
     assert "Biblioteca Siemens" in dossier
     assert "chains" in dossier
     assert "cadenas" in dossier
+
+
+def test_s7_graph_svgs_emit_explicit_numeric_width_and_height() -> None:
+    import xml.etree.ElementTree as ET
+    from open_awl.graph import render_graph_sheet_svg
+
+    symbols = SymbolTable()
+    iface = """
+VAR
+  SINI : ARRAY [0 .. 2] OF BYTE := B#16#2, B#16#1;
+  PSTT : ARRAY [0 .. 5] OF BYTE := B#16#0, B#16#1, B#16#2, B#16#3, B#16#1, B#16#4;
+  NSTT : ARRAY [0 .. 5] OF BYTE := B#16#1, B#16#2, B#16#3, B#16#1, B#16#4, B#16#1;
+  LSTT : ARRAY [0 .. 5] OF BYTE := B#16#0, B#16#0, B#16#0, B#16#1, B#16#0, B#16#1;
+  T_CNT : BYTE := B#16#5;
+  S_CNT : BYTE := B#16#4;
+  SQ_CNT : BYTE := B#16#1;
+END_VAR
+"""
+    seq = parse_s7_graph(iface, raw_mc7=_build_prueba_style_mc7(), symbols=symbols, block_label="FB 1")
+    per_block_svg = seq.to_svg()
+    assert 'width="100%"' not in per_block_svg
+    root_block = ET.fromstring(per_block_svg)
+    vb_block = root_block.attrib["viewBox"].split()
+    assert root_block.attrib["width"].isdigit()
+    assert root_block.attrib["height"].isdigit()
+    assert root_block.attrib["width"] == vb_block[2]
+    assert root_block.attrib["height"] == vb_block[3]
+
+    fb1 = CompiledBlock(block_type="FB", block_number=1, title="SeqA", language="S7-GRAPH", is_s7_graph=True, flags=["S7-GRAPH"], s7_graph=seq)
+    proj = S7Project(name="NumDemo", source_path="synthetic://num", symbols=symbols, blocks=[fb1])
+    sheet_svg = render_graph_sheet_svg(proj)
+    assert 'width="100%"' not in sheet_svg
+    root_sheet = ET.fromstring(sheet_svg)
+    vb_sheet = root_sheet.attrib["viewBox"].split()
+    assert root_sheet.attrib["width"].isdigit()
+    assert root_sheet.attrib["height"].isdigit()
+    assert root_sheet.attrib["width"] == vb_sheet[2]
+    assert root_sheet.attrib["height"] == vb_sheet[3]

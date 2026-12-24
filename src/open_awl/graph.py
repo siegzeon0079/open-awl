@@ -272,7 +272,7 @@ class S7GraphSequence:
 
         elems: list[str] = [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_w} {svg_h}" '
-            f'width="100%" style="max-width:{svg_w}px;height:auto;font-family:ui-monospace,Consolas,monospace">'
+            f'width="{svg_w}" height="{svg_h}" style="max-width:100%;height:auto;font-family:ui-monospace,Consolas,monospace">'
         ]
         # Arrow marker
         elems.append(
@@ -762,7 +762,7 @@ def render_graph_sheet_svg(project: Any) -> str:
     return "\n".join(
         [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {max_w} {total_h}" '
-            f'width="100%" style="max-width:{max_w}px;height:auto;font-family:ui-monospace,Consolas,monospace">',
+            f'width="{max_w}" height="{total_h}" style="max-width:100%;height:auto;font-family:ui-monospace,Consolas,monospace">',
             "<defs>",
             '<marker id="sfc-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
             '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted,#5c6670)"/>',
