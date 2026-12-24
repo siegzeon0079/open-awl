@@ -11,6 +11,12 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 
 > **Non-Affiliation Notice:** `open-awl` is an independent, clean-room open-source project and is **not** affiliated with, sponsored by, or endorsed by Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH, and TIA Portal are trademarks or registered trademarks of Siemens AG.
 
+![open-awl Client-Side Browser Inspector (Pyodide WASM)](docs/assets/isa101_web_ui.png)
+*Client-side Pyodide WASM inspector shell (`open-awl ui` / GitHub Pages) running synthetic clean-room STEP 7 demos.*
+
+![open-awl ISA-101 Bilingual HTML Dossier](docs/assets/isa101_dossier.png)
+*Self-contained ISA-101 HTML dossier with Block Explorer, Symbol Table (`SYMLIST`), Tag Cross-Reference, and Static Lint tabs.*
+
 ## Supported Inputs & Outputs
 
 - **Inputs:**

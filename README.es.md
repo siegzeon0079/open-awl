@@ -11,6 +11,12 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 
 > **Aviso de No Afiliación:** `open-awl` es un proyecto independiente de código abierto (*clean-room*) y **no** está afiliado, patrocinado ni respaldado por Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH y TIA Portal son marcas comerciales o marcas registradas de Siemens AG.
 
+![Inspector web de open-awl en el navegador (Pyodide WASM)](docs/assets/isa101_web_ui.png)
+*Inspector web cliente en Pyodide WASM (`open-awl ui` / GitHub Pages) ejecutando demos sintéticos clean-room de STEP 7.*
+
+![Informe HTML ISA-101 bilingüe de open-awl](docs/assets/isa101_dossier.png)
+*Informe HTML ISA-101 autocontenido con Explorador de Bloques, Tabla de Símbolos (`SYMLIST`), Referencias Cruzadas y Diagnóstico estático.*
+
 ## Entradas y Salidas Soportadas
 
 - **Entradas:**

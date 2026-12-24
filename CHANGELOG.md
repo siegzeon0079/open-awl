@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-23
 
 ### Added
 - **Semantic Project Diff (`A3.2`)**:
@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Embedded bilingual **Cross-Reference / Referencias Cruzadas** tab inside `render_html_dossier()` with tag/access filtering, multi-write badges, and clickable jump links to the Block Explorer.
 - **Localhost Browser Inspector (`open-awl ui`)**:
   - Added zero-dependency `open_awl.web_ui` (`http.server`) supporting `.zip` uploads, local `.s7p` path inspection, live iframe `EN | ES` + Light/Dark sync, and one-click export bundle (`.zip`) download.
+- **Documentation & Visuals (`A3.3`)**:
+  - Added clean-room `1440×900` ISA-101 screenshots (`docs/assets/isa101_web_ui.png`, `docs/assets/isa101_dossier.png`) to `README.md` and `README.es.md`.
 
 ## [0.3.0] - 2026-12-23
 
