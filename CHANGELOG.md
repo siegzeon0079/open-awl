@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **FBD SVG Wire Continuity & Alignment (`A5.5`):** Closed the leaf-contact stub gap and `TimerBox` `TV`-label offset gap (`_FbdTree.in_x_offset`) in `open_awl.logic_svg`, vertically aligned single-output rungs to eliminate unnecessary Z-jogs, and centered the timer `S` pin label.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

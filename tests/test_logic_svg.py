@@ -112,3 +112,67 @@ TITLE = Simple Coil
     assert fbd_res[0][1] is None
     assert fbd_res[1][1] is not None
     _assert_valid_standalone_svg(fbd_res[1][1])
+
+
+def test_fbd_single_contact_to_coil_continuous_straight_wire() -> None:
+    awl = """
+NETWORK
+TITLE = Single Contact Latch
+      A      "Start_PB"
+      S      "Run_Latch"
+"""
+    nw = parse_awl_networks(awl)[0]
+    svg = render_fbd_svg(nw)
+    root = _assert_valid_standalone_svg(svg)
+
+    wires = [
+        (float(el.attrib["x1"]), float(el.attrib["y1"]), float(el.attrib["x2"]), float(el.attrib["y2"]))
+        for el in root.iter()
+        if el.tag.endswith("}line") and el.attrib.get("class") == "wire"
+    ]
+    box = next(el for el in root.iter() if el.tag.endswith("}rect") and el.attrib.get("class") == "box")
+    box_x = float(box.attrib["x"])
+
+    # Two horizontal wire segments: leaf stub and connector wire
+    assert len(wires) == 2
+    wires.sort(key=lambda w: w[0])
+    stub, conn = wires
+    # Zero gap between leaf stub end and connector start
+    assert abs(stub[2] - conn[0]) < 1e-6
+    # Zero gap between connector end and coil box left edge
+    assert abs(conn[2] - box_x) < 1e-6
+    # Straight horizontal alignment (no Z-jog)
+    assert abs(conn[1] - conn[3]) < 1e-6
+    assert abs(stub[1] - conn[1]) < 1e-6
+    assert not any(el.tag.endswith("}polyline") for el in root.iter())
+
+
+def test_fbd_single_contact_to_timer_reaches_box_edge() -> None:
+    awl = """
+NETWORK
+TITLE = Phase Timer
+      A      "Run_Latch"
+      L      S5T#5S
+      SD     "Phase_Timer"
+"""
+    nw = parse_awl_networks(awl)[0]
+    svg = render_fbd_svg(nw)
+    root = _assert_valid_standalone_svg(svg)
+
+    box = next(el for el in root.iter() if el.tag.endswith("}rect") and el.attrib.get("class") == "box")
+    box_x = float(box.attrib["x"])
+
+    wires = [
+        (float(el.attrib["x1"]), float(el.attrib["y1"]), float(el.attrib["x2"]), float(el.attrib["y2"]))
+        for el in root.iter()
+        if el.tag.endswith("}line") and el.attrib.get("class") == "wire"
+    ]
+    # Find the S-pin wire (upper y compared to TV stub)
+    wires.sort(key=lambda w: (w[1], w[0]))
+    top_y = wires[0][1]
+    s_wires = [w for w in wires if abs(w[1] - top_y) < 1e-6]
+    assert len(s_wires) == 2
+    stub, conn = s_wires
+    assert abs(stub[2] - conn[0]) < 1e-6
+    assert abs(conn[2] - box_x) < 1e-6
+    assert abs(conn[1] - conn[3]) < 1e-6

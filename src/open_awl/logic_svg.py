@@ -399,6 +399,7 @@ class _FbdTree:
     h: float
     out_y: float
     draw: Callable[[float, float, list[str]], None]
+    in_x_offset: float = 0.0
 
 
 def _fbd_gate_symbol(node: LogicNode) -> str:
@@ -415,7 +416,7 @@ def _measure_fbd_expr(node: LogicNode, *, as_root: bool = False) -> _FbdTree:
     """Measure an FBD expression subtree; negated Contact children use pin bubbles."""
     if isinstance(node, Contact):
         lbl = node.operand
-        lbl_w = len(lbl) * _CHAR_W + 24.0
+        lbl_w = len(lbl) * _CHAR_W + 28.0
         if not as_root:
             return _FbdTree(
                 w=lbl_w,
@@ -435,7 +436,7 @@ def _measure_fbd_expr(node: LogicNode, *, as_root: bool = False) -> _FbdTree:
             else:
                 o.append(f'  <line class="wire" x1="{x + lbl_w - 18:.1f}" y1="{py:.1f}" x2="{x + lbl_w:.1f}" y2="{py:.1f}" />')
 
-        return _FbdTree(w=lbl_w + 18.0, h=24.0, out_y=12.0, draw=_draw_leaf)
+        return _FbdTree(w=lbl_w, h=24.0, out_y=12.0, draw=_draw_leaf)
 
     if isinstance(node, Not):
         if isinstance(node.child, Contact):
@@ -563,13 +564,13 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
         out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
         out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
         out.append(f'  <text class="var-lbl" x="{bx + box_w * 0.5:.1f}" y="{by - 4:.1f}" text-anchor="middle">{_esc(out_node.timer)}</text>')
-        out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{y + out_y + 3:.1f}">S</text>')
+        out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{y + out_y + 3.5:.1f}">S</text>')
         out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{tv_y + 3:.1f}">TV</text>')
         if tv_lbl:
             out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{tv_y:.1f}" x2="{bx:.1f}" y2="{tv_y:.1f}" />')
             out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{tv_y + 3.5:.1f}" text-anchor="end">{_esc(tv_lbl)}</text>')
 
-    return _FbdTree(w=tv_w + box_w, h=h, out_y=out_y, draw=_draw_timer)
+    return _FbdTree(w=tv_w + box_w, h=h, out_y=out_y, draw=_draw_timer, in_x_offset=tv_w)
 
 
 def render_fbd_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
@@ -623,25 +624,30 @@ def render_fbd_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
             ob.draw(out_col_x, oy, parts)
             py = oy + ob.out_y
             out_ys.append(py)
+            dst_x = out_col_x + ob.in_x_offset
             if len(outs) > 1:
-                parts.append(f'  <line class="wire" x1="{split_x:.1f}" y1="{py:.1f}" x2="{out_col_x:.1f}" y2="{py:.1f}" />')
+                parts.append(f'  <line class="wire" x1="{split_x:.1f}" y1="{py:.1f}" x2="{dst_x:.1f}" y2="{py:.1f}" />')
             oy += ob.h + 12.0
 
         if expr is not None:
-            ey = band_y + (band_h - expr.h) * 0.5
+            if len(outs) == 1:
+                ey = max(band_y, min(band_y + band_h - expr.h, out_ys[0] - expr.out_y))
+            else:
+                ey = band_y + (band_h - expr.h) * 0.5
             ex = out_col_x - fan_gap - expr.w
             expr.draw(ex, ey, parts)
             src_y = ey + expr.out_y
             src_x = ex + expr.w
             if len(outs) == 1:
+                dst_x = out_col_x + outs[0].in_x_offset
                 dst_y = out_ys[0]
                 if abs(src_y - dst_y) < 1.0:
-                    parts.append(f'  <line class="wire" x1="{src_x:.1f}" y1="{src_y:.1f}" x2="{out_col_x:.1f}" y2="{dst_y:.1f}" />')
+                    parts.append(f'  <line class="wire" x1="{src_x:.1f}" y1="{src_y:.1f}" x2="{dst_x:.1f}" y2="{dst_y:.1f}" />')
                 else:
-                    mx = (src_x + out_col_x) * 0.5
+                    mx = (src_x + dst_x) * 0.5
                     parts.append(
                         f'  <polyline class="wire" points="{src_x:.1f},{src_y:.1f} {mx:.1f},{src_y:.1f} '
-                        f'{mx:.1f},{dst_y:.1f} {out_col_x:.1f},{dst_y:.1f}" />'
+                        f'{mx:.1f},{dst_y:.1f} {dst_x:.1f},{dst_y:.1f}" />'
                     )
             elif len(outs) >= 2:
                 parts.append(f'  <line class="wire" x1="{src_x:.1f}" y1="{src_y:.1f}" x2="{split_x:.1f}" y2="{src_y:.1f}" />')
