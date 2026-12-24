@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-24
+
+### Added
+- **Architecture, Contributing, Security & Issue Templates (`A4.5`, `A4.5.1`):**
+  - Added `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, and `.github/ISSUE_TEMPLATE/feature_request.md`, and linked them from `README.md` and `README.es.md`.
+
+### Changed
+- **Bilingual README & Badge Sync (`A4.4.1`):**
+  - Fixed the CI workflow badge URL in `README.md` and `README.es.md`, added sibling badges (`Pages`, `License: MIT`, `Python >=3.11`, `Dependencies: Zero`, `Live Web App`), and updated Supported Inputs & Outputs (`tags_tia.xml`, `dossier.html`), Features (`v0.5.1` pipeline), and Current Limitations.
+
 ## [0.5.1] - 2026-12-24
 
 ### Changed
