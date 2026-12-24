@@ -66,6 +66,9 @@ open-awl diff proyecto_v1.zip proyecto_v2.zip --format md -o out/diff.md
 # Ejecutar el analizador estático PLC (Markdown, JSON o SARIF 2.1.0)
 open-awl lint ruta/al/proyecto.zip --format sarif -o out/lint.sarif --fail-on-error
 
+# Reconstruir un diagrama S7-GRAPH SFC (Markdown+Mermaid, JSON o SVG)
+open-awl graph ruta/al/proyecto.zip --block FB1 --format svg -o out/fb1.svg
+
 # Convertir por lotes una carpeta con archivos .zip y directorios .s7p
 open-awl batch ruta/a/proyectos -o out/lote
 ```

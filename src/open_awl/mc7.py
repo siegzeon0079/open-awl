@@ -288,6 +288,21 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 4
             continue
 
+        # 6b. 4-byte Jump List (JL): 0x7009 <entry_count_u16_be>
+        if word == 0x7009 and pos + 4 <= length:
+            count = struct.unpack_from(">H", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 4],
+                    mnemonic="JL",
+                    operand=str(count),
+                )
+            )
+            decoded += 1
+            pos += 4
+            continue
+
         # 7. 4-byte relative jumps (JU / JCN)
         if word in _JUMP_4BYTE and pos + 4 <= length:
             mnemonic = _JUMP_4BYTE[word]

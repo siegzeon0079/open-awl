@@ -92,6 +92,8 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                 "coveragePct": round(blk.coverage * 100.0, 1),
                 "isSource": False,
                 "code": render_block_awl(blk, project.symbols),
+                "s7Graph": blk.s7_graph.to_dict() if blk.s7_graph is not None else None,
+                "s7GraphSvg": blk.s7_graph.to_svg() if blk.s7_graph is not None else "",
             }
         )
 
@@ -444,6 +446,13 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
           <button class="btn primary" id="btn-dl-block" type="button" data-i18n="download"></button>
         </div>
       </div>
+      <div id="graph-panel" class="hidden" style="border-bottom:1px solid var(--border);padding:12px;background:var(--surface)">
+        <div style="overflow-x:auto" id="graph-svg-wrap"></div>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent)" data-i18n="sfcDetails"></summary>
+          <div style="overflow-x:auto;margin-top:8px" id="graph-table-wrap"></div>
+        </details>
+      </div>
       <pre class="code" id="code-view"></pre>
     </section>
   </div>
@@ -570,6 +579,10 @@ const I18N = {{
     kpiDbs: "Inst / Shared DB",
     kpiFlagged: "Flagged S7-GRAPH",
     noBlocks: "No blocks or sources found in this project.",
+    sfcDetails: "Steps & Transitions Table (S7-GRAPH)",
+    colStep: "Step",
+    colCond: "Condition",
+    colActs: "Actions",
     footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
   }},
   es: {{
@@ -609,6 +622,10 @@ const I18N = {{
     kpiDbs: "DB Inst / Comp",
     kpiFlagged: "S7-GRAPH Marcados",
     noBlocks: "No se encontraron bloques ni fuentes en este proyecto.",
+    sfcDetails: "Tabla de Pasos y Transiciones (S7-GRAPH)",
+    colStep: "Paso",
+    colCond: "Condición",
+    colActs: "Acciones",
     footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG."
   }}
 }};
@@ -690,6 +707,31 @@ function renderBlocks() {{
   document.getElementById("active-block-meta").textContent = active.isSource
     ? active.language
     : active.language + " · " + active.coveragePct.toFixed(1) + "% · " + active.networks + " net";
+  const graphPanel = document.getElementById("graph-panel");
+  if (active.s7Graph && active.s7GraphSvg) {{
+    graphPanel.classList.remove("hidden");
+    document.getElementById("graph-svg-wrap").innerHTML = active.s7GraphSvg;
+    const d = I18N[lang];
+    const g = active.s7Graph;
+    let tbl = '<table><thead><tr><th>' + esc(d.colStep) + '</th><th>' + esc(d.colComment) + '</th><th>' + esc(d.colActs) + '</th></tr></thead><tbody>';
+    tbl += (g.steps || []).map(s =>
+      '<tr><td><strong>S' + esc(s.index) + ': ' + esc(s.name) + '</strong>' + (s.is_initial ? ' <span class="badge">INIT</span>' : '') +
+      '</td><td>' + esc(s.comment || '-') + '</td><td><code>' + esc((s.actions_summary || []).join('; ') || '-') + '</code></td></tr>'
+    ).join('');
+    tbl += '</tbody></table>';
+    tbl += '<table style="margin-top:8px"><thead><tr><th>T#</th><th>From → To</th><th>' + esc(d.colCond) + '</th></tr></thead><tbody>';
+    tbl += (g.transitions || []).map(t =>
+      '<tr><td><strong>T' + esc(t.index) + ': ' + esc(t.name) + '</strong></td><td>S' + esc(t.pred_step) + ' → S' + esc(t.next_step) +
+      (t.is_loop ? ' <span class="badge flag">LOOP</span>' : '') +
+      '</td><td><code>' + esc(t.condition_summary || '-') + '</code></td></tr>'
+    ).join('');
+    tbl += '</tbody></table>';
+    document.getElementById("graph-table-wrap").innerHTML = tbl;
+  }} else {{
+    graphPanel.classList.add("hidden");
+    document.getElementById("graph-svg-wrap").innerHTML = "";
+    document.getElementById("graph-table-wrap").innerHTML = "";
+  }}
   document.getElementById("code-view").innerHTML = highlightCode(active.code);
 }}
 

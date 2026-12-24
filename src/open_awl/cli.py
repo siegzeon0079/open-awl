@@ -158,6 +158,45 @@ def _cmd_lint(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_graph(args: argparse.Namespace) -> int:
+    project = load_project(args.path)
+    graph_blocks = [b for b in project.blocks if b.s7_graph is not None]
+    if not graph_blocks:
+        print(f"No decoded S7-GRAPH blocks found in '{project.name}'.")
+        return 1
+
+    target_block = None
+    if args.block:
+        want = args.block.strip().upper().replace(" ", "")
+        for b in graph_blocks:
+            if b.label.upper().replace(" ", "") == want or b.filename_stem.upper().replace("_", "") == want:
+                target_block = b
+                break
+        if target_block is None:
+            print(f"Decoded S7-GRAPH block '{args.block}' not found. Available: {', '.join(b.label for b in graph_blocks)}")
+            return 1
+    else:
+        target_block = graph_blocks[0]
+
+    seq = target_block.s7_graph
+    assert seq is not None
+    if args.format == "json":
+        text = json.dumps(seq.to_dict(), indent=2) + "\n"
+    elif args.format == "svg":
+        text = seq.to_svg() + "\n"
+    else:
+        text = seq.to_markdown()
+
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text, encoding="utf-8")
+        print(f"Wrote S7-GRAPH ({args.format}) for {target_block.label} -> {out_path}")
+    else:
+        print(text, end="")
+    return 0
+
+
 def _cmd_ui(args: argparse.Namespace) -> int:
     serve_ui(port=args.port, open_browser=not args.no_browser)
     return 0
@@ -278,6 +317,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_lint.add_argument("-o", "--output", default="", help="Optional output file path.")
     p_lint.add_argument("--fail-on-error", action="store_true", help="Exit 1 if any ERROR finding exists.")
     p_lint.set_defaults(func=_cmd_lint)
+
+    p_graph = sub.add_parser("graph", help="Reconstruct S7-GRAPH SFC as Markdown, JSON, or SVG.")
+    p_graph.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
+    p_graph.add_argument("--block", default="", help="Optional block label (e.g. FB1 or FB 1).")
+    p_graph.add_argument("--format", choices=("md", "json", "svg"), default="md", help="Output format.")
+    p_graph.add_argument("-o", "--output", default="", help="Optional output file path.")
+    p_graph.set_defaults(func=_cmd_graph)
 
     p_ui = sub.add_parser("ui", help="Launch localhost browser inspector UI.")
     p_ui.add_argument("--port", type=int, default=8765, help="Local TCP port (default: 8765).")

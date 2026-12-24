@@ -169,25 +169,26 @@ def _build_report_dict(
 ) -> dict[str, Any]:
     blocks_report: list[dict[str, Any]] = []
     for block in project.blocks:
-        blocks_report.append(
-            {
-                "label": block.label,
-                "block_type": block.block_type,
-                "block_number": block.block_number,
-                "title": block.title,
-                "language": block.language,
-                "is_s7_graph": block.is_s7_graph,
-                "flags": block.flags,
-                "mc7_bytes": len(block.raw_mc7),
-                "has_interface": bool(block.interface and not block.interface.is_empty),
-                "parent_fb": block.parent_fb,
-                "network_count": max(1, len(block.network_lengths)),
-                "network_comment_count": len(block.network_comments),
-                "decoded_instructions": block.decoded_count,
-                "unknown_instructions": block.unknown_count,
-                "decode_coverage": round(block.coverage, 4),
-            }
-        )
+        blk_dict: dict[str, Any] = {
+            "label": block.label,
+            "block_type": block.block_type,
+            "block_number": block.block_number,
+            "title": block.title,
+            "language": block.language,
+            "is_s7_graph": block.is_s7_graph,
+            "flags": block.flags,
+            "mc7_bytes": len(block.raw_mc7),
+            "has_interface": bool(block.interface and not block.interface.is_empty),
+            "parent_fb": block.parent_fb,
+            "network_count": max(1, len(block.network_lengths)),
+            "network_comment_count": len(block.network_comments),
+            "decoded_instructions": block.decoded_count,
+            "unknown_instructions": block.unknown_count,
+            "decode_coverage": round(block.coverage, 4),
+        }
+        if block.s7_graph is not None:
+            blk_dict["s7_graph"] = block.s7_graph.summary_dict()
+        blocks_report.append(blk_dict)
 
     return {
         "project_name": project.name,
@@ -278,6 +279,15 @@ def export_project(project: S7Project, out_dir: str | Path) -> ExportSummary:
         out_file = awl_dir / f"{block.filename_stem}.awl"
         out_file.write_text(render_block_awl(block, project.symbols), encoding="utf-8")
         awl_files.append(out_file)
+        if block.s7_graph is not None:
+            graph_dir = root / "graph"
+            graph_dir.mkdir(parents=True, exist_ok=True)
+            (graph_dir / f"{block.filename_stem}.md").write_text(
+                block.s7_graph.to_markdown(), encoding="utf-8"
+            )
+            (graph_dir / f"{block.filename_stem}.svg").write_text(
+                block.s7_graph.to_svg(), encoding="utf-8"
+            )
 
     source_files: list[Path] = []
     for src in project.verbatim_sources:

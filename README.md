@@ -66,6 +66,9 @@ open-awl diff old_project.zip new_project.zip --format md -o out/diff.md
 # Run the static PLC linter (Markdown, JSON, or SARIF 2.1.0)
 open-awl lint path/to/project.zip --format sarif -o out/lint.sarif --fail-on-error
 
+# Reconstruct an S7-GRAPH Sequential Function Chart (Markdown+Mermaid, JSON, or SVG)
+open-awl graph path/to/project.zip --block FB1 --format svg -o out/fb1.svg
+
 # Batch-convert a folder of .zip archives and .s7p directories
 open-awl batch path/to/projects -o out/batch
 ```

@@ -8,6 +8,7 @@ import zipfile
 from typing import Any
 
 from .dbf import DbtReader, decode_text, parse_dbf_bytes
+from .graph import S7GraphSequence, parse_s7_graph
 from .interface import (
     BlockInterface,
     detect_instance_db_parent,
@@ -78,6 +79,10 @@ class CompiledBlock:
     parent_fb: int | None = None
     network_lengths: list[int] = field(default_factory=list)
     network_comments: list[str] = field(default_factory=list)
+    raw_interface_text: str = ""
+    raw_graph_names: bytes = b""
+    raw_graph_ssb: bytes = b""
+    s7_graph: S7GraphSequence | None = None
 
     @property
     def label(self) -> str:
@@ -320,7 +325,10 @@ def load_project(path: str | Path) -> S7Project:
                     project.warnings.append(f"Failed to read {dbt_key}: {exc}")
 
             interfaces_by_key: dict[tuple[str, int], BlockInterface] = {}
+            raw_interfaces_by_key: dict[tuple[str, int], str] = {}
             comments_by_key: dict[tuple[str, int], list[str]] = {}
+            raw_comment_mc5_by_key: dict[tuple[str, int], bytes] = {}
+            raw_comment_ssb_by_key: dict[tuple[str, int], bytes] = {}
 
             for rec in table.records:
                 raw_st = _pick(rec, ("SUBBLKTYP", "BLKTYPE", "BLOCKTYPE", "TYPE"))
@@ -353,6 +361,7 @@ def load_project(path: str | Path) -> S7Project:
                         parsed_iface = parse_interface_text(raw_iface)
                         if not parsed_iface.is_empty:
                             interfaces_by_key[(owner_type, bnum)] = parsed_iface
+                        raw_interfaces_by_key[(owner_type, bnum)] = decode_text(raw_iface)
                     continue
 
                 # Companion network comment/title rows (00017..00020)
@@ -372,6 +381,19 @@ def load_project(path: str | Path) -> S7Project:
                         parsed_cmts = parse_network_comments(raw_cmt)
                         if parsed_cmts:
                             comments_by_key[(owner_type, bnum)] = parsed_cmts
+                        raw_comment_mc5_by_key[(owner_type, bnum)] = raw_cmt
+                        ssb_ptr = _pick(rec, ("SSBPART",))
+                        if isinstance(ssb_ptr, int) and ssb_ptr > 0:
+                            raw_cssb = dbt.read_raw(ssb_ptr)
+                            raw_ssblen = _pick(rec, ("SSBLEN",))
+                            if raw_ssblen is not None:
+                                try:
+                                    slen = int(raw_ssblen)
+                                    if slen > 0 and len(raw_cssb) > slen:
+                                        raw_cssb = raw_cssb[:slen]
+                                except (ValueError, TypeError):
+                                    pass
+                            raw_comment_ssb_by_key[(owner_type, bnum)] = raw_cssb
                     continue
 
                 btype = _normalize_block_type(raw_st)
@@ -448,13 +470,29 @@ def load_project(path: str | Path) -> S7Project:
                     )
                 )
 
-            # Attach parsed interfaces and network comments to matching blocks
+            # Attach parsed interfaces, network comments, and S7-GRAPH sequences
             for blk in project.blocks:
                 key = (blk.block_type, blk.block_number)
                 if blk.interface is None and key in interfaces_by_key:
                     blk.interface = interfaces_by_key[key]
                 if not blk.network_comments and key in comments_by_key:
                     blk.network_comments = comments_by_key[key]
+                if blk.is_s7_graph:
+                    if not blk.raw_interface_text and key in raw_interfaces_by_key:
+                        blk.raw_interface_text = raw_interfaces_by_key[key]
+                    if not blk.raw_graph_names and key in raw_comment_mc5_by_key:
+                        blk.raw_graph_names = raw_comment_mc5_by_key[key]
+                    if not blk.raw_graph_ssb and key in raw_comment_ssb_by_key:
+                        blk.raw_graph_ssb = raw_comment_ssb_by_key[key]
+                    if blk.raw_interface_text and blk.s7_graph is None:
+                        blk.s7_graph = parse_s7_graph(
+                            blk.raw_interface_text,
+                            names_mc5=blk.raw_graph_names,
+                            names_ssb=blk.raw_graph_ssb,
+                            raw_mc7=blk.raw_mc7,
+                            symbols=project.symbols,
+                            block_label=blk.label,
+                        )
 
         # 3. Discover verbatim .SCL / .AWL sources under s7asrcom/
         for norm, real in all_paths:

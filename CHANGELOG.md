@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Clean-Room S7-GRAPH SFC Reconstructor (`A4.1`)**:
+  - New `open_awl.graph` (`parse_s7_graph`, `S7GraphSequence`, `GraphStep`, `GraphTransition`, `GraphChain`) reconstructing steps, transitions, chains, alternative branches (`ATAB`), loop-backs (`LSTT`), names/comments (`SUBBLKTYP=00018`), and AWL transition conditions + step actions from `0x7009` (`JL`) jump tables.
+  - Added `0x7009` (`JL`) opcode decoding in `open_awl.mc7`.
+  - Added `open-awl graph <path> [--block FB1] [--format md|json|svg] [-o <out>]`, `graph/<block>.md` + `graph/<block>.svg` export artifacts, compact `s7_graph` counts in `migration_report.json`, and embedded zero-CDN ISA-101 SVG SFC viewer inside `html_dossier.py`.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added
