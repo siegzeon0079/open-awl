@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Shared AWL-to-Logic-AST Parser (`A5.1`):** Added `open_awl.logic_ast` (`parse_awl_networks`) converting STEP 7 bit logic (`A`, `AN`, `O`, `ON`, `X`, `XN`, `NOT`, bare `O`, nested parens), multi-rung chained coils (`=`, `S`, `R`), and S5 timers (`L S5T#...` + `SD`/`SE`/`SF`/`SS`/`SP`) into structured AST nodes while flagging STL-only instructions honestly.
+- **Dual IEC LAD & FBD SVG Renderers (`A5.2`):** Added `open_awl.logic_svg` (`render_lad_svg`, `render_fbd_svg`, `render_block_logic_svgs`) emitting standalone light/dark IEC 61131-3 SVGs with explicit numeric dimensions, dynamic operand margins, and multi-rung banding.
+- **Toggleable `LAD | FBD | AWL` Viewer in HTML Dossier (`A5.3`):** Attached `logicNetworks` / `hasGraphicalLogic` / `defaultView` to non-`DB`/non-`S7-GRAPH` blocks in `open_awl.html_dossier`, added a bilingual segmented **`LAD | FBD | AWL`** toggle with per-network **Copy SVG** / **Download SVG** controls and honest `STL-only` fallbacks, and synced bilingual docs.
+
 ### Fixed
 - **Standalone S7-GRAPH SVG Dimensions (`A4.5.1`):** Emitted explicit numeric `width` and `height` attributes alongside `style="max-width:100%;height:auto;..."` on both per-block and combined (`graph_all.svg`) S7-GRAPH SVGs in `open_awl.graph`.
 

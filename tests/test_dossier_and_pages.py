@@ -39,7 +39,7 @@ def test_render_html_dossier_self_contained_and_bilingual(synthetic_s7p_zip: Pat
     assert "sev-info" in html_en
     assert "renderTabCounts" in html_en
     assert "https://cdn." not in html_en
-    assert "http://" not in html_en
+    assert "http://" not in html_en.replace("http://www.w3.org/2000/svg", "")
 
     html_es = render_html_dossier(project, lang="es")
     assert 'lang="es"' in html_es
@@ -96,3 +96,72 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
         assert "open_awl/html_dossier.py" in names
         assert "open_awl/mc7.py" in names
         assert "open_awl/graph.py" in names
+        assert "open_awl/logic_ast.py" in names
+        assert "open_awl/logic_svg.py" in names
+
+
+def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
+    import json
+    import re
+    import struct
+    from open_awl.mc7 import DisassemblyResult, Instruction
+    from open_awl.project import CompiledBlock, S7Project
+    from open_awl.symbols import SymbolEntry, SymbolTable
+
+    symbols = SymbolTable()
+    symbols.add(SymbolEntry(symbol="StartPB", address="I 0.0", data_type="BOOL"))
+    symbols.add(SymbolEntry(symbol="MotorQ", address="Q 0.0", data_type="BOOL"))
+
+    lad_ins = [
+        Instruction(offset=0, raw=b"\x80\x00", mnemonic="A", operand="I 0.0"),
+        Instruction(offset=2, raw=b"\xA0\x00", mnemonic="=", operand="Q 0.0"),
+        Instruction(offset=4, raw=b"\x65\x00", mnemonic="BE"),
+    ]
+    lad_blk = CompiledBlock(
+        block_type="FC",
+        block_number=1,
+        title="LadMotor",
+        language="LAD",
+        disassembly=DisassemblyResult(instructions=lad_ins, decoded_count=3, unknown_count=0),
+        network_lengths=[6],
+    )
+    stl_ins = [
+        Instruction(offset=0, raw=b"\xFE\x03\x00\x00\x00\x00", mnemonic="LAR1", operand="P#0.0"),
+        Instruction(offset=6, raw=b"\x65\x00", mnemonic="BE"),
+    ]
+    stl_blk = CompiledBlock(
+        block_type="FC",
+        block_number=2,
+        title="StlPtr",
+        language="STL",
+        disassembly=DisassemblyResult(instructions=stl_ins, decoded_count=2, unknown_count=0),
+        network_lengths=[8],
+    )
+    proj = S7Project(name="ToggleDemo", source_path="synthetic://toggle", symbols=symbols, blocks=[lad_blk, stl_blk])
+    doc = render_html_dossier(proj, lang="en")
+
+    assert "logic-view-toggle" in doc
+    assert "btn-view-lad" in doc
+    assert "btn-view-fbd" in doc
+    assert "btn-view-awl" in doc
+    assert "Solo STL" in doc
+
+    m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)
+    assert m is not None
+    payload = json.loads(m.group(1))
+    b_lad, b_stl = payload["blocks"][0], payload["blocks"][1]
+
+    assert b_lad["hasGraphicalLogic"] is True
+    assert b_lad["defaultView"] == "lad"
+    assert len(b_lad["logicNetworks"]) == 1
+    nw_lad = b_lad["logicNetworks"][0]
+    assert nw_lad["isGraphical"] is True
+    assert "<svg" in nw_lad["ladSvg"]
+    assert "<svg" in nw_lad["fbdSvg"]
+
+    assert b_stl["hasGraphicalLogic"] is False
+    assert b_stl["defaultView"] == "awl"
+    assert len(b_stl["logicNetworks"]) == 1
+    nw_stl = b_stl["logicNetworks"][0]
+    assert nw_stl["isGraphical"] is False
+    assert "LAR1" in nw_stl["unsupportedReason"]

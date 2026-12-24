@@ -11,6 +11,8 @@ from xml.etree import ElementTree as ET
 
 from .emitter import render_block_awl
 from .linter import lint_project, summarize_lint
+from .logic_ast import parse_awl_networks
+from .logic_svg import render_fbd_svg, render_lad_svg
 from .project import S7Project
 from .symbols import SymbolTable
 from .xref import build_xref
@@ -75,6 +77,29 @@ def _symbols_to_tia_xml_string(symbols: SymbolTable, table_name: str) -> str:
 def _build_payload(project: S7Project) -> dict[str, Any]:
     blocks_data: list[dict[str, Any]] = []
     for blk in project.blocks:
+        code = render_block_awl(blk, project.symbols)
+        logic_networks: list[dict[str, Any]] = []
+        if blk.block_type in ("OB", "FC", "FB") and blk.s7_graph is None and not blk.is_system_runtime:
+            for net in parse_awl_networks(code):
+                is_g = bool(net.is_graphical and net.rungs)
+                logic_networks.append(
+                    {
+                        "index": net.index,
+                        "title": net.title,
+                        "isGraphical": is_g,
+                        "unsupportedReason": net.unsupported_reason or "",
+                        "rawAwl": net.raw_awl,
+                        "ladSvg": render_lad_svg(net) if is_g else "",
+                        "fbdSvg": render_fbd_svg(net) if is_g else "",
+                    }
+                )
+        has_graphical_logic = any(n["isGraphical"] for n in logic_networks)
+        if blk.language == "LAD" and has_graphical_logic:
+            default_view = "lad"
+        elif blk.language == "FBD" and has_graphical_logic:
+            default_view = "fbd"
+        else:
+            default_view = "awl"
         blocks_data.append(
             {
                 "id": f"blk-{blk.filename_stem}",
@@ -93,7 +118,10 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                 "unknown": blk.unknown_count,
                 "coveragePct": round(blk.coverage * 100.0, 1),
                 "isSource": False,
-                "code": render_block_awl(blk, project.symbols),
+                "code": code,
+                "logicNetworks": logic_networks,
+                "hasGraphicalLogic": has_graphical_logic,
+                "defaultView": default_view,
                 "s7Graph": blk.s7_graph.to_dict() if blk.s7_graph is not None else None,
                 "s7GraphSvg": blk.s7_graph.to_svg() if blk.s7_graph is not None else "",
             }
@@ -447,6 +475,58 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   .hl-sym {{ color: var(--sym); }}
   .hl-cmt {{ color: var(--cmt); font-style: italic; }}
   .hl-net {{ display: inline-block; width: 100%; background: var(--net-bg); color: var(--net); font-weight: 600; padding: 0 4px; margin: 2px 0; }}
+  .seg-toggle {{
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }}
+  .seg-btn {{
+    background: var(--surface);
+    color: var(--text);
+    border: none;
+    border-right: 1px solid var(--border);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }}
+  .seg-btn:last-child {{ border-right: none; }}
+  .seg-btn.active {{ background: var(--accent); color: #fff; }}
+  .seg-btn:disabled {{ opacity: 0.45; cursor: not-allowed; }}
+  .logic-card {{
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-alt);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }}
+  .logic-card-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }}
+  .logic-svg-wrap {{
+    overflow-x: auto;
+    padding: 10px;
+    background: var(--code-bg);
+  }}
+  .logic-stl-badge {{
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }}
   .panel {{ padding: 12px; }}
   .toolbar {{
     display: flex;
@@ -525,7 +605,12 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
           <strong id="active-block-title">—</strong>
           <span class="badge" id="active-block-meta" style="margin-left:6px"></span>
         </div>
-        <div style="display:flex;gap:6px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div id="logic-view-toggle" class="seg-toggle hidden" role="group" aria-label="View mode">
+            <button class="seg-btn" id="btn-view-lad" data-view="lad" type="button">LAD</button>
+            <button class="seg-btn" id="btn-view-fbd" data-view="fbd" type="button">FBD</button>
+            <button class="seg-btn" id="btn-view-awl" data-view="awl" type="button">AWL</button>
+          </div>
           <button class="btn" id="btn-copy" type="button" data-i18n="copy"></button>
           <button class="btn primary" id="btn-dl-block" type="button" data-i18n="download"></button>
         </div>
@@ -547,6 +632,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
           <div style="overflow-x:auto;margin-top:8px" id="graph-table-wrap"></div>
         </details>
       </div>
+      <div id="logic-view-panel" class="hidden" style="padding:12px;background:var(--surface);overflow:auto;max-height:680px"></div>
       <pre class="code" id="code-view"></pre>
     </section>
   </div>
@@ -692,6 +778,11 @@ const I18N = {{
     runtimeRawToggle: "Show raw MC7 disassembly",
     runtimeLib: "Siemens Library",
     chainsWord: "chains",
+    stlOnly: "STL-only",
+    noGraphicalTip: "No graphical LAD/FBD networks in this block (STL-only)",
+    viewLad: "LAD",
+    viewFbd: "FBD",
+    viewAwl: "AWL",
     footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
   }},
   es: {{
@@ -748,6 +839,11 @@ const I18N = {{
     runtimeRawToggle: "Mostrar desensamblado MC7 sin procesar",
     runtimeLib: "Biblioteca Siemens",
     chainsWord: "cadenas",
+    stlOnly: "Solo STL",
+    noGraphicalTip: "Este bloque no contiene redes gráficas LAD/FBD (solo STL)",
+    viewLad: "LAD",
+    viewFbd: "FBD",
+    viewAwl: "AWL",
     footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG."
   }}
 }};
@@ -758,6 +854,8 @@ try {{
   if (savedLang === "en" || savedLang === "es") lang = savedLang;
 }} catch (_e) {{}}
 let activeBlockIdx = 0;
+let lastBlockIdx = -1;
+let activeLogicView = "awl";
 let activeLintSev = "ALL";
 let activeTab = DATA.defaultTab || "blocks";
 
@@ -925,14 +1023,106 @@ function renderBlocks() {{
   }}
   const runtimePanel = document.getElementById("runtime-panel");
   const codeViewEl = document.getElementById("code-view");
+  const toggleEl = document.getElementById("logic-view-toggle");
+  const logicPanel = document.getElementById("logic-view-panel");
+  const hasLogicNets = !active.isSystemRuntime && Array.isArray(active.logicNetworks) && active.logicNetworks.length > 0;
+
+  if (lastBlockIdx !== activeBlockIdx) {{
+    activeLogicView = hasLogicNets ? (active.defaultView || "awl") : "awl";
+    lastBlockIdx = activeBlockIdx;
+  }}
+
+  if (hasLogicNets) {{
+    toggleEl.classList.remove("hidden");
+    const btnLad = document.getElementById("btn-view-lad");
+    const btnFbd = document.getElementById("btn-view-fbd");
+    const btnAwl = document.getElementById("btn-view-awl");
+    btnLad.textContent = dMeta.viewLad;
+    btnFbd.textContent = dMeta.viewFbd;
+    btnAwl.textContent = dMeta.viewAwl;
+    const canGraph = Boolean(active.hasGraphicalLogic);
+    btnLad.disabled = !canGraph;
+    btnFbd.disabled = !canGraph;
+    btnLad.title = canGraph ? "IEC 61131-3 Ladder" : dMeta.noGraphicalTip;
+    btnFbd.title = canGraph ? "IEC 61131-3 FBD" : dMeta.noGraphicalTip;
+    if (!canGraph && activeLogicView !== "awl") activeLogicView = "awl";
+    btnLad.classList.toggle("active", activeLogicView === "lad");
+    btnFbd.classList.toggle("active", activeLogicView === "fbd");
+    btnAwl.classList.toggle("active", activeLogicView === "awl");
+    toggleEl.querySelectorAll(".seg-btn").forEach(btn => {{
+      btn.onclick = () => {{
+        if (btn.disabled) return;
+        activeLogicView = btn.dataset.view;
+        renderBlocks();
+      }};
+    }});
+  }} else {{
+    toggleEl.classList.add("hidden");
+    activeLogicView = "awl";
+  }}
+
   if (active.isSystemRuntime) {{
     runtimePanel.classList.remove("hidden");
     codeViewEl.classList.add("hidden");
+    logicPanel.classList.add("hidden");
+    logicPanel.innerHTML = "";
     document.getElementById("runtime-details").open = false;
     document.getElementById("runtime-code-view").innerHTML = highlightCode(active.code);
     codeViewEl.innerHTML = "";
+  }} else if (hasLogicNets && (activeLogicView === "lad" || activeLogicView === "fbd")) {{
+    runtimePanel.classList.add("hidden");
+    codeViewEl.classList.add("hidden");
+    logicPanel.classList.remove("hidden");
+    document.getElementById("runtime-code-view").innerHTML = "";
+    const mode = activeLogicView;
+    const stem = active.stem || active.id;
+    logicPanel.innerHTML = active.logicNetworks.map((net, nIdx) => {{
+      const nwLabel = "NW " + String(net.index).padStart(2, "0") + (net.title ? " — " + net.title : "");
+      if (net.isGraphical) {{
+        const svgStr = mode === "fbd" ? (net.fbdSvg || "") : (net.ladSvg || "");
+        return '<div class="logic-card">' +
+          '<div class="logic-card-head">' +
+            '<strong>' + esc(nwLabel) + '</strong>' +
+            '<div style="display:flex;gap:6px">' +
+              '<button type="button" class="btn logic-copy-svg" data-nidx="' + nIdx + '">' + esc(dMeta.copySvg) + '</button>' +
+              '<button type="button" class="btn primary logic-dl-svg" data-nidx="' + nIdx + '">' + esc(dMeta.dlSvg) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="logic-svg-wrap">' + svgStr + '</div>' +
+        '</div>';
+      }}
+      const reason = net.unsupportedReason ? (" · " + net.unsupportedReason) : "";
+      return '<div class="logic-card">' +
+        '<div class="logic-card-head">' +
+          '<strong>' + esc(nwLabel) + '</strong>' +
+          '<span class="logic-stl-badge">' + esc(dMeta.stlOnly + reason) + '</span>' +
+        '</div>' +
+        '<pre class="code" style="max-height:280px">' + highlightCode(net.rawAwl || "") + '</pre>' +
+      '</div>';
+    }}).join("");
+    logicPanel.querySelectorAll(".logic-copy-svg").forEach(btn => {{
+      btn.addEventListener("click", () => {{
+        const net = active.logicNetworks[Number(btn.dataset.nidx)];
+        if (!net) return;
+        const svgStr = mode === "fbd" ? (net.fbdSvg || "") : (net.ladSvg || "");
+        navigator.clipboard?.writeText(svgStr);
+        btn.textContent = dMeta.copied;
+        setTimeout(() => {{ btn.textContent = dMeta.copySvg; }}, 1200);
+      }});
+    }});
+    logicPanel.querySelectorAll(".logic-dl-svg").forEach(btn => {{
+      btn.addEventListener("click", () => {{
+        const net = active.logicNetworks[Number(btn.dataset.nidx)];
+        if (!net) return;
+        const svgStr = mode === "fbd" ? (net.fbdSvg || "") : (net.ladSvg || "");
+        const fname = stem + "_nw" + String(net.index).padStart(2, "0") + "_" + mode + ".svg";
+        downloadText(fname, svgStr, "image/svg+xml;charset=utf-8");
+      }});
+    }});
   }} else {{
     runtimePanel.classList.add("hidden");
+    logicPanel.classList.add("hidden");
+    logicPanel.innerHTML = "";
     codeViewEl.classList.remove("hidden");
     document.getElementById("runtime-code-view").innerHTML = "";
     codeViewEl.innerHTML = highlightCode(active.code);
