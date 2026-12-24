@@ -189,3 +189,26 @@ def test_instance_db_load_transfer_opcodes() -> None:
         "T      DIW 12",
         "T      DID 512",
     ]
+
+
+def test_iec_time_load_and_dint_comparisons() -> None:
+    bytecode = bytes([
+        0x38, 0x09, 0x00, 0x00, 0x0B, 0xB8,  # L T#3000ms (must not mis-step into 0x0BB8)
+        0x39, 0x20,                          # >D
+        0x39, 0x40,                          # <D
+        0x39, 0x60,                          # <>D
+        0x39, 0x80,                          # ==D
+        0x39, 0xA0,                          # >=D
+        0x39, 0xC0,                          # <=D
+    ])
+    result = disassemble(bytecode)
+    assert result.unknown_count == 0
+    assert result.to_awl_lines() == [
+        "L      T#3000ms",
+        ">D",
+        "<D",
+        "<>D",
+        "==D",
+        ">=D",
+        "<=D",
+    ]

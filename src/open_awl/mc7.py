@@ -103,6 +103,13 @@ _FIXED_2BYTE: dict[int, tuple[str, str]] = {
     0x2180: ("==I", ""),
     0x21A0: (">=I", ""),
     0x21C0: ("<=I", ""),
+    # 32-bit DINT comparisons
+    0x3920: (">D", ""),
+    0x3940: ("<D", ""),
+    0x3960: ("<>D", ""),
+    0x3980: ("==D", ""),
+    0x39A0: (">=D", ""),
+    0x39C0: ("<=D", ""),
     # Real math, functions & comparisons
     0x6003: ("+R", ""),
     0x6007: ("*R", ""),
@@ -272,6 +279,21 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
                     raw=bytecode[pos : pos + 6],
                     mnemonic="L",
                     operand=f"DW#16#{imm32:08X}",
+                )
+            )
+            decoded += 1
+            pos += 6
+            continue
+
+        # 5b. 6-byte Load IEC TIME constant: 0x3809 <i32_be ms>
+        if word == 0x3809 and pos + 6 <= length:
+            ms = struct.unpack_from(">i", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 6],
+                    mnemonic="L",
+                    operand=f"T#{ms}ms",
                 )
             )
             decoded += 1
