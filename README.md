@@ -48,6 +48,12 @@ open-awl export path/to/project.zip -o out/project --html
 # Render a standalone bilingual EN/ES ISA-101 HTML dossier
 open-awl dossier path/to/project.zip -o out/dossier.html --lang en
 
+# Build a unified AWL+SCL tag cross-reference (Markdown or JSON)
+open-awl xref path/to/project.zip --format md -o out/xref.md
+
+# Launch the local browser inspector UI (zero external dependencies)
+open-awl ui --port 8765
+
 # Batch-convert a folder of .zip archives and .s7p directories
 open-awl batch path/to/projects -o out/batch
 ```

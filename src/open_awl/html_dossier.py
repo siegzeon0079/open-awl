@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 from .emitter import render_block_awl
 from .project import S7Project
 from .symbols import SymbolTable
+from .xref import build_xref
 
 
 def _symbols_to_csv_string(symbols: SymbolTable) -> str:
@@ -141,6 +142,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
         },
         "blocks": blocks_data,
         "symbols": symbols_data,
+        "xref": build_xref(project).to_dict(),
         "csvText": _symbols_to_csv_string(project.symbols),
         "tiaXmlText": _symbols_to_tia_xml_string(project.symbols, project.name),
     }
@@ -403,6 +405,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
 <nav class="tabs">
   <button class="tab active" data-tab="blocks" type="button" data-i18n="tabBlocks"></button>
   <button class="tab" data-tab="symbols" type="button" data-i18n="tabSymbols"></button>
+  <button class="tab" data-tab="xref" type="button" data-i18n="tabXref"></button>
 </nav>
 
 <main>
@@ -448,6 +451,36 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
       </table>
     </div>
   </div>
+
+  <div id="view-xref" class="panel hidden">
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input class="search" id="xref-search" type="search" />
+        <select id="xref-access" class="btn">
+          <option value="ALL">ALL</option>
+          <option value="READ">READ</option>
+          <option value="WRITE">WRITE</option>
+          <option value="CALL">CALL</option>
+        </select>
+      </div>
+      <span id="xref-dup-badge" class="badge flag hidden"></span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="colSymbol"></th>
+            <th data-i18n="colAddr"></th>
+            <th data-i18n="colBlock"></th>
+            <th data-i18n="colNet"></th>
+            <th data-i18n="colAccess"></th>
+            <th data-i18n="colMnem"></th>
+          </tr>
+        </thead>
+        <tbody id="xref-tbody"></tbody>
+      </table>
+    </div>
+  </div>
 </main>
 
 <footer data-i18n="footer"></footer>
@@ -461,6 +494,7 @@ const I18N = {{
     light: "Light",
     tabBlocks: "Blocks & Sources",
     tabSymbols: "Symbol Table (SYMLIST)",
+    tabXref: "Cross-Reference",
     blockExplorer: "Block Explorer",
     copy: "Copy",
     copied: "Copied",
@@ -468,10 +502,16 @@ const I18N = {{
     dlCsv: "Download symbols.csv",
     dlXml: "Download tags_tia.xml",
     searchPlaceholder: "Filter symbols, addresses, comments...",
+    xrefPlaceholder: "Filter tags, blocks, addresses...",
     colSymbol: "Symbol",
     colType: "Data Type",
     colAddr: "Address",
     colComment: "Comment",
+    colBlock: "Block",
+    colNet: "Network",
+    colAccess: "Access",
+    colMnem: "Mnemonic",
+    dupWrites: "Multi-write tags",
     kpiSymbols: "Symbols",
     kpiBlocks: "Blocks",
     kpiUserCov: "User-Code MC7 %",
@@ -487,6 +527,7 @@ const I18N = {{
     light: "Claro",
     tabBlocks: "Bloques y Fuentes",
     tabSymbols: "Tabla de Símbolos (SYMLIST)",
+    tabXref: "Referencias Cruzadas",
     blockExplorer: "Explorador de Bloques",
     copy: "Copiar",
     copied: "Copiado",
@@ -494,10 +535,16 @@ const I18N = {{
     dlCsv: "Descargar symbols.csv",
     dlXml: "Descargar tags_tia.xml",
     searchPlaceholder: "Filtrar símbolos, direcciones, comentarios...",
+    xrefPlaceholder: "Filtrar etiquetas, bloques, direcciones...",
     colSymbol: "Símbolo",
     colType: "Tipo",
     colAddr: "Dirección",
     colComment: "Comentario",
+    colBlock: "Bloque",
+    colNet: "Red",
+    colAccess: "Acceso",
+    colMnem: "Instrucción",
+    dupWrites: "Etiquetas multi-escritura",
     kpiSymbols: "Símbolos",
     kpiBlocks: "Bloques",
     kpiUserCov: "Cobertura MC7 %",
@@ -599,6 +646,49 @@ function renderSymbols() {{
   ).join("");
 }}
 
+function renderXref() {{
+  const q = document.getElementById("xref-search").value.trim().toLowerCase();
+  const accFilter = document.getElementById("xref-access").value;
+  const xref = DATA.xref || {{ entries: [], duplicate_write_tags: [] }};
+  const dupSet = new Set(xref.duplicate_write_tags || []);
+  const dupBadge = document.getElementById("xref-dup-badge");
+  if (dupSet.size > 0) {{
+    dupBadge.classList.remove("hidden");
+    dupBadge.textContent = I18N[lang].dupWrites + ": " + dupSet.size;
+  }} else {{
+    dupBadge.classList.add("hidden");
+  }}
+  const rows = (xref.entries || []).filter(e => {{
+    if (accFilter !== "ALL" && e.access !== accFilter) return false;
+    if (!q) return true;
+    return (e.tag + " " + e.address + " " + e.block + " " + e.mnemonic).toLowerCase().includes(q);
+  }});
+  const tbody = document.getElementById("xref-tbody");
+  tbody.innerHTML = rows.slice(0, 600).map(e => {{
+    const isDup = dupSet.has(e.tag) && e.access === "WRITE" && !e.flagged;
+    const accCls = isDup ? "badge flag" : "badge";
+    return '<tr><td><strong>' + esc(e.tag) + '</strong></td><td><code>' + esc(e.address) +
+      '</code></td><td><button type="button" class="btn xref-jump" data-block-id="' + esc(e.blockId) + '">' +
+      esc(e.block) + '</button></td><td>' + esc(e.network) + ' · ' + esc(e.location) +
+      '</td><td><span class="' + accCls + '">' + esc(e.access) + (isDup ? ' ⚠' : '') +
+      '</span></td><td><code>' + esc(e.mnemonic) + '</code></td></tr>';
+  }}).join("");
+  tbody.querySelectorAll(".xref-jump").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const targetId = btn.dataset.blockId;
+      const idx = DATA.blocks.findIndex(b => b.id === targetId);
+      if (idx >= 0) {{
+        activeBlockIdx = idx;
+        document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === "blocks"));
+        document.getElementById("view-blocks").classList.remove("hidden");
+        document.getElementById("view-symbols").classList.add("hidden");
+        document.getElementById("view-xref").classList.add("hidden");
+        renderBlocks();
+      }}
+    }});
+  }});
+}}
+
 function applyLanguage() {{
   document.documentElement.lang = lang;
   const dict = I18N[lang];
@@ -607,10 +697,12 @@ function applyLanguage() {{
     if (dict[key]) el.textContent = dict[key];
   }});
   document.getElementById("sym-search").placeholder = dict.searchPlaceholder;
+  document.getElementById("xref-search").placeholder = dict.xrefPlaceholder;
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
   document.getElementById("btn-theme").textContent = isDark ? dict.light : dict.dark;
   renderKpis();
   renderBlocks();
+  renderXref();
 }}
 
 document.getElementById("project-title").textContent = DATA.projectName;
@@ -632,9 +724,12 @@ document.querySelectorAll(".tab").forEach(tab => {{
     const target = tab.dataset.tab;
     document.getElementById("view-blocks").classList.toggle("hidden", target !== "blocks");
     document.getElementById("view-symbols").classList.toggle("hidden", target !== "symbols");
+    document.getElementById("view-xref").classList.toggle("hidden", target !== "xref");
   }});
 }});
 document.getElementById("sym-search").addEventListener("input", renderSymbols);
+document.getElementById("xref-search").addEventListener("input", renderXref);
+document.getElementById("xref-access").addEventListener("change", renderXref);
 document.getElementById("btn-copy").addEventListener("click", () => {{
   const active = DATA.blocks[activeBlockIdx];
   if (!active) return;

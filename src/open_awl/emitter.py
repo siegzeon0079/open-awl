@@ -9,6 +9,7 @@ from typing import Any
 
 from .project import CompiledBlock, S7Project
 from .symbols import SymbolTable
+from .xref import build_xref
 
 _HEADER_KEYWORD: dict[str, str] = {
     "OB": "ORGANIZATION_BLOCK",
@@ -197,6 +198,7 @@ def _build_report_dict(
         "instance_db_count": sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is not None),
         "shared_db_count": sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is None),
         "tia_tag_table_xml": "tags_tia.xml",
+        "xref": build_xref(project).summary_dict(),
         "decoded_instructions": project.decoded_instructions,
         "unknown_instructions": project.unknown_instructions,
         "decode_coverage": round(project.decode_coverage, 4),

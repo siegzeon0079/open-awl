@@ -48,6 +48,12 @@ open-awl export ruta/al/proyecto.zip -o out/proyecto --html
 # Generar un informe HTML ISA-101 bilingüe EN/ES independiente
 open-awl dossier ruta/al/proyecto.zip -o out/informe.html --lang es
 
+# Generar referencias cruzadas unificadas AWL+SCL (Markdown o JSON)
+open-awl xref ruta/al/proyecto.zip --format md -o out/xref.md
+
+# Abrir el inspector local en el navegador (sin dependencias externas)
+open-awl ui --port 8765
+
 # Convertir por lotes una carpeta con archivos .zip y directorios .s7p
 open-awl batch ruta/a/proyectos -o out/lote
 ```

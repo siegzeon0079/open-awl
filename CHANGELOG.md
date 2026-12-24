@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Unified Tag Cross-Reference (`A3.1`)**:
+  - New `open_awl.xref.build_xref()` scanning decoded `.awl` instructions and verbatim `.scl` sources (comment/string-safe) into `READ` / `WRITE` / `CALL` references with multi-write/duplicate-coil detection.
+  - Added `open-awl xref <path> [--format md|json] [-o <out>]` CLI command and compact `xref` summary counts in `migration_report.json`.
+  - Embedded bilingual **Cross-Reference / Referencias Cruzadas** tab inside `render_html_dossier()` with tag/access filtering, multi-write badges, and clickable jump links to the Block Explorer.
+- **Localhost Browser Inspector (`open-awl ui`)**:
+  - Added zero-dependency `open_awl.web_ui` (`http.server`) supporting `.zip` uploads, local `.s7p` path inspection, live iframe `EN | ES` + Light/Dark sync, and one-click export bundle (`.zip`) download.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

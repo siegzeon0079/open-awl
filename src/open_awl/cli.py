@@ -10,6 +10,8 @@ from typing import Sequence
 from .emitter import export_project
 from .html_dossier import render_html_dossier
 from .project import load_project
+from .web_ui import serve_ui
+from .xref import build_xref
 
 
 def _discover_batch_targets(folder: Path) -> list[Path]:
@@ -89,6 +91,29 @@ def _cmd_dossier(args: argparse.Namespace) -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(render_html_dossier(project, lang=args.lang), encoding="utf-8")
     print(f"Wrote HTML dossier '{project.name}' ({args.lang}) -> {out_path}")
+    return 0
+
+
+def _cmd_xref(args: argparse.Namespace) -> int:
+    project = load_project(args.path)
+    report = build_xref(project)
+    text = (
+        json.dumps(report.to_dict(), indent=2)
+        if args.format == "json"
+        else report.to_markdown()
+    )
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text, encoding="utf-8")
+        print(f"Wrote xref ({args.format}) -> {out_path}")
+    else:
+        print(text, end="")
+    return 0
+
+
+def _cmd_ui(args: argparse.Namespace) -> int:
+    serve_ui(port=args.port, open_browser=not args.no_browser)
     return 0
 
 
@@ -187,6 +212,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_dossier.add_argument("-o", "--output", required=True, help="Output HTML file path.")
     p_dossier.add_argument("--lang", choices=("en", "es"), default="en", help="Initial UI language.")
     p_dossier.set_defaults(func=_cmd_dossier)
+
+    p_xref = sub.add_parser("xref", help="Build unified AWL+SCL tag cross-reference.")
+    p_xref.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
+    p_xref.add_argument("--format", choices=("md", "json"), default="md", help="Output format.")
+    p_xref.add_argument("-o", "--output", default="", help="Optional output file path.")
+    p_xref.set_defaults(func=_cmd_xref)
+
+    p_ui = sub.add_parser("ui", help="Launch localhost browser inspector UI.")
+    p_ui.add_argument("--port", type=int, default=8765, help="Local TCP port (default: 8765).")
+    p_ui.add_argument("--no-browser", action="store_true", help="Do not auto-open the browser.")
+    p_ui.set_defaults(func=_cmd_ui)
 
     p_batch = sub.add_parser("batch", help="Recursively convert all .zip archives and .s7p folders.")
     p_batch.add_argument("folder", help="Root folder containing .zip archives or .s7p directories.")
