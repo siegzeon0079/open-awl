@@ -300,6 +300,64 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 6
             continue
 
+        # 5c. 6-byte Load AR1 with 32-bit pointer: 0xFE03 <ptr32_be>
+        if word == 0xFE03 and pos + 6 <= length:
+            ptr = struct.unpack_from(">I", bytecode, pos + 2)[0]
+            area = (ptr >> 24) & 0xFF
+            byte_addr = (ptr & 0x00FFFFFF) >> 3
+            bit_addr = ptr & 0x7
+            area_map = {
+                0x81: "I",
+                0x82: "Q",
+                0x83: "M",
+                0x84: "DBX",
+                0x85: "DIX",
+                0x86: "L",
+                0x87: "V",
+            }
+            area_name = area_map.get(area)
+            operand = f"P#{area_name} {byte_addr}.{bit_addr}" if area_name else f"P#{byte_addr}.{bit_addr}"
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 6],
+                    mnemonic="LAR1",
+                    operand=operand,
+                )
+            )
+            decoded += 1
+            pos += 6
+            continue
+
+        # 5d. 4-byte Load 16-bit WORD hex constant: 0x3007 <u16_be>
+        if word == 0x3007 and pos + 4 <= length:
+            u16 = struct.unpack_from(">H", bytecode, pos + 2)[0]
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 4],
+                    mnemonic="L",
+                    operand=f"W#16#{u16:04X}",
+                )
+            )
+            decoded += 1
+            pos += 4
+            continue
+
+        # 5e. 2-byte Load 8-bit immediate: 0x28xx -> L <u8>
+        if hi == 0x28:
+            instructions.append(
+                Instruction(
+                    offset=pos,
+                    raw=bytecode[pos : pos + 2],
+                    mnemonic="L",
+                    operand=str(lo),
+                )
+            )
+            decoded += 1
+            pos += 2
+            continue
+
         # 6. 4-byte local temp & parameter addressing
         if word in _LOCAL_AND_PARAM_4BYTE and pos + 4 <= length:
             mnemonic, area = _LOCAL_AND_PARAM_4BYTE[word]

@@ -212,3 +212,22 @@ def test_iec_time_load_and_dint_comparisons() -> None:
         ">=D",
         "<=D",
     ]
+
+
+def test_s7graph_prologue_opcodes() -> None:
+    bytecode = bytes([
+        0x28, 0x00,                          # L 0
+        0x28, 0x2A,                          # L 42
+        0xFE, 0x03, 0x00, 0x00, 0x45, 0x70,  # LAR1 P#2222.0
+        0xFE, 0x03, 0x83, 0x00, 0x00, 0x50,  # LAR1 P#M 10.0
+        0x30, 0x07, 0x0A, 0xB0,              # L W#16#0AB0
+    ])
+    result = disassemble(bytecode)
+    assert result.unknown_count == 0
+    assert result.to_awl_lines() == [
+        "L      0",
+        "L      42",
+        "LAR1   P#2222.0",
+        "LAR1   P#M 10.0",
+        "L      W#16#0AB0",
+    ]

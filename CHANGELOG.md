@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Aligned `scripts/build_pages.py` with `open-zap`: added the initial/live status line (`Showing instant demo: Traffic Light` / `Mostrando demo instantánea: Semáforo`), unified the four download buttons as neutral outline `.btn` controls (`dossier.html`, `graph_all.svg`, `lint.sarif`, `export.zip`), and standardized the WebAssembly privacy badge wording.
 
 ### Added
+- **S7-GRAPH Prologue & Immediate Opcodes (`A4.3.7`)**: Decoded 2-byte `0x28xx` (`L <u8>`), 4-byte `0x3007` (`L W#16#<hex>`), and 6-byte `0xFE03` (`LAR1 P#...`) MC7 opcodes in `open_awl.mc7`.
 - **6-Byte IEC TIME Load & 32-Bit DINT Comparisons (`A4.3.5`)**: Decoded `0x3809` (`L T#<ms>ms`) and `0x3920`–`0x39C0` (`>D`, `<D`, `<>D`, `==D`, `>=D`, `<=D`) in `open_awl.mc7`.
 - **Instance-DB Load/Transfer Opcodes (`A4.3.4`)**: Decoded 4-byte `L`/`T` `DIB`/`DIW`/`DID` MC7 opcodes (`0x7E51`–`0x7E53`, `0x7E55`–`0x7E57`) in `open_awl.mc7`.
 - **Unified ISA-101 GUI, Combined `graph_all.svg` & 2-File Semantic Diff (`A4.3`)**:
