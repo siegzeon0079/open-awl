@@ -39,6 +39,9 @@ class ExportSummary:
     decoded_instructions: int
     unknown_instructions: int
     decode_coverage: float
+    user_decoded_instructions: int
+    user_unknown_instructions: int
+    user_code_coverage: float
     flagged_blocks: list[str]
 
 
@@ -125,6 +128,10 @@ def _build_report_dict(
         "decoded_instructions": project.decoded_instructions,
         "unknown_instructions": project.unknown_instructions,
         "decode_coverage": round(project.decode_coverage, 4),
+        "total_coverage_pct": round(project.decode_coverage * 100.0, 2),
+        "user_decoded_instructions": project.user_decoded_instructions,
+        "user_unknown_instructions": project.user_unknown_instructions,
+        "user_code_coverage_pct": round(project.user_code_coverage * 100.0, 2),
         "flagged_blocks": [
             {"label": b.label, "flags": b.flags} for b in project.flagged_blocks
         ],
@@ -142,8 +149,10 @@ def _render_readme_export(report: dict[str, Any]) -> str:
         f"- **Symbols exported:** {report['symbol_count']} (`symbols.csv`)",
         f"- **Compiled blocks:** {report['block_count']} (`awl/`)",
         f"- **Verbatim sources:** {report['verbatim_sources_copied']} (`sources/`)",
-        f"- **MC7 decode coverage:** {coverage_pct:.1f}% "
+        f"- **MC7 decode coverage (total):** {report['total_coverage_pct']:.1f}% "
         f"({report['decoded_instructions']} decoded / {report['unknown_instructions']} unknown)",
+        f"- **MC7 decode coverage (user code):** {report['user_code_coverage_pct']:.1f}% "
+        f"({report['user_decoded_instructions']} decoded / {report['user_unknown_instructions']} unknown)",
         "",
     ]
 
@@ -220,5 +229,8 @@ def export_project(project: S7Project, out_dir: str | Path) -> ExportSummary:
         decoded_instructions=project.decoded_instructions,
         unknown_instructions=project.unknown_instructions,
         decode_coverage=project.decode_coverage,
+        user_decoded_instructions=project.user_decoded_instructions,
+        user_unknown_instructions=project.user_unknown_instructions,
+        user_code_coverage=project.user_code_coverage,
         flagged_blocks=[b.label for b in project.flagged_blocks],
     )

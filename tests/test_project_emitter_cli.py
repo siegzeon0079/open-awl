@@ -36,7 +36,7 @@ def test_load_project_from_zip_and_export(synthetic_s7p_zip: Path, tmp_path: Pat
     ob1_text = (out_dir / "awl" / "OB_1.awl").read_text(encoding="utf-8")
     assert 'ORGANIZATION_BLOCK "MainCycle"' in ob1_text
     assert 'A      "StartBtn"' in ob1_text
-    assert '=      "MotorRun"' in ob1_text
+    assert 'S      "MotorRun"' in ob1_text
     assert "BE" in ob1_text
 
     fb10_text = (out_dir / "awl" / "FB_10.awl").read_text(encoding="utf-8")
@@ -46,6 +46,8 @@ def test_load_project_from_zip_and_export(synthetic_s7p_zip: Path, tmp_path: Pat
     assert report["symbol_count"] == 3
     assert report["block_count"] == 2
     assert report["unknown_instructions"] == 1
+    assert report["user_code_coverage_pct"] == 100.0
+    assert report["total_coverage_pct"] < 100.0
     assert report["flagged_blocks"] == [{"label": "FB 10", "flags": ["S7-GRAPH"]}]
 
 

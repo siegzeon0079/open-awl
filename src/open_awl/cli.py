@@ -87,6 +87,8 @@ def _cmd_batch(args: argparse.Namespace) -> int:
     results: list[dict[str, object]] = []
     total_decoded = 0
     total_unknown = 0
+    user_decoded = 0
+    user_unknown = 0
 
     for target in targets:
         project_out = out_root / target.stem
@@ -95,6 +97,8 @@ def _cmd_batch(args: argparse.Namespace) -> int:
             summary = export_project(project, project_out)
             total_decoded += summary.decoded_instructions
             total_unknown += summary.unknown_instructions
+            user_decoded += summary.user_decoded_instructions
+            user_unknown += summary.user_unknown_instructions
             results.append(
                 {
                     "name": summary.project_name,
@@ -105,6 +109,10 @@ def _cmd_batch(args: argparse.Namespace) -> int:
                     "decoded_instructions": summary.decoded_instructions,
                     "unknown_instructions": summary.unknown_instructions,
                     "decode_coverage": round(summary.decode_coverage, 4),
+                    "total_coverage_pct": round(summary.decode_coverage * 100.0, 2),
+                    "user_decoded_instructions": summary.user_decoded_instructions,
+                    "user_unknown_instructions": summary.user_unknown_instructions,
+                    "user_code_coverage_pct": round(summary.user_code_coverage * 100.0, 2),
                     "flagged_blocks": summary.flagged_blocks,
                 }
             )
@@ -121,6 +129,8 @@ def _cmd_batch(args: argparse.Namespace) -> int:
 
     overall_total = total_decoded + total_unknown
     overall_cov = (total_decoded / overall_total) if overall_total else 1.0
+    user_total = user_decoded + user_unknown
+    user_cov = (user_decoded / user_total) if user_total else 1.0
     summary_payload = {
         "projects_found": len(targets),
         "projects_succeeded": sum(1 for r in results if r["status"] == "ok"),
@@ -128,6 +138,10 @@ def _cmd_batch(args: argparse.Namespace) -> int:
         "total_decoded_instructions": total_decoded,
         "total_unknown_instructions": total_unknown,
         "overall_decode_coverage": round(overall_cov, 4),
+        "total_coverage_pct": round(overall_cov * 100.0, 2),
+        "user_decoded_instructions": user_decoded,
+        "user_unknown_instructions": user_unknown,
+        "user_code_coverage_pct": round(user_cov * 100.0, 2),
         "projects": results,
     }
     summary_path = out_root / "batch_summary.json"

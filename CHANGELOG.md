@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `BLKLANG` field and numeric language-code mapping (`1`=STL, `2`=LAD, `3`=FBD, `4`=SCL, `5`=DB, `6`=S7-GRAPH) for accurate `S7-GRAPH` flagging.
   - `BLOCKNAME`, `BLOCKFNAME`, and `USERNAME` metadata fallbacks in `SUBBLK.DBF`.
   - Strict `MC5LEN` slicing of `.DBT` memo payloads to exclude trailing block padding.
-  - Expanded verified S7 MC7 opcodes (`3003`, `300C`, `3801`, `3803`, `7E61..7E67`, `FBC2`/`FBC3`/`FBC6`/`FBC7`, `5900`, `6001`, `6003`/`6007`/`600B`/`600F`, `2180`/`21A0`/`21C0`, `3120`/`3160`, `7002`, `700B`, `FFB8`, `3Dxx`, `10xx`, `4160`, `1Cxx`, `F8xx`, `681C`, `681D`, `FFFF`).
+- **Verified MC7 bit-logic, jump & user-code coverage (`A1.1`)**:
+  - Replaced placeholder bit-logic opcodes with verified real STEP 7 V5.x MC7 encodings for `M`/`I`/`Q`/`L`/`DIX` bit operations (`A`, `AN`, `O`, `ON`, `=`, `S`, `R`), timer ops (`SD T`, `SE T`, `A T`), `T MB`/`T MW`, `NOT` (`FB00`), and 4-byte extended/local bit instructions (`0x416x`, `0x006x`/`0x00Ex`, `0x795x`/`0x79Dx`, `0xFB80..0xFB9F`).
+  - Added `total_coverage_pct` and `user_code_coverage_pct` (excluding flagged `S7-GRAPH` and standard `S7-GRAPH` runtime blocks such as `FC 72`) to `migration_report.json`, `README_EXPORT.md`, and `batch_summary.json`.
+  - Added bilingual documentation ([README.md](README.md) & [README.es.md](README.es.md)).
 
 [0.1.0]: https://github.com/open-awl/open-awl/releases/tag/v0.1.0

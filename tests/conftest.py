@@ -83,18 +83,17 @@ def build_dbt(blocks: dict[int, bytes], block_size: int = 512) -> bytes:
 
 
 def sample_mc7_program() -> bytes:
-    """Return synthetic MC7 bytecode exercising bit logic, timer, load/transfer, and BE."""
+    """Return synthetic MC7 bytecode using verified real STEP 7 V5.x opcodes."""
     parts = [
-        bytes([0x80, 0x00]),  # A I 0.0
-        bytes([0x80, 0x01]),  # A I 0.1
-        bytes([0xE1, 0x00]),  # = Q 0.0
-        bytes([0x39, 0x00, 0x20, 0x05]),  # L S5T#5S (timebase 2 = 1s, BCD 005)
-        bytes([0x20, 0x01]),  # SD T 1
-        bytes([0x47, 0x0A]),  # L MW 10
-        bytes([0x38, 0x00, 0x00, 0x0A]),  # L W#16#000A
-        bytes([0x79, 0x00]),  # +I
-        bytes([0x57, 0x0C]),  # T MW 12
-        bytes([0x65, 0x00]),  # BE
+        bytes([0xC0, 0x00]),              # A I 0.0
+        bytes([0xC1, 0x00]),              # A I 0.1
+        bytes([0xD0, 0x80]),              # S Q 0.0
+        bytes([0x30, 0x0C, 0x20, 0x05]),  # L S5T#5S (timebase 2 = 1s, BCD 005)
+        bytes([0x1C, 0x01]),              # SD T 1
+        bytes([0xF8, 0x01]),              # A T 1
+        bytes([0x30, 0x03, 0x00, 0x0A]),  # L 10
+        bytes([0x1B, 0x0C]),              # T MW 12
+        bytes([0x65, 0x00]),              # BE
     ]
     return b"".join(parts)
 
@@ -134,7 +133,7 @@ def synthetic_s7p_zip(tmp_path: Path) -> Path:
     dbt = build_dbt(
         {
             1: sample_mc7_program(),
-            2: bytes([0x80, 0x00, 0xD9, 0xFE, 0x65, 0x00]),  # Includes 1 unknown opcode 0xD9FE
+            2: bytes([0x80, 0x00, 0x00, 0x01, 0x65, 0x00]),  # Includes 1 unknown opcode 0x0001
         }
     )
 

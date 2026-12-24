@@ -117,6 +117,32 @@ class S7Project:
     def flagged_blocks(self) -> list[CompiledBlock]:
         return [b for b in self.blocks if b.flags]
 
+    @property
+    def user_blocks(self) -> list[CompiledBlock]:
+        """Executable/data blocks excluding flagged S7-GRAPH and runtime blocks (e.g. FC 72)."""
+        return [
+            b
+            for b in self.blocks
+            if not b.is_s7_graph
+            and not b.flags
+            and not (b.block_type == "FC" and b.block_number == 72)
+        ]
+
+    @property
+    def user_decoded_instructions(self) -> int:
+        return sum(b.decoded_count for b in self.user_blocks)
+
+    @property
+    def user_unknown_instructions(self) -> int:
+        return sum(b.unknown_count for b in self.user_blocks)
+
+    @property
+    def user_code_coverage(self) -> float:
+        total = self.user_decoded_instructions + self.user_unknown_instructions
+        if total == 0:
+            return 1.0
+        return self.user_decoded_instructions / total
+
 
 def _pick(record: dict[str, Any], candidates: tuple[str, ...]) -> Any:
     upper = {k.upper(): v for k, v in record.items()}
