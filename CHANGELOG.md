@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-24
+
 ### Changed
 - **Dossier Header, Inline KPI Pills, Underline Tabs & Pages Toolbar Parity (`A4.3.3`)**:
   - Replaced the 6-card KPI grid in `html_dossier.py` with `open-zap`'s single-row header (`open-awl ISA-101 Dossier · STEP 7 V5.x`, inline `.kpi` pills including color-coded `sev-error`/`sev-warn`/`sev-info` lint badges, and `#global-search`) and crisp bottom-border underline `.tab` strip with live `(count)` labels.
