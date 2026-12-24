@@ -98,6 +98,7 @@ _FIXED_2BYTE: dict[int, tuple[str, str]] = {
     0x7900: ("+I", ""),
     0x5900: ("-I", ""),
     0x6001: ("MOD", ""),
+    0x6004: ("*I", ""),
     0x7002: ("TAK", ""),
     0x2180: ("==I", ""),
     0x21A0: (">=I", ""),
@@ -304,11 +305,12 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 4
             continue
 
-        # 8. 4-byte local/instance bit ops:
-        #    0x4150..0x4157 (= DIX), 0x4160..0x4167 (= L),
+        # 8. 4-byte extended/local/instance bit ops:
+        #    0x0010..0x0017 (A I), 0x4150..0x4157 (= DIX), 0x4160..0x4167 (= L),
         #    0x0050..0x0057 (A DIX), 0x0060..0x0067 / 0x00E0..0x00E7 (A L)
         if (
-            (0x4150 <= word <= 0x4157)
+            (0x0010 <= word <= 0x0017)
+            or (0x4150 <= word <= 0x4157)
             or (0x4160 <= word <= 0x4167)
             or (0x0050 <= word <= 0x0057)
             or (0x0060 <= word <= 0x0067)
@@ -317,9 +319,13 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             byte_addr = struct.unpack_from(">H", bytecode, pos + 2)[0]
             bit = word & 0x07
             is_assign = (0x4150 <= word <= 0x4167)
-            is_di = (word & 0x00F0) == 0x0050
+            if 0x0010 <= word <= 0x0017:
+                area = "I"
+            elif (word & 0x00F0) == 0x0050:
+                area = "DIX"
+            else:
+                area = "L"
             mnemonic = "=" if is_assign else "A"
-            area = "DIX" if is_di else "L"
             instructions.append(
                 Instruction(
                     offset=pos,
@@ -412,10 +418,10 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 2
             continue
 
-        # 13. 2-byte L MB <n> (0x42 <n>), T MB <n> (0x0B <n>), T MW <n> (0x1B <n>)
-        if hi in (0x0B, 0x1B, 0x42):
-            mnemonic = "L" if hi == 0x42 else "T"
-            area = "MW" if hi == 0x1B else "MB"
+        # 13. 2-byte L/T MB/MW: L MB (0x42), T MB (0x0B), L MW (0x12), T MW (0x13 / 0x1B)
+        if hi in (0x0B, 0x12, 0x13, 0x1B, 0x42):
+            mnemonic = "L" if hi in (0x12, 0x42) else "T"
+            area = "MW" if hi in (0x12, 0x13, 0x1B) else "MB"
             instructions.append(
                 Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic=mnemonic, operand=f"{area} {lo}")
             )

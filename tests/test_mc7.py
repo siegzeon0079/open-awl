@@ -134,6 +134,10 @@ def test_fb_db_math_counters_and_extended_bits() -> None:
         0x60, 0x13,              # SQRT
         0x68, 0x2E,              # NEGR
         0x68, 0x2C,              # CLR
+        0x00, 0x14, 0x02, 0x5D,  # A I 605.4
+        0x60, 0x04,              # *I
+        0x13, 0x16,              # T MW 22
+        0x12, 0x16,              # L MW 22
     ])
     result = disassemble(bytecode)
     assert result.unknown_count == 0
@@ -159,4 +163,8 @@ def test_fb_db_math_counters_and_extended_bits() -> None:
         "SQRT",
         "NEGR",
         "CLR",
+        "A      I 605.4",
+        "*I",
+        "T      MW 22",
+        "L      MW 22",
     ]
