@@ -37,7 +37,7 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 - **Lector dBase IV y Memo (`open_awl.dbf`)** — analizador puro en Python para `.DBF` y bloques memo `.DBT` de 512 bytes con decodificación CP1252/Latin-1 y omisión automática de registros eliminados (`*`).
 - **Tabla de Símbolos (`open_awl.symbols`)** — convierte `SYMLIST.DBF` a direcciones IEC canónicas (`I 0.0`, `Q 0.0`, `M 0.0`, `T 0`, `C 0`, `FC 1`, `FB 1`, `DB 1`, etc.) con exportación a CSV.
 - **Desensamblador MC7 *clean-room* (`open_awl.mc7`)** — decodifica lógica de bits, temporizadores/contadores, carga/transferencia, variables locales/parámetros, aritmética/comparaciones enteras y reales, control de flujo y llamadas, con respaldo seguro `// UNKNOWN_MC7: <hex>` y métricas de cobertura.
-- **Cargador de proyectos (`open_awl.project`)** — detecta `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` bajo `ombstx/offline/` y fuentes `.SCL`/`.AWL` bajo `s7asrcom/`, recorta el bytecode a `MC5LEN` y marca bloques `S7-GRAPH`.
+- **Cargador de proyectos (`open_awl.project`)** — detecta `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` bajo `ombstx/offline/` y fuentes `.SCL`/`.AWL` bajo `s7asrcom/`, recorta el bytecode a `MC5LEN` y marca bloques `S7-GRAPH` para su reconstrucción SFC *clean-room*.
 
 ## Instalación
 
@@ -91,7 +91,7 @@ open-awl batch ruta/a/proyectos -o out/lote
 
 ## Limitaciones Actuales
 
-- **Bloques S7-GRAPH:** Los bloques secuenciales `S7-GRAPH` (`BLKLANG = 6`) se detectan y marcan claramente en `migration_report.json` y en las cabeceras `.awl` generadas, en lugar de reconstruirse como secuencias gráficas de pasos y transiciones.
+- **Bloques S7-GRAPH:** Los bloques secuenciales `S7-GRAPH` (`BLKLANG` en `{6, 7, 70}`) se reconstruyen en diagramas SFC *clean-room* (pasos, transiciones, bifurcaciones, bucles, nombres/comentarios y condiciones de transición `JL` + acciones de paso decodificadas); únicamente los bloques de runtime de Siemens como `FC 72` se excluyen de las métricas de cobertura MC7 de código de usuario.
 - **Cobertura MC7:** Los opcodes MC7 no mapeados o de direccionamiento indirecto/instancia se emiten de forma segura como comentarios `// UNKNOWN_MC7: <hex>` para que el desensamblado nunca falle.
 - **Bloques de datos (`DB`):** Se emiten como plantillas estructurales `DATA_BLOCK` indicando la longitud en bytes sin reconstrucción completa de UDTs/campos.
 

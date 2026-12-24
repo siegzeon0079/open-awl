@@ -37,7 +37,7 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 - **dBase IV & Memo reader (`open_awl.dbf`)** — pure-Python `.DBF` parser and `.DBT` 512-byte memo block reader with graceful CP1252/Latin-1 decoding and automatic skipping of deleted records (`*`).
 - **Symbol Table (`open_awl.symbols`)** — parses `SYMLIST.DBF` into canonical IEC addresses (`I 0.0`, `Q 0.0`, `M 0.0`, `T 0`, `C 0`, `FC 1`, `FB 1`, `DB 1`, etc.) with CSV export.
 - **Clean-room MC7 disassembler (`open_awl.mc7`)** — decodes core bit logic, timers/counters, load/transfer, local temps/parameters, integer/real math and comparisons, control flow, and calls, with safe `// UNKNOWN_MC7: <hex>` fallback and per-block coverage tracking.
-- **Project loader (`open_awl.project`)** — discovers `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` under `ombstx/offline/`, and verbatim `.SCL`/`.AWL` sources under `s7asrcom/`, slices bytecode to `MC5LEN`, and flags `S7-GRAPH` blocks.
+- **Project loader (`open_awl.project`)** — discovers `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` under `ombstx/offline/`, and verbatim `.SCL`/`.AWL` sources under `s7asrcom/`, slices bytecode to `MC5LEN`, and flags `S7-GRAPH` blocks for clean-room SFC reconstruction.
 
 ## Installation
 
@@ -91,7 +91,7 @@ open-awl batch path/to/projects -o out/batch
 
 ## Current Limitations
 
-- **S7-GRAPH blocks:** `S7-GRAPH` sequence blocks (`BLKLANG = 6`) are detected and clearly flagged in both `migration_report.json` and generated `.awl` headers rather than reconstructed into graphical step/transition sequences.
+- **S7-GRAPH blocks:** `S7-GRAPH` sequence blocks (`BLKLANG` in `{6, 7, 70}`) are reconstructed into clean-room SFC diagrams (steps, transitions, branches, loops, names/comments, and decoded `JL` transition conditions + step actions); only Siemens runtime blocks such as `FC 72` are excluded from user-code MC7 coverage metrics.
 - **MC7 coverage:** Unmapped or indirect/instance-DB MC7 opcodes are emitted safely as `// UNKNOWN_MC7: <hex>` comments so disassembly never crashes; coverage varies by block type and compiler output.
 - **Data blocks (`DB`):** Emitted as structural `DATA_BLOCK` stubs noting raw byte length rather than full UDT/field reconstruction.
 
