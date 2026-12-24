@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- **Block interfaces & `DATA_BLOCK` emission (`A2.0`)**:
+  - New `open_awl.interface` module parsing STEP 7 V5.x `VAR_INPUT` / `VAR_OUTPUT` / `VAR_IN_OUT` / `VAR` / `VAR_TEMP` / `STRUCT` declarations from `SUBBLKTYP` `00003` (`OB`), `00004` (`FB`), `00005` (`FC`), and `00006` (`DB`).
+  - Instance `DB` parent `FB` detection from `SUBBLKTYP=00010` `SSBPART` headers (`0x0A <parent_fb>`), emitting TIA-importable instance and shared `DATA_BLOCK` `.awl` sources.
+- **`NETWORK` boundaries & comments**:
+  - Parses `ADDINFO` network byte lengths and `SUBBLKTYP` `00017`–`00020` comment/title rows to split disassembled MC7 into separate `NETWORK` sections with `TITLE = ...`.
+- **TIA Portal PLC Tag Table XML export**:
+  - Added `SymbolTable.export_tia_xml()` emitting `tags_tia.xml` (`SW.Tags.PlcTagTable` / `SW.Tags.PlcTag`) alongside `symbols.csv`.
+  - Added `interfaces_extracted`, `instance_db_count`, `shared_db_count`, and `tia_tag_table_xml` fields to `migration_report.json`.
+
 ## [0.1.1] - 2026-12-23
 
 ### Added

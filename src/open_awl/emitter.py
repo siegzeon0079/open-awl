@@ -34,6 +34,7 @@ class ExportSummary:
     awl_files: list[Path]
     source_files: list[Path]
     symbols_csv: Path
+    tags_xml: Path
     report_json: Path
     readme_md: Path
     decoded_instructions: int
@@ -55,7 +56,8 @@ def render_block_awl(block: CompiledBlock, symbols: SymbolTable) -> str:
 
     lines: list[str] = []
     if block.block_type == "FC":
-        lines.append(f"{header_kw} {header_name} : VOID")
+        ret_type = (block.interface.return_type if block.interface else "") or "VOID"
+        lines.append(f"{header_kw} {header_name} : {ret_type}")
     else:
         lines.append(f"{header_kw} {header_name}")
 
@@ -75,25 +77,87 @@ def render_block_awl(block: CompiledBlock, symbols: SymbolTable) -> str:
             lines.append(f"// {cline}")
 
     if block.block_type == "DB":
-        lines.append("  STRUCT")
-        lines.append(f"    // Raw DB length: {len(block.raw_mc7)} bytes")
-        lines.append("  END_STRUCT;")
+        if block.parent_fb is not None:
+            fb_sym = symbols.lookup_address(f"FB {block.parent_fb}")
+            fb_ref = f'"{fb_sym.symbol}"' if (fb_sym and fb_sym.symbol) else f"FB {block.parent_fb}"
+            lines.append(f"  {fb_ref}")
+            lines.append("BEGIN")
+            lines.append(end_kw)
+            return "\n".join(lines) + "\n"
+        if block.interface and not block.interface.is_empty:
+            lines.extend(block.interface.render_awl())
+        else:
+            lines.append("  STRUCT")
+            lines.append(f"    // Raw DB length: {len(block.raw_mc7)} bytes")
+            lines.append("  END_STRUCT;")
         lines.append("BEGIN")
         lines.append(end_kw)
         return "\n".join(lines) + "\n"
 
-    lines.append("BEGIN")
-    lines.append("NETWORK")
-    lines.append(f"TITLE = {title_text}")
+    if block.interface and not block.interface.is_empty:
+        lines.extend(block.interface.render_awl())
 
-    if block.disassembly and block.disassembly.instructions:
-        for awl_line in block.disassembly.to_awl_lines(symbols):
-            lines.append(f"      {awl_line}")
-    else:
-        lines.append("      // No compiled MC7 bytecode extracted for this block.")
+    lines.append("BEGIN")
+    _emit_networks(lines, block, symbols, title_text)
 
     lines.append(end_kw)
     return "\n".join(lines) + "\n"
+
+
+def _emit_networks(
+    lines: list[str],
+    block: CompiledBlock,
+    symbols: SymbolTable,
+    default_title: str,
+) -> None:
+    if not (block.disassembly and block.disassembly.instructions):
+        lines.append("NETWORK")
+        lines.append(f"TITLE = {default_title}")
+        lines.append("      // No compiled MC7 bytecode extracted for this block.")
+        return
+
+    instructions = block.disassembly.instructions
+    lengths = block.network_lengths
+    comments = block.network_comments
+
+    if len(lengths) > 1:
+        boundaries: list[int] = []
+        acc = 0
+        for nlen in lengths:
+            acc += nlen
+            boundaries.append(acc)
+
+        buckets: list[list] = [[] for _ in range(len(boundaries))]
+        trailing: list = []
+        bidx = 0
+        for inst in instructions:
+            while bidx < len(boundaries) and inst.offset >= boundaries[bidx]:
+                bidx += 1
+            if bidx < len(boundaries):
+                buckets[bidx].append(inst)
+            else:
+                trailing.append(inst)
+        if trailing:
+            buckets[-1].extend(trailing)
+
+        for idx, bucket in enumerate(buckets):
+            if not bucket:
+                continue
+            net_title = comments[idx] if idx < len(comments) else f"Network {idx + 1}"
+            lines.append("NETWORK")
+            lines.append(f"TITLE = {net_title}")
+            for inst in bucket:
+                lines.append(f"      {inst.format(symbols)}")
+        return
+
+    # Single network fallback (preserving first comment if present)
+    net_title = comments[0] if comments else default_title
+    lines.append("NETWORK")
+    lines.append(f"TITLE = {net_title}")
+    for cmt in comments[1:5]:
+        lines.append(f"// {cmt}")
+    for inst in instructions:
+        lines.append(f"      {inst.format(symbols)}")
 
 
 def _build_report_dict(
@@ -113,6 +177,10 @@ def _build_report_dict(
                 "is_s7_graph": block.is_s7_graph,
                 "flags": block.flags,
                 "mc7_bytes": len(block.raw_mc7),
+                "has_interface": bool(block.interface and not block.interface.is_empty),
+                "parent_fb": block.parent_fb,
+                "network_count": max(1, len(block.network_lengths)),
+                "network_comment_count": len(block.network_comments),
                 "decoded_instructions": block.decoded_count,
                 "unknown_instructions": block.unknown_count,
                 "decode_coverage": round(block.coverage, 4),
@@ -125,6 +193,10 @@ def _build_report_dict(
         "block_count": len(project.blocks),
         "awl_files_emitted": len(awl_files),
         "verbatim_sources_copied": len(source_files),
+        "interfaces_extracted": sum(1 for b in project.blocks if b.interface and not b.interface.is_empty),
+        "instance_db_count": sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is not None),
+        "shared_db_count": sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is None),
+        "tia_tag_table_xml": "tags_tia.xml",
         "decoded_instructions": project.decoded_instructions,
         "unknown_instructions": project.unknown_instructions,
         "decode_coverage": round(project.decode_coverage, 4),
@@ -210,6 +282,7 @@ def export_project(project: S7Project, out_dir: str | Path) -> ExportSummary:
         source_files.append(out_file)
 
     symbols_csv = project.symbols.export_csv(root / "symbols.csv")
+    tags_xml = project.symbols.export_tia_xml(root / "tags_tia.xml", table_name=project.name)
 
     report_data = _build_report_dict(project, awl_files, source_files)
     report_json = root / "migration_report.json"
@@ -224,6 +297,7 @@ def export_project(project: S7Project, out_dir: str | Path) -> ExportSummary:
         awl_files=awl_files,
         source_files=source_files,
         symbols_csv=symbols_csv,
+        tags_xml=tags_xml,
         report_json=report_json,
         readme_md=readme_md,
         decoded_instructions=project.decoded_instructions,

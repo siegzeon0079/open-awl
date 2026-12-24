@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import re
 from typing import Any
+from xml.etree import ElementTree as ET
 
 from .dbf import DbfTable, parse_dbf_bytes, read_dbf
 
@@ -138,6 +139,63 @@ class SymbolTable:
                 writer.writerow(
                     [entry.symbol, entry.data_type, entry.address, entry.comment]
                 )
+        return out_path
+
+    def export_tia_xml(
+        self,
+        path: str | Path,
+        table_name: str = "OpenAWL_Tags",
+    ) -> Path:
+        """Export I/Q/M/T/C tags in TIA Portal SimaticML PLC Tag Table XML format."""
+        out_path = Path(path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+
+        doc = ET.Element("Document")
+        eng = ET.SubElement(doc, "Engineering", {"version": "V17"})
+        tag_table = ET.SubElement(eng, "SW.Tags.PlcTagTable", {"ID": "0"})
+        tt_attrs = ET.SubElement(tag_table, "AttributeList")
+        ET.SubElement(tt_attrs, "Name").text = table_name
+        obj_list = ET.SubElement(tag_table, "ObjectList")
+
+        tag_id = 1
+        _tag_prefixes = ("I ", "IB ", "IW ", "ID ", "Q ", "QB ", "QW ", "QD ", "M ", "MB ", "MW ", "MD ", "T ", "C ", "PI", "PQ")
+        for entry in self.entries:
+            addr = entry.address.upper()
+            if not addr.startswith(_tag_prefixes):
+                continue
+            plc_tag = ET.SubElement(
+                obj_list,
+                "SW.Tags.PlcTag",
+                {"ID": str(tag_id), "CompositionName": "Tags"},
+            )
+            tag_id += 1
+            attrs = ET.SubElement(plc_tag, "AttributeList")
+            ET.SubElement(attrs, "DataTypeName").text = entry.data_type or "Bool"
+            ET.SubElement(attrs, "LogicalAddress").text = f"%{addr.replace(' ', '')}"
+            ET.SubElement(attrs, "Name").text = entry.symbol or addr
+
+            if entry.comment:
+                t_obj_list = ET.SubElement(plc_tag, "ObjectList")
+                ml_text = ET.SubElement(
+                    t_obj_list,
+                    "MultilingualText",
+                    {"ID": str(tag_id), "CompositionName": "Comment"},
+                )
+                tag_id += 1
+                ml_items = ET.SubElement(ml_text, "ObjectList")
+                item = ET.SubElement(
+                    ml_items,
+                    "MultilingualTextItem",
+                    {"ID": str(tag_id), "CompositionName": "Items"},
+                )
+                tag_id += 1
+                item_attrs = ET.SubElement(item, "AttributeList")
+                ET.SubElement(item_attrs, "Culture").text = "en-US"
+                ET.SubElement(item_attrs, "Text").text = entry.comment
+
+        ET.indent(doc, space="  ")
+        tree = ET.ElementTree(doc)
+        tree.write(out_path, encoding="utf-8", xml_declaration=True)
         return out_path
 
 

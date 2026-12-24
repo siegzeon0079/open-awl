@@ -8,6 +8,13 @@ import zipfile
 from typing import Any
 
 from .dbf import DbtReader, decode_text, parse_dbf_bytes
+from .interface import (
+    BlockInterface,
+    detect_instance_db_parent,
+    parse_interface_text,
+    parse_network_comments,
+    parse_network_lengths,
+)
 from .mc7 import DisassemblyResult, disassemble
 from .symbols import SymbolTable, parse_symlist_bytes
 
@@ -18,6 +25,22 @@ _SUBBLK_TYPE_CODES: dict[int, str] = {
     12: "FC",
     14: "FB",
     16: "SDB",
+}
+
+# Interface declaration SUBBLKTYP -> owning block type
+_INTERFACE_TYPE_MAP: dict[int, str] = {
+    3: "OB",
+    4: "FB",
+    5: "FC",
+    6: "DB",
+}
+
+# Network comment/title SUBBLKTYP -> owning block type
+_COMMENT_TYPE_MAP: dict[int, str] = {
+    17: "OB",
+    18: "FB",
+    19: "FC",
+    20: "DB",
 }
 
 _VALID_BLOCK_TYPES = {"OB", "FC", "FB", "DB"}
@@ -51,6 +74,10 @@ class CompiledBlock:
     flags: list[str] = field(default_factory=list)
     raw_mc7: bytes = b""
     disassembly: DisassemblyResult | None = None
+    interface: BlockInterface | None = None
+    parent_fb: int | None = None
+    network_lengths: list[int] = field(default_factory=list)
+    network_comments: list[str] = field(default_factory=list)
 
     @property
     def label(self) -> str:
@@ -292,18 +319,64 @@ def load_project(path: str | Path) -> S7Project:
                 except Exception as exc:
                     project.warnings.append(f"Failed to read {dbt_key}: {exc}")
 
-            for rec in table.records:
-                btype = _normalize_block_type(
-                    _pick(rec, ("SUBBLKTYP", "BLKTYPE", "BLOCKTYPE", "TYPE"))
-                )
-                if btype not in _VALID_BLOCK_TYPES:
-                    continue
+            interfaces_by_key: dict[tuple[str, int], BlockInterface] = {}
+            comments_by_key: dict[tuple[str, int], list[str]] = {}
 
+            for rec in table.records:
+                raw_st = _pick(rec, ("SUBBLKTYP", "BLKTYPE", "BLOCKTYPE", "TYPE"))
                 raw_num = _pick(rec, ("BLKNUMBER", "BLKNUM", "NUMBER", "NUM"))
                 try:
                     bnum = int(raw_num) if raw_num is not None else 0
                 except (ValueError, TypeError):
                     bnum = 0
+
+                st_code: int | None = None
+                if isinstance(raw_st, (int, float)):
+                    st_code = int(raw_st)
+                elif raw_st is not None and str(raw_st).strip().isdigit():
+                    st_code = int(str(raw_st).strip())
+
+                # Companion interface declaration rows (00003..00006)
+                if st_code in _INTERFACE_TYPE_MAP and dbt is not None:
+                    owner_type = _INTERFACE_TYPE_MAP[st_code]
+                    memo_ptr = _pick(rec, ("MC5CODE", "CODE", "BLKDATA", "MC7", "MEMOPTR"))
+                    if isinstance(memo_ptr, int) and memo_ptr > 0:
+                        raw_iface = dbt.read_raw(memo_ptr)
+                        raw_mc5len = _pick(rec, ("MC5LEN",))
+                        if raw_mc5len is not None:
+                            try:
+                                ilen = int(raw_mc5len)
+                                if ilen > 0 and len(raw_iface) > ilen:
+                                    raw_iface = raw_iface[:ilen]
+                            except (ValueError, TypeError):
+                                pass
+                        parsed_iface = parse_interface_text(raw_iface)
+                        if not parsed_iface.is_empty:
+                            interfaces_by_key[(owner_type, bnum)] = parsed_iface
+                    continue
+
+                # Companion network comment/title rows (00017..00020)
+                if st_code in _COMMENT_TYPE_MAP and dbt is not None:
+                    owner_type = _COMMENT_TYPE_MAP[st_code]
+                    memo_ptr = _pick(rec, ("MC5CODE", "CODE", "BLKDATA", "MC7", "MEMOPTR"))
+                    if isinstance(memo_ptr, int) and memo_ptr > 0:
+                        raw_cmt = dbt.read_raw(memo_ptr)
+                        raw_mc5len = _pick(rec, ("MC5LEN",))
+                        if raw_mc5len is not None:
+                            try:
+                                clen = int(raw_mc5len)
+                                if clen > 0 and len(raw_cmt) > clen:
+                                    raw_cmt = raw_cmt[:clen]
+                            except (ValueError, TypeError):
+                                pass
+                        parsed_cmts = parse_network_comments(raw_cmt)
+                        if parsed_cmts:
+                            comments_by_key[(owner_type, bnum)] = parsed_cmts
+                    continue
+
+                btype = _normalize_block_type(raw_st)
+                if btype not in _VALID_BLOCK_TYPES:
+                    continue
 
                 title = str(_pick(rec, ("TITLE", "NAME", "BLKNAME", "BLOCKNAME")) or "").strip()
                 author = str(_pick(rec, ("AUTHOR", "USERNAME")) or "").strip()
@@ -321,14 +394,37 @@ def load_project(path: str | Path) -> S7Project:
                 if dbt is not None and isinstance(memo_ptr, int) and memo_ptr > 0:
                     raw_mc7 = dbt.read_raw(memo_ptr)
 
+                mc5len_val = 0
                 raw_mc5len = _pick(rec, ("MC5LEN",))
                 if raw_mc5len is not None:
                     try:
-                        mc5len = int(raw_mc5len)
-                        if mc5len > 0 and len(raw_mc7) > mc5len:
-                            raw_mc7 = raw_mc7[:mc5len]
+                        mc5len_val = int(raw_mc5len)
+                        if mc5len_val > 0 and len(raw_mc7) > mc5len_val:
+                            raw_mc7 = raw_mc7[:mc5len_val]
                     except (ValueError, TypeError):
                         pass
+
+                parent_fb: int | None = None
+                if btype == "DB" and dbt is not None:
+                    ssb_ptr = _pick(rec, ("SSBPART",))
+                    if isinstance(ssb_ptr, int) and ssb_ptr > 0:
+                        raw_ssb = dbt.read_raw(ssb_ptr)
+                        parent_fb = detect_instance_db_parent(raw_ssb)
+
+                net_lengths: list[int] = []
+                if btype in ("OB", "FC", "FB") and dbt is not None:
+                    add_ptr = _pick(rec, ("ADDINFO",))
+                    if isinstance(add_ptr, int) and add_ptr > 0:
+                        raw_add = dbt.read_raw(add_ptr)
+                        raw_addlen = _pick(rec, ("ADDLEN",))
+                        if raw_addlen is not None:
+                            try:
+                                alen = int(raw_addlen)
+                                if alen > 0 and len(raw_add) > alen:
+                                    raw_add = raw_add[:alen]
+                            except (ValueError, TypeError):
+                                pass
+                        net_lengths = parse_network_lengths(raw_add, mc5_len=len(raw_mc7))
 
                 disasm: DisassemblyResult | None = None
                 if btype in ("OB", "FC", "FB") and raw_mc7:
@@ -347,8 +443,18 @@ def load_project(path: str | Path) -> S7Project:
                         flags=flags,
                         raw_mc7=raw_mc7,
                         disassembly=disasm,
+                        parent_fb=parent_fb,
+                        network_lengths=net_lengths,
                     )
                 )
+
+            # Attach parsed interfaces and network comments to matching blocks
+            for blk in project.blocks:
+                key = (blk.block_type, blk.block_number)
+                if blk.interface is None and key in interfaces_by_key:
+                    blk.interface = interfaces_by_key[key]
+                if not blk.network_comments and key in comments_by_key:
+                    blk.network_comments = comments_by_key[key]
 
         # 3. Discover verbatim .SCL / .AWL sources under s7asrcom/
         for norm, real in all_paths:
