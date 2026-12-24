@@ -448,7 +448,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
       </div>
       <div id="graph-panel" class="hidden" style="border-bottom:1px solid var(--border);padding:12px;background:var(--surface)">
         <div style="overflow-x:auto" id="graph-svg-wrap"></div>
-        <details style="margin-top:10px">
+        <details open style="margin-top:10px">
           <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent)" data-i18n="sfcDetails"></summary>
           <div style="overflow-x:auto;margin-top:8px" id="graph-table-wrap"></div>
         </details>

@@ -168,6 +168,66 @@ def build_xref(project: S7Project) -> XrefReport:
 
     # 1. Scan decoded MC7/AWL blocks
     for blk in project.blocks:
+        # 1a. Decoded S7-GRAPH transition conditions & step actions
+        if blk.s7_graph is not None:
+            block_id = f"blk-{blk.filename_stem}"
+            g = blk.s7_graph
+            for t in g.transitions:
+                for line in t.condition_awl:
+                    parts = line.strip().split(None, 1)
+                    if len(parts) < 2:
+                        continue
+                    mnem, operand = parts[0].upper(), parts[1].strip()
+                    if mnem not in _READ_MNEMONICS and mnem not in _WRITE_MNEMONICS:
+                        continue
+                    if operand.upper().startswith(("DIX", "DI ", "LD ", "LW ", "LB ", "G7S", "G7T", "#")):
+                        continue
+                    tag, addr = _resolve_tag_and_address(operand, symbols)
+                    if not tag:
+                        continue
+                    access = "READ" if mnem in _READ_MNEMONICS else "WRITE"
+                    entries.append(
+                        XrefEntry(
+                            tag=tag,
+                            address=addr,
+                            block=blk.label,
+                            block_id=block_id,
+                            network=f"T{t.index} ({t.name})",
+                            location=f"T{t.index}",
+                            access=access,
+                            mnemonic=mnem,
+                            flagged=False,
+                        )
+                    )
+            for s in g.steps:
+                for line in s.actions_awl:
+                    parts = line.strip().split(None, 1)
+                    if len(parts) < 2:
+                        continue
+                    mnem, operand = parts[0].upper(), parts[1].strip()
+                    if mnem not in _READ_MNEMONICS and mnem not in _WRITE_MNEMONICS:
+                        continue
+                    if operand.upper().startswith(("DIX", "DI ", "LD ", "LW ", "LB ", "G7S", "G7T", "#")):
+                        continue
+                    tag, addr = _resolve_tag_and_address(operand, symbols)
+                    if not tag:
+                        continue
+                    access = "READ" if mnem in _READ_MNEMONICS else "WRITE"
+                    entries.append(
+                        XrefEntry(
+                            tag=tag,
+                            address=addr,
+                            block=blk.label,
+                            block_id=block_id,
+                            network=f"S{s.index} ({s.name})",
+                            location=f"S{s.index}",
+                            access=access,
+                            mnemonic=mnem,
+                            flagged=False,
+                        )
+                    )
+            continue
+
         if not blk.disassembly:
             continue
         flagged = bool(blk.flags)

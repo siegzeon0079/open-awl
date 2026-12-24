@@ -12,6 +12,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from open_awl.graph import parse_s7_graph
 from open_awl.html_dossier import render_html_dossier
 from open_awl.interface import parse_interface_text
 from open_awl.mc7 import disassemble
@@ -143,6 +144,146 @@ def _build_conveyor_fb_demo() -> S7Project:
     )
 
 
+def _build_s7graph_sequencer_demo() -> S7Project:
+    import struct
+
+    symbols = SymbolTable()
+    for sym, addr, dtype, cmt in [
+        ("Part_Present", "I 0.0", "BOOL", "Infeed part detection sensor"),
+        ("Clamp_Closed", "I 0.1", "BOOL", "Pneumatic clamp closed switch"),
+        ("Reject_Part", "I 0.2", "BOOL", "Vision reject signal"),
+        ("Pack_Done", "I 0.3", "BOOL", "Outfeed pack complete"),
+        ("Safety_OK", "I 1.0", "BOOL", "Safety relay healthy"),
+        ("Clamp_Valve", "Q 0.0", "BOOL", "Close gripper clamp"),
+        ("Pick_Arm", "Q 0.1", "BOOL", "Move pick-and-place arm"),
+        ("Reject_Diverter", "Q 0.2", "BOOL", "Divert rejected part"),
+        ("Pack_Conveyor", "Q 1.0", "BOOL", "Run packaging conveyor"),
+        ("Cycle_Flag", "M 10.0", "BOOL", "Packaging cycle running"),
+        ("Pack_Seq_FB", "FB 1", "FB 1", "2-chain Packaging S7-GRAPH FB"),
+    ]:
+        symbols.add(SymbolEntry(symbol=sym, address=addr, data_type=dtype, comment=cmt))
+
+    # 2 chains, 6 steps, 7 transitions (T2/T4 alt branch from S2, T3/T4 loops)
+    iface = """
+VAR
+  SINI : ARRAY [0 .. 3] OF BYTE := B#16#3, B#16#1, B#16#5;
+  PSTT : ARRAY [0 .. 7] OF BYTE := B#16#0, B#16#1, B#16#2, B#16#3, B#16#2, B#16#4, B#16#5, B#16#6;
+  NSTT : ARRAY [0 .. 7] OF BYTE := B#16#0, B#16#2, B#16#3, B#16#1, B#16#4, B#16#1, B#16#6, B#16#5;
+  LSTT : ARRAY [0 .. 7] OF BYTE := B#16#0, B#16#0, B#16#0, B#16#1, B#16#0, B#16#1, B#16#0, B#16#5;
+  ATAB : ARRAY [0 .. 7] OF BYTE := B#16#0, B#16#1, B#16#4, B#16#3, B#16#2, B#16#5, B#16#6, B#16#7;
+  PTTS : ARRAY [0 .. 6] OF BYTE := B#16#0, B#16#0, B#16#1, B#16#2, B#16#4, B#16#0, B#16#6;
+  NTTS : ARRAY [0 .. 6] OF BYTE := B#16#0, B#16#1, B#16#2, B#16#3, B#16#5, B#16#6, B#16#7;
+  T_CNT : BYTE := B#16#7;
+  S_CNT : BYTE := B#16#6;
+  SQ_CNT : BYTE := B#16#2;
+END_VAR
+"""
+
+    def _nrec(name: str, num: int) -> bytes:
+        p = f"( {name} {num:04d}".encode("cp1252")
+        return b"\x06\x07\x00\x08\x00\x06\x00\x00" + bytes([0x00, len(p), 0x00, 0x01, 0x00, 0x80]) + p
+
+    def _crec(name: str, comment: str) -> bytes:
+        body = f"{name}@{comment}".encode("cp1252")
+        return b"\x07\x00" + bytes([len(body)]) + b"\x00\x06\x00" + body
+
+    names_mc5 = b"".join([
+        _nrec("G7T_0", 0),
+        _nrec("PartReady", 1),
+        _nrec("Clamped", 2),
+        _nrec("CycleEnd", 3),
+        _nrec("BadPart", 4),
+        _nrec("Cleared", 5),
+        _nrec("SafeRun", 6),
+        _nrec("PackFin", 7),
+        _nrec("G7S_0", 0),
+        _crec("WaitPart", "Infeed idle"),
+        _nrec("WaitPart", 1),
+        _crec("ClampPart", "Close pneumatic gripper"),
+        _nrec("ClampPart", 2),
+        _crec("PlaceGood", "Move to pack lane"),
+        _nrec("PlaceGood", 3),
+        _crec("RejectBin", "Divert to reject chute"),
+        _nrec("RejectBin", 4),
+        _crec("ConvIdle", "Outfeed standby"),
+        _nrec("ConvIdle", 5),
+        _crec("ConvRun", "Advance carton"),
+        _nrec("ConvRun", 6),
+    ])
+    names_ssb = b"\x03\x11\x00S7GRAPH V4 FB\x00Packaging & Pick-and-Place\x00"
+
+    buf = bytearray()
+    buf += struct.pack(">HH", 0x7009, 8)  # 7 transitions + 1
+    t_epos = [len(buf) + i * 4 for i in range(8)]
+    buf += b"\x00" * (8 * 4)
+    buf += struct.pack(">HH", 0x7009, 7)  # 6 steps + 1
+    s_epos = [len(buf) + i * 4 for i in range(7)]
+    buf += b"\x00" * (7 * 4)
+    exit_pos = len(buf)
+    buf += bytes([0x65, 0x00])
+
+    trans_code = [
+        bytes([0xC0, 0x00, 0x65, 0x00]),  # T1: A I 0.0
+        bytes([0xC1, 0x00, 0x65, 0x00]),  # T2: A I 0.1
+        bytes([0xC3, 0x00, 0x65, 0x00]),  # T3: A I 0.3
+        bytes([0xC2, 0x00, 0x65, 0x00]),  # T4: A I 0.2
+        bytes([0xE2, 0x00, 0x65, 0x00]),  # T5: AN I 0.2
+        bytes([0xC0, 0x01, 0x65, 0x00]),  # T6: A I 1.0
+        bytes([0xC3, 0x00, 0x65, 0x00]),  # T7: A I 0.3
+    ]
+    t_targets = [exit_pos]
+    for code in trans_code:
+        t_targets.append(len(buf))
+        buf += code
+
+    step_code = [
+        bytes([0x68, 0x1C, 0x65, 0x00]),  # S1: idle
+        bytes([0xD0, 0x80, 0x65, 0x00]),  # S2: S Q 0.0
+        bytes([0xD1, 0x80, 0x65, 0x00]),  # S3: S Q 0.1
+        bytes([0xD2, 0x80, 0x65, 0x00]),  # S4: S Q 0.2
+        bytes([0x68, 0x1C, 0x65, 0x00]),  # S5: idle
+        bytes([0xD0, 0x81, 0x90, 0x0A, 0x65, 0x00]),  # S6: S Q 1.0; S M 10.0
+    ]
+    s_targets = [exit_pos]
+    for code in step_code:
+        s_targets.append(len(buf))
+        buf += code
+
+    for e_pos, tgt in zip(t_epos, t_targets):
+        struct.pack_into(">Hh", buf, e_pos, 0x700B, (tgt - e_pos) // 2)
+    for e_pos, tgt in zip(s_epos, s_targets):
+        struct.pack_into(">Hh", buf, e_pos, 0x700B, (tgt - e_pos) // 2)
+
+    raw_mc7 = bytes(buf)
+    seq = parse_s7_graph(
+        iface,
+        names_mc5=names_mc5,
+        names_ssb=names_ssb,
+        raw_mc7=raw_mc7,
+        symbols=symbols,
+        block_label="FB 1",
+    )
+    fb1 = CompiledBlock(
+        block_type="FB",
+        block_number=1,
+        title="Packaging & Pick-and-Place",
+        author="open-awl",
+        family="DEMO",
+        language="S7-GRAPH",
+        is_s7_graph=True,
+        flags=["S7-GRAPH"],
+        raw_mc7=raw_mc7,
+        disassembly=disassemble(raw_mc7),
+        s7_graph=seq,
+    )
+    return S7Project(
+        name="S7GraphSequencer_Demo",
+        source_path="synthetic://s7graph_sequencer_demo",
+        symbols=symbols,
+        blocks=[fb1],
+    )
+
+
 def _package_open_awl_zip(out_zip: Path) -> None:
     pkg_dir = SRC_DIR / "open_awl"
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -263,6 +404,7 @@ _INDEX_HTML = """<!DOCTYPE html>
     <span style="font-size:12px;color:var(--muted)" data-i18n="demosLabel"></span>
     <button type="button" data-demo="demos/traffic_light_demo.html">Traffic Light Demo</button>
     <button type="button" data-demo="demos/conveyor_fb_demo.html">Conveyor FB Demo</button>
+    <button type="button" data-demo="demos/s7graph_sequencer_demo.html">S7-GRAPH SFC Demo</button>
     <span id="status"></span>
   </div>
 
@@ -364,6 +506,7 @@ import base64, json, shutil, zipfile
 from pathlib import Path
 from open_awl.project import load_project
 from open_awl.emitter import export_project
+from open_awl.graph import parse_s7_graph
 from open_awl.html_dossier import render_html_dossier
 
 out_dir = Path("/out_export")
@@ -467,12 +610,16 @@ def build_site(out_dir: str | Path = REPO_ROOT / "_site") -> Path:
         render_html_dossier(_build_conveyor_fb_demo(), lang="en"),
         encoding="utf-8",
     )
+    (demos / "s7graph_sequencer_demo.html").write_text(
+        render_html_dossier(_build_s7graph_sequencer_demo(), lang="en"),
+        encoding="utf-8",
+    )
     return site
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build static GitHub Pages Pyodide site.")
-    parser.add_argument("-o", "--output", default=str(REPO_ROOT / "_site"))
+    parser.add_argument("-o", "--output", "--out", default=str(REPO_ROOT / "_site"))
     args = parser.parse_args()
     site = build_site(args.output)
     print(f"Built static site -> {site}")

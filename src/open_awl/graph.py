@@ -237,9 +237,9 @@ class S7GraphSequence:
             )
         ]
 
-        col_w = 270
+        col_w = 340
         row_h = 104
-        box_w = 148
+        box_w = 156
         box_h = 44
         pad_x = 40
         pad_y = 48
@@ -294,6 +294,7 @@ class S7GraphSequence:
             )
 
         # Draw transitions (lines + horizontal bar + label)
+        loop_count_by_col: dict[int, int] = {}
         for t in self.transitions:
             if t.pred_step not in pos or t.next_step not in pos:
                 continue
@@ -308,16 +309,19 @@ class S7GraphSequence:
 
             if t.is_loop or y2 <= y1:
                 # Dashed loop-back arrow routed along right side of column
-                rail_x = max(x1, x2) + box_w / 2 + 22
+                col_key = int(max(x1, x2))
+                l_idx = loop_count_by_col.get(col_key, 0)
+                loop_count_by_col[col_key] = l_idx + 1
+                rail_x = max(x1, x2) + box_w / 2 + 24 + (l_idx % 3) * 14
                 elems.append(
                     f'<path d="M {x1:.0f} {start_y:.0f} L {rail_x:.0f} {start_y:.0f} '
                     f'L {rail_x:.0f} {end_y:.0f} L {x2:.0f} {end_y:.0f}" '
                     f'fill="none" stroke="var(--warn,#b45309)" stroke-width="1.5" '
                     f'stroke-dasharray="4 3" marker-end="url(#sfc-loop)"/>'
                 )
-                mid_y = (start_y + end_y) / 2
+                mid_y = (start_y + end_y) / 2 + (l_idx % 2) * 16
                 elems.append(
-                    f'<text x="{rail_x + 4:.0f}" y="{mid_y:.0f}" font-size="9.5" '
+                    f'<text x="{rail_x + 5:.0f}" y="{mid_y:.0f}" font-size="9.5" '
                     f'fill="var(--warn,#b45309)">{html.escape(label_txt)}</text>'
                 )
             elif abs(x1 - x2) > 5 or t.is_alt_branch:

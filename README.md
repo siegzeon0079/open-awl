@@ -17,6 +17,9 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 ![open-awl ISA-101 Bilingual HTML Dossier](docs/assets/isa101_dossier.png)
 *Self-contained ISA-101 HTML dossier with Block Explorer, Symbol Table (`SYMLIST`), Tag Cross-Reference, and Static Lint tabs.*
 
+![open-awl Clean-Room S7-GRAPH SFC Viewer](docs/assets/isa101_s7graph_sfc.png)
+*Clean-room S7-GRAPH Sequential Function Chart (SFC) reconstructed directly from STEP 7 V5.x `SUBBLK.DBF` topology, names, and `JL` jump tables.*
+
 ## Supported Inputs & Outputs
 
 - **Inputs:**

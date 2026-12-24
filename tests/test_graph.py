@@ -224,3 +224,50 @@ END_VAR
 
 def test_cli_graph_no_graph_returns_nonzero(synthetic_s7p_zip: Path) -> None:
     assert cli_main(["graph", str(synthetic_s7p_zip)]) == 1
+
+
+def test_xref_includes_decoded_s7_graph_tags() -> None:
+    from open_awl.xref import build_xref
+
+    symbols = SymbolTable()
+    symbols.add(SymbolEntry(symbol="StartPB", address="I 0.0", data_type="BOOL"))
+    symbols.add(SymbolEntry(symbol="LampA", address="Q 0.0", data_type="BOOL"))
+
+    iface = """
+VAR
+  SINI : ARRAY [0 .. 2] OF BYTE := B#16#2, B#16#1;
+  PSTT : ARRAY [0 .. 5] OF BYTE := B#16#0, B#16#1, B#16#2, B#16#3, B#16#1, B#16#4;
+  NSTT : ARRAY [0 .. 5] OF BYTE := B#16#1, B#16#2, B#16#3, B#16#1, B#16#4, B#16#1;
+  LSTT : ARRAY [0 .. 5] OF BYTE := B#16#0, B#16#0, B#16#0, B#16#1, B#16#0, B#16#1;
+  T_CNT : BYTE := B#16#5;
+  S_CNT : BYTE := B#16#4;
+  SQ_CNT : BYTE := B#16#1;
+END_VAR
+"""
+    names_mc5 = b"".join([
+        _build_name_rec("G7T_0", 0),
+        _build_name_rec("Trans1", 1),
+        _build_name_rec("G7S_0", 0),
+        _build_name_rec("Idle", 1),
+        _build_name_rec("MoveR", 2),
+    ])
+    seq = parse_s7_graph(
+        iface,
+        names_mc5=names_mc5,
+        raw_mc7=_build_prueba_style_mc7(),
+        symbols=symbols,
+        block_label="FB 1",
+    )
+    blk = CompiledBlock(
+        block_type="FB",
+        block_number=1,
+        language="S7-GRAPH",
+        is_s7_graph=True,
+        flags=["S7-GRAPH"],
+        s7_graph=seq,
+    )
+    proj = S7Project(name="GraphXref", source_path="synthetic://gx", symbols=symbols, blocks=[blk])
+    xref = build_xref(proj)
+    assert any(e.tag == "StartPB" and e.access == "READ" and e.network == "T1 (Trans1)" for e in xref.entries)
+    assert any(e.tag == "LampA" and e.access == "WRITE" and e.network == "S2 (MoveR)" for e in xref.entries)
+    assert not any("394.0" in e.address for e in xref.entries)

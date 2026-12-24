@@ -54,14 +54,17 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert (site / "open_awl.zip").exists()
     assert (site / "demos" / "traffic_light_demo.html").exists()
     assert (site / "demos" / "conveyor_fb_demo.html").exists()
+    assert (site / "demos" / "s7graph_sequencer_demo.html").exists()
 
     index_txt = (site / "index.html").read_text(encoding="utf-8")
     assert "pyodide" in index_txt.lower()
     assert "never leave your browser" in index_txt.lower()
     assert "open-awl-ready" in index_txt
+    assert "s7graph_sequencer_demo.html" in index_txt
 
     with zipfile.ZipFile(site / "open_awl.zip", "r") as zf:
         names = set(zf.namelist())
         assert "open_awl/__init__.py" in names
         assert "open_awl/html_dossier.py" in names
         assert "open_awl/mc7.py" in names
+        assert "open_awl/graph.py" in names

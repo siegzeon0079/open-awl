@@ -17,6 +17,9 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 ![Informe HTML ISA-101 bilingüe de open-awl](docs/assets/isa101_dossier.png)
 *Informe HTML ISA-101 autocontenido con Explorador de Bloques, Tabla de Símbolos (`SYMLIST`), Referencias Cruzadas y Diagnóstico estático.*
 
+![Visor SFC S7-GRAPH clean-room de open-awl](docs/assets/isa101_s7graph_sfc.png)
+*Diagrama SFC S7-GRAPH reconstruido de forma clean-room desde la topología, nombres y tablas de salto `JL` de `SUBBLK.DBF`.*
+
 ## Entradas y Salidas Soportadas
 
 - **Entradas:**
