@@ -2,8 +2,12 @@
 
 # open-awl
 
-[![CI](https://github.com/open-awl/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/open-awl/open-awl/actions/workflows/ci.yml)
+[![CI](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml)
+[![Pages](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml)
 [![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python >=3.11](https://img.shields.io/badge/Python-%3E%3D3.11-blue.svg)](pyproject.toml)
+[![Dependencias: Cero](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](pyproject.toml)
+[![Aplicación Web](https://img.shields.io/badge/Live_Web_App-GitHub_Pages-2ea44f.svg)](https://siegzeon0079.github.io/open-awl/)
 
 Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de ejecución para inspeccionar y rescatar proyectos offline de STEP 7 Clásico (`.s7p`) hacia archivos `.awl` (STL/AWL) importables en TIA Portal, fuentes `.scl` originales, tablas CSV/XML e informes HTML interactivos bilingües.
 
@@ -29,7 +33,9 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
   - `awl/*.awl` — archivos de fuente externa importables en TIA Portal (`ORGANIZATION_BLOCK`, `FUNCTION`, `FUNCTION_BLOCK`, `DATA_BLOCK`) con sustitución simbólica de operandos
   - `sources/*` — archivos fuente `.SCL` / `.AWL` copiados textualmente desde `s7asrcom/`
   - `symbols.csv` — tabla de símbolos IEC normalizada exportada desde `SYMLIST.DBF`
+  - `tags_tia.xml` — tabla de variables SimaticML importable en TIA Portal
   - `graph/*.svg`, `graph/*.md`, `graph/graph_all.svg` — diagramas SFC S7-GRAPH individuales y hoja combinada *clean-room*
+  - `dossier.html` — informe HTML ISA-101 bilingüe (`EN / ES`) autocontenido (al usar `--html` u `open-awl dossier`)
   - `migration_report.json` y `README_EXPORT.md` — resumen de cobertura de decodificación por bloque y bloques marcados
 
 ## Características
@@ -39,6 +45,10 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 - **Tabla de Símbolos (`open_awl.symbols`)** — convierte `SYMLIST.DBF` a direcciones IEC canónicas (`I 0.0`, `Q 0.0`, `M 0.0`, `T 0`, `C 0`, `FC 1`, `FB 1`, `DB 1`, etc.) con exportación a CSV.
 - **Desensamblador MC7 *clean-room* (`open_awl.mc7`)** — decodifica lógica de bits, temporizadores/contadores, carga/transferencia, variables locales/parámetros, aritmética/comparaciones enteras y reales, control de flujo y llamadas, con respaldo seguro `// UNKNOWN_MC7: <hex>` y métricas de cobertura.
 - **Cargador de proyectos (`open_awl.project`)** — detecta `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` bajo `ombstx/offline/` y fuentes `.SCL`/`.AWL` bajo `s7asrcom/`, recorta el bytecode a `MC5LEN` y marca bloques `S7-GRAPH` para su reconstrucción SFC *clean-room*.
+- **Reconstructor SFC S7-GRAPH *clean-room* (`open_awl.graph`)** — reconstruye diagramas Sequential Function Chart (pasos, transiciones, bifurcaciones, bucles, nombres/comentarios y condiciones `JL` + acciones de paso decodificadas) con resúmenes limpios sin *boilerplate* `DIX`, hoja combinada `graph/graph_all.svg` y clasificación `RUNTIME` para bloques de biblioteca Siemens (`FC 72` / `FC 73` `SFMULTI`).
+- **Referencias Cruzadas Unificadas (`open_awl.xref`)** — correlaciona lecturas/escrituras de etiquetas entre `.awl`, `.scl` originales y S7-GRAPH en una tabla unificada (Markdown o JSON).
+- **Diff Semántico y Analizador Estático PLC (`open_awl.diff`, `open_awl.linter`)** — calcula diferencias semánticas entre dos proyectos y ejecuta seis reglas de análisis estático (`OA001`–`OA006`) con exportación a Markdown, JSON y SARIF 2.1.0.
+- **Informe HTML Bilingüe e Inspectores Web (`open_awl.html_dossier`, `open_awl.web_ui`)** — genera informes HTML ISA-101 `EN / ES` independientes, ofrece un inspector local sin dependencias (`open-awl ui`) y alimenta el inspector 100% cliente en GitHub Pages (Pyodide WASM) con Diff Semántico de 2 archivos y descargas de `dossier.html` / `graph_all.svg` / `lint.sarif` / `export.zip`.
 
 ## Instalación
 
@@ -93,7 +103,7 @@ open-awl batch ruta/a/proyectos -o out/lote
 ## Limitaciones Actuales
 
 - **Bloques S7-GRAPH:** Los bloques secuenciales `S7-GRAPH` (`BLKLANG` en `{6, 7, 70}`) se reconstruyen en diagramas SFC *clean-room* (pasos, transiciones, bifurcaciones, bucles, nombres/comentarios y condiciones de transición `JL` + acciones de paso decodificadas); únicamente los bloques de runtime de Siemens como `FC 72` se excluyen de las métricas de cobertura MC7 de código de usuario.
-- **Cobertura MC7:** Los opcodes MC7 no mapeados o de direccionamiento indirecto/instancia se emiten de forma segura como comentarios `// UNKNOWN_MC7: <hex>` para que el desensamblado nunca falle.
+- **Cobertura MC7:** `v0.5.1` decodifica `L`/`T DIB`/`DIW`/`DID` de DB de instancia, `LAR1 P#`, `L T#<ms>ms` y comparaciones `DINT` de 32 bits; los opcodes MC7 poco comunes o no mapeados se emiten de forma segura como comentarios `// UNKNOWN_MC7: <hex>` para que el desensamblado nunca falle.
 - **Bloques de datos (`DB`):** Se emiten como plantillas estructurales `DATA_BLOCK` indicando la longitud en bytes sin reconstrucción completa de UDTs/campos.
 
 ## Ejecutar Pruebas

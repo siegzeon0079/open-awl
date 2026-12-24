@@ -2,8 +2,12 @@ English | [Español](README.es.md)
 
 # open-awl
 
-[![CI](https://github.com/open-awl/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/open-awl/open-awl/actions/workflows/ci.yml)
+[![CI](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml)
+[![Pages](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python >=3.11](https://img.shields.io/badge/Python-%3E%3D3.11-blue.svg)](pyproject.toml)
+[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](pyproject.toml)
+[![Live Web App](https://img.shields.io/badge/Live_Web_App-GitHub_Pages-2ea44f.svg)](https://siegzeon0079.github.io/open-awl/)
 
 Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offline Classic STEP 7 (`.s7p`) projects into TIA-Portal-importable `.awl` (STL), verbatim `.scl`, CSV/XML tag tables, and interactive bilingual HTML dossiers.
 
@@ -29,7 +33,9 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
   - `awl/*.awl` — TIA-Portal-importable External Source files (`ORGANIZATION_BLOCK`, `FUNCTION`, `FUNCTION_BLOCK`, `DATA_BLOCK`) with symbolic operand substitution
   - `sources/*` — verbatim `.SCL` / `.AWL` source files recovered from `s7asrcom/`
   - `symbols.csv` — normalized IEC tag table exported from `SYMLIST.DBF`
+  - `tags_tia.xml` — SimaticML PLC Tag Table importable into TIA Portal
   - `graph/*.svg`, `graph/*.md`, `graph/graph_all.svg` — per-block and combined clean-room S7-GRAPH SFC diagrams
+  - `dossier.html` — standalone bilingual (`EN / ES`) ISA-101 HTML dossier (when `--html` or `open-awl dossier` is used)
   - `migration_report.json` & `README_EXPORT.md` — per-block decode coverage and flagged-block summary
 
 ## Features
@@ -39,6 +45,10 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 - **Symbol Table (`open_awl.symbols`)** — parses `SYMLIST.DBF` into canonical IEC addresses (`I 0.0`, `Q 0.0`, `M 0.0`, `T 0`, `C 0`, `FC 1`, `FB 1`, `DB 1`, etc.) with CSV export.
 - **Clean-room MC7 disassembler (`open_awl.mc7`)** — decodes core bit logic, timers/counters, load/transfer, local temps/parameters, integer/real math and comparisons, control flow, and calls, with safe `// UNKNOWN_MC7: <hex>` fallback and per-block coverage tracking.
 - **Project loader (`open_awl.project`)** — discovers `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` under `ombstx/offline/`, and verbatim `.SCL`/`.AWL` sources under `s7asrcom/`, slices bytecode to `MC5LEN`, and flags `S7-GRAPH` blocks for clean-room SFC reconstruction.
+- **Clean-room S7-GRAPH SFC Reconstructor (`open_awl.graph`)** — reconstructs Sequential Function Charts (steps, transitions, branches, loops, names/comments, and decoded `JL` transition conditions + step actions) with stripped `DIX` boilerplate summaries, combined `graph/graph_all.svg`, and `RUNTIME` classification for Siemens library blocks (`FC 72` / `FC 73` `SFMULTI`).
+- **Unified Tag Cross-Reference (`open_awl.xref`)** — correlates `.awl`, verbatim `.scl`, and S7-GRAPH tag reads/writes into a unified cross-reference table (Markdown or JSON).
+- **Semantic Diff & Static PLC Linter (`open_awl.diff`, `open_awl.linter`)** — computes block-level semantic diffs between two projects and runs six static analysis rules (`OA001`–`OA006`) with Markdown, JSON, and SARIF 2.1.0 export.
+- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers, serves a zero-dependency localhost inspector (`open-awl ui`), and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `export.zip` downloads.
 
 ## Installation
 
@@ -93,7 +103,7 @@ open-awl batch path/to/projects -o out/batch
 ## Current Limitations
 
 - **S7-GRAPH blocks:** `S7-GRAPH` sequence blocks (`BLKLANG` in `{6, 7, 70}`) are reconstructed into clean-room SFC diagrams (steps, transitions, branches, loops, names/comments, and decoded `JL` transition conditions + step actions); only Siemens runtime blocks such as `FC 72` are excluded from user-code MC7 coverage metrics.
-- **MC7 coverage:** Unmapped or indirect/instance-DB MC7 opcodes are emitted safely as `// UNKNOWN_MC7: <hex>` comments so disassembly never crashes; coverage varies by block type and compiler output.
+- **MC7 coverage:** `v0.5.1` decodes instance-DB `L`/`T DIB`/`DIW`/`DID`, `LAR1 P#`, `L T#<ms>ms`, and 32-bit `DINT` comparisons; uncommon or unmapped MC7 opcodes emit safe `// UNKNOWN_MC7: <hex>` comments so disassembly never crashes.
 - **Data blocks (`DB`):** Emitted as structural `DATA_BLOCK` stubs noting raw byte length rather than full UDT/field reconstruction.
 
 ## Running Tests
