@@ -85,6 +85,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                 "language": blk.language,
                 "title": blk.title or blk.label,
                 "flagged": bool(blk.flags),
+                "isSystemRuntime": blk.is_system_runtime,
                 "flags": blk.flags,
                 "parentFb": blk.parent_fb,
                 "networks": max(1, len(blk.network_lengths)),
@@ -152,7 +153,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
             "sources": len(project.verbatim_sources),
             "instanceDbs": instance_dbs,
             "sharedDbs": shared_dbs,
-            "flagged": len(project.flagged_blocks),
+            "flagged": sum(1 for b in project.blocks if b.is_s7_graph),
         },
         "blocks": blocks_data,
         "symbols": symbols_data,
@@ -524,6 +525,16 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
           <button class="btn primary" id="btn-dl-block" type="button" data-i18n="download"></button>
         </div>
       </div>
+      <div id="runtime-panel" class="hidden" style="border-bottom:1px solid var(--border);padding:12px;background:var(--surface-alt)">
+        <div style="padding:10px 12px;border:1px solid var(--border);border-radius:4px;background:var(--bg-elevated);margin-bottom:8px">
+          <strong data-i18n="runtimeTitle"></strong>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:4px" data-i18n="runtimeDesc"></div>
+        </div>
+        <details id="runtime-details">
+          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent)" data-i18n="runtimeRawToggle"></summary>
+          <pre class="code" id="runtime-code-view" style="margin-top:8px"></pre>
+        </details>
+      </div>
       <div id="graph-panel" class="hidden" style="border-bottom:1px solid var(--border);padding:12px;background:var(--surface)">
         <div style="overflow-x:auto" id="graph-svg-wrap"></div>
         <details open style="margin-top:10px">
@@ -670,6 +681,9 @@ const I18N = {{
     colStep: "Step",
     colCond: "Condition",
     colActs: "Actions",
+    runtimeTitle: "Siemens S7-GRAPH Standard Runtime Block",
+    runtimeDesc: "This is a standard Siemens S7-GRAPH runtime library block (not user-written PLC code) and is excluded from user-code MC7 coverage metrics.",
+    runtimeRawToggle: "Show raw MC7 disassembly",
     footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
   }},
   es: {{
@@ -720,6 +734,9 @@ const I18N = {{
     colStep: "Paso",
     colCond: "Condición",
     colActs: "Acciones",
+    runtimeTitle: "Bloque Estándar de Runtime Siemens S7-GRAPH",
+    runtimeDesc: "Este es un bloque estándar de la librería de runtime S7-GRAPH de Siemens (no código de usuario) y se excluye de las métricas de cobertura MC7.",
+    runtimeRawToggle: "Mostrar desensamblado MC7 sin procesar",
     footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG."
   }}
 }};
@@ -813,8 +830,8 @@ function renderBlocks() {{
     return;
   }}
   list.innerHTML = visibleBlocks.map(({{ b, i }}) => {{
-    const badgeCls = b.flagged ? "badge flag" : "badge";
-    const badgeTxt = b.flagged ? b.flags.join(",") : b.language;
+    const badgeCls = b.isSystemRuntime ? "badge" : (b.flagged ? "badge flag" : "badge");
+    const badgeTxt = b.isSystemRuntime ? "RUNTIME" : (b.flagged ? b.flags.join(",") : b.language);
     return '<li class="block-item' + (i === activeBlockIdx ? ' active' : '') + '" data-idx="' + i + '">' +
       '<span>' + esc(b.label) + '</span><span class="' + badgeCls + '">' + esc(badgeTxt) + '</span></li>';
   }}).join("");
@@ -854,7 +871,20 @@ function renderBlocks() {{
     document.getElementById("graph-svg-wrap").innerHTML = "";
     document.getElementById("graph-table-wrap").innerHTML = "";
   }}
-  document.getElementById("code-view").innerHTML = highlightCode(active.code);
+  const runtimePanel = document.getElementById("runtime-panel");
+  const codeViewEl = document.getElementById("code-view");
+  if (active.isSystemRuntime) {{
+    runtimePanel.classList.remove("hidden");
+    codeViewEl.classList.add("hidden");
+    document.getElementById("runtime-details").open = false;
+    document.getElementById("runtime-code-view").innerHTML = highlightCode(active.code);
+    codeViewEl.innerHTML = "";
+  }} else {{
+    runtimePanel.classList.add("hidden");
+    codeViewEl.classList.remove("hidden");
+    document.getElementById("runtime-code-view").innerHTML = "";
+    codeViewEl.innerHTML = highlightCode(active.code);
+  }}
 }}
 
 function renderGraphTab() {{

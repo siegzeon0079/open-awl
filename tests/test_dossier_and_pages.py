@@ -72,6 +72,7 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "diff_projects" in index_txt
     assert "dl-graph-svg" in index_txt
     assert "dl-sarif" in index_txt
+    assert "UPLOADED_FILENAME" in index_txt
 
     graph_demo = (site / "demos" / "s7graph_sequencer_demo.html").read_text(encoding="utf-8")
     assert '"defaultTab": "graph"' in graph_demo

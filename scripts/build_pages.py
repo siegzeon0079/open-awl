@@ -606,6 +606,7 @@ async function handleZipFile(file) {
   const buf = new Uint8Array(await file.arrayBuffer());
   py.FS.writeFile("/input.zip", buf);
   py.globals.set("UI_LANG", lang);
+  py.globals.set("UPLOADED_FILENAME", file.name);
   const resultJson = await py.runPythonAsync(`
 import base64, json, shutil, zipfile
 from pathlib import Path
@@ -619,6 +620,8 @@ out_dir = Path("/out_export")
 if out_dir.exists():
     shutil.rmtree(out_dir)
 project = load_project("/input.zip")
+if UPLOADED_FILENAME:
+    project.name = Path(UPLOADED_FILENAME).stem or project.name
 export_project(project, out_dir)
 dossier_html = render_html_dossier(project, lang=UI_LANG)
 has_graph = any(b.s7_graph is not None for b in project.blocks)
@@ -713,11 +716,18 @@ document.getElementById("btn-run-diff").addEventListener("click", async () => {
   const py = await ensurePyodide();
   py.FS.writeFile("/diff_old.zip", new Uint8Array(await oldFile.arrayBuffer()));
   py.FS.writeFile("/diff_new.zip", new Uint8Array(await newFile.arrayBuffer()));
+  py.globals.set("OLD_FILENAME", oldFile.name);
+  py.globals.set("NEW_FILENAME", newFile.name);
   const md = await py.runPythonAsync(`
+from pathlib import Path
 from open_awl.project import load_project
 from open_awl.diff import diff_projects, format_diff_markdown
 old_p = load_project("/diff_old.zip")
 new_p = load_project("/diff_new.zip")
+if OLD_FILENAME:
+    old_p.name = Path(OLD_FILENAME).stem or old_p.name
+if NEW_FILENAME:
+    new_p.name = Path(NEW_FILENAME).stem or new_p.name
 format_diff_markdown(diff_projects(old_p, new_p))
 `);
   out.textContent = md;

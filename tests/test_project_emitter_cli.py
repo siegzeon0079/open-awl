@@ -196,3 +196,68 @@ def test_blklang_zero_maps_to_stl(tmp_path: Path) -> None:
     assert ob1.label == "OB 1"
     assert ob1.language == "STL"
     assert ob1.is_s7_graph is False
+
+
+def test_fc72_sfmulti_classified_as_system_runtime(tmp_path: Path) -> None:
+    from conftest import build_dbf, build_dbt
+    from open_awl.html_dossier import render_html_dossier
+
+    subblk = build_dbf(
+        fields=[
+            ("SUBBLKTYP", "C", 5, 0),
+            ("BLKNUMBER", "C", 5, 0),
+            ("BLKLANG", "C", 5, 0),
+            ("MC5LEN", "N", 11, 0),
+            ("BLOCKNAME", "C", 8, 0),
+            ("BLOCKFNAME", "C", 8, 0),
+            ("MC5CODE", "M", 10, 0),
+        ],
+        rows=[
+            (
+                False,
+                {
+                    "SUBBLKTYP": "00012",
+                    "BLKNUMBER": "00072",
+                    "BLKLANG": "00001",
+                    "MC5LEN": 4,
+                    "BLOCKNAME": "SFMULTI",
+                    "BLOCKFNAME": "S7GRAPH",
+                    "MC5CODE": 1,
+                },
+            ),
+            (
+                False,
+                {
+                    "SUBBLKTYP": "00008",
+                    "BLKNUMBER": "00001",
+                    "BLKLANG": "00001",
+                    "MC5LEN": 2,
+                    "BLOCKNAME": "MAIN",
+                    "BLOCKFNAME": "USER",
+                    "MC5CODE": 2,
+                },
+            ),
+        ],
+    )
+    dbt = build_dbt({1: bytes([0xFF, 0xFF, 0xFF, 0xFF]), 2: bytes([0x65, 0x00])})
+
+    zip_path = tmp_path / "RuntimeProj.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("RuntimeProj/ombstx/offline/00000001/SUBBLK.DBF", subblk)
+        zf.writestr("RuntimeProj/ombstx/offline/00000001/SUBBLK.DBT", dbt)
+
+    project = load_project(zip_path)
+    fc72 = next(b for b in project.blocks if b.label == "FC 72")
+    assert fc72.is_system_runtime is True
+    assert fc72.is_s7_graph is False
+    assert fc72.language == "RUNTIME"
+    assert fc72.flags == ["SYSTEM-RUNTIME"]
+    assert fc72 not in project.user_blocks
+    # Excluded from user-code MC7 coverage
+    assert project.user_code_coverage == 1.0
+
+    dossier = render_html_dossier(project, lang="en")
+    assert "Siemens S7-GRAPH Standard Runtime Block" in dossier
+    assert "runtime-panel" in dossier
+    assert "runtime-details" in dossier
+    assert '"flagged": 0' in dossier

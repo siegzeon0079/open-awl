@@ -73,6 +73,7 @@ class CompiledBlock:
     comment: str = ""
     language: str = "STL"
     is_s7_graph: bool = False
+    is_system_runtime: bool = False
     flags: list[str] = field(default_factory=list)
     raw_mc7: bytes = b""
     disassembly: DisassemblyResult | None = None
@@ -157,6 +158,7 @@ class S7Project:
             b
             for b in self.blocks
             if not b.is_s7_graph
+            and not b.is_system_runtime
             and not b.flags
             and not (b.block_type == "FC" and b.block_number == 72)
         ]
@@ -199,6 +201,15 @@ def _normalize_block_type(raw_val: Any) -> str:
         if text.startswith(bt):
             return bt
     return text
+
+
+def _is_system_runtime_block(block_type: str, block_number: int, title: str, family: str) -> bool:
+    """Return True for standard Siemens S7-GRAPH runtime library blocks (e.g. FC 72 / SFMULTI, FC 73)."""
+    if block_type != "FC":
+        return False
+    if block_number in {72, 73}:
+        return True
+    return title.strip().upper() in {"SFMULTI", "SF72", "SF73"} and family.strip().upper() in {"S7GRAPH", "GRAPH7"}
 
 
 def _detect_language(raw_lang: Any, title: str, family: str, comment: str) -> tuple[str, bool]:
@@ -406,11 +417,13 @@ def load_project(path: str | Path) -> S7Project:
                 family = str(_pick(rec, ("FAMILY", "BLOCKFNAME")) or "").strip()
                 comment = str(_pick(rec, ("COMMENT", "DESC")) or "").strip()
                 raw_lang = _pick(rec, ("BLKLANG", "LANG", "LANGCODE", "LANGUAGE"))
-                language, is_graph = _detect_language(raw_lang, title, family, comment)
-
-                flags: list[str] = []
-                if is_graph:
-                    flags.append("S7-GRAPH")
+                is_runtime = _is_system_runtime_block(btype, bnum, title, family)
+                if is_runtime:
+                    language, is_graph = "RUNTIME", False
+                    flags = ["SYSTEM-RUNTIME"]
+                else:
+                    language, is_graph = _detect_language(raw_lang, title, family, comment)
+                    flags = ["S7-GRAPH"] if is_graph else []
 
                 raw_mc7 = b""
                 memo_ptr = _pick(rec, ("MC5CODE", "CODE", "BLKDATA", "MC7", "MEMOPTR"))
@@ -463,6 +476,7 @@ def load_project(path: str | Path) -> S7Project:
                         comment=comment,
                         language=language,
                         is_s7_graph=is_graph,
+                        is_system_runtime=is_runtime,
                         flags=flags,
                         raw_mc7=raw_mc7,
                         disassembly=disasm,
