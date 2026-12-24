@@ -1,0 +1,170 @@
+"""Command-line interface for open-awl."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Sequence
+
+from .emitter import export_project
+from .project import load_project
+
+
+def _discover_batch_targets(folder: Path) -> list[Path]:
+    """Recursively discover .zip archives and .s7p project folders."""
+    targets: list[Path] = []
+    if not folder.exists():
+        return targets
+
+    seen_dirs: set[Path] = set()
+    for path in sorted(folder.rglob("*")):
+        if any(parent in seen_dirs for parent in path.parents):
+            continue
+        if path.is_file() and path.suffix.lower() == ".zip":
+            targets.append(path)
+        elif path.is_dir() and path.suffix.lower() == ".s7p":
+            targets.append(path)
+            seen_dirs.add(path)
+    return targets
+
+
+def _cmd_inspect(args: argparse.Namespace) -> int:
+    project = load_project(args.path)
+    coverage_pct = project.decode_coverage * 100.0
+
+    print(f"Project: {project.name}")
+    print(f"Symbols: {len(project.symbols)}")
+    print(f"Blocks:  {len(project.blocks)}")
+    print(f"Sources: {len(project.verbatim_sources)}")
+    print(
+        f"MC7 Coverage: {coverage_pct:.1f}% "
+        f"({project.decoded_instructions} decoded, {project.unknown_instructions} unknown)"
+    )
+
+    if project.blocks:
+        print("\nBlock Inventory:")
+        for blk in project.blocks:
+            flag_str = f" [{', '.join(blk.flags)}]" if blk.flags else ""
+            print(
+                f"  - {blk.label:<8s} {blk.language:<8s} "
+                f"{blk.decoded_count} decoded / {blk.unknown_count} unknown"
+                f"{flag_str}"
+            )
+
+    if project.verbatim_sources:
+        print("\nVerbatim Sources:")
+        for src in project.verbatim_sources:
+            print(f"  - {src.relative_path}")
+
+    if project.warnings:
+        print("\nWarnings:")
+        for warn in project.warnings:
+            print(f"  - {warn}")
+
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    project = load_project(args.path)
+    summary = export_project(project, args.output)
+    print(f"Exported '{summary.project_name}' -> {summary.out_dir}")
+    print(f"  AWL files:   {len(summary.awl_files)}")
+    print(f"  Sources:     {len(summary.source_files)}")
+    print(f"  Symbols CSV: {summary.symbols_csv.name}")
+    print(f"  Coverage:    {summary.decode_coverage * 100.0:.1f}%")
+    if summary.flagged_blocks:
+        print(f"  Flagged:     {', '.join(summary.flagged_blocks)}")
+    return 0
+
+
+def _cmd_batch(args: argparse.Namespace) -> int:
+    folder = Path(args.folder)
+    out_root = Path(args.output)
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    targets = _discover_batch_targets(folder)
+    results: list[dict[str, object]] = []
+    total_decoded = 0
+    total_unknown = 0
+
+    for target in targets:
+        project_out = out_root / target.stem
+        try:
+            project = load_project(target)
+            summary = export_project(project, project_out)
+            total_decoded += summary.decoded_instructions
+            total_unknown += summary.unknown_instructions
+            results.append(
+                {
+                    "name": summary.project_name,
+                    "status": "ok",
+                    "out_dir": str(project_out.name),
+                    "awl_files": len(summary.awl_files),
+                    "sources": len(summary.source_files),
+                    "decoded_instructions": summary.decoded_instructions,
+                    "unknown_instructions": summary.unknown_instructions,
+                    "decode_coverage": round(summary.decode_coverage, 4),
+                    "flagged_blocks": summary.flagged_blocks,
+                }
+            )
+            print(f"[OK] {summary.project_name} -> {project_out.name}")
+        except Exception as exc:
+            results.append(
+                {
+                    "name": target.stem,
+                    "status": "error",
+                    "error": str(exc),
+                }
+            )
+            print(f"[ERR] {target.name}: {exc}")
+
+    overall_total = total_decoded + total_unknown
+    overall_cov = (total_decoded / overall_total) if overall_total else 1.0
+    summary_payload = {
+        "projects_found": len(targets),
+        "projects_succeeded": sum(1 for r in results if r["status"] == "ok"),
+        "projects_failed": sum(1 for r in results if r["status"] == "error"),
+        "total_decoded_instructions": total_decoded,
+        "total_unknown_instructions": total_unknown,
+        "overall_decode_coverage": round(overall_cov, 4),
+        "projects": results,
+    }
+    summary_path = out_root / "batch_summary.json"
+    summary_path.write_text(json.dumps(summary_payload, indent=2), encoding="utf-8")
+    print(f"Batch complete: {summary_payload['projects_succeeded']}/{len(targets)} succeeded.")
+    return 0 if summary_payload["projects_failed"] == 0 else 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="open-awl",
+        description="Clean-room Classic STEP 7 (.s7p) to .awl/.scl rescue tool.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_inspect = sub.add_parser("inspect", help="Inspect a .s7p folder or .zip archive.")
+    p_inspect.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
+    p_inspect.set_defaults(func=_cmd_inspect)
+
+    p_export = sub.add_parser("export", help="Export a project to .awl, .scl, CSV, and report.")
+    p_export.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
+    p_export.add_argument("-o", "--output", required=True, help="Output directory.")
+    p_export.set_defaults(func=_cmd_export)
+
+    p_batch = sub.add_parser("batch", help="Recursively convert all .zip archives and .s7p folders.")
+    p_batch.add_argument("folder", help="Root folder containing .zip archives or .s7p directories.")
+    p_batch.add_argument("-o", "--output", required=True, help="Output directory.")
+    p_batch.set_defaults(func=_cmd_batch)
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
