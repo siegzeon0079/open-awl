@@ -124,6 +124,12 @@ _FIXED_2BYTE: dict[int, tuple[str, str]] = {
 
 # 4-byte local temp, parameter & FB/DB addressing
 _LOCAL_AND_PARAM_4BYTE: dict[int, tuple[str, str]] = {
+    0x7E51: ("L", "DIB"),
+    0x7E52: ("L", "DIW"),
+    0x7E53: ("L", "DID"),
+    0x7E55: ("T", "DIB"),
+    0x7E56: ("T", "DIW"),
+    0x7E57: ("T", "DID"),
     0x7E61: ("L", "LB"),
     0x7E62: ("L", "LW"),
     0x7E63: ("L", "LD"),

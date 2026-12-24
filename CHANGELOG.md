@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Aligned `scripts/build_pages.py` with `open-zap`: added the initial/live status line (`Showing instant demo: Traffic Light` / `Mostrando demo instantánea: Semáforo`), unified the four download buttons as neutral outline `.btn` controls (`dossier.html`, `graph_all.svg`, `lint.sarif`, `export.zip`), and standardized the WebAssembly privacy badge wording.
 
 ### Added
+- **Instance-DB Load/Transfer Opcodes (`A4.3.4`)**: Decoded 4-byte `L`/`T` `DIB`/`DIW`/`DID` MC7 opcodes (`0x7E51`–`0x7E53`, `0x7E55`–`0x7E57`) in `open_awl.mc7`.
 - **Unified ISA-101 GUI, Combined `graph_all.svg` & 2-File Semantic Diff (`A4.3`)**:
   - Unified `html_dossier.py`, `web_ui.py`, and `scripts/build_pages.py` on the ISA-101 Light/Dark token palette (`#ECEEF2` / `#1C2026`), standardized `EN / ES` toggle, and compact `#global-search` header filter.
   - Added top-level bilingual **S7-GRAPH SFC / Secuencias S7-GRAPH** tab in `html_dossier.py` (auto-selected when all executable blocks are S7-GRAPH) with Copy/Download SVG and open-by-default Steps & Transitions tables.

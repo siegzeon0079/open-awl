@@ -168,3 +168,24 @@ def test_fb_db_math_counters_and_extended_bits() -> None:
         "T      MW 22",
         "L      MW 22",
     ]
+
+
+def test_instance_db_load_transfer_opcodes() -> None:
+    bytecode = bytes([
+        0x7E, 0x51, 0x00, 0x04,  # L DIB 4
+        0x7E, 0x52, 0x00, 0x0A,  # L DIW 10
+        0x7E, 0x53, 0x01, 0x00,  # L DID 256
+        0x7E, 0x55, 0x00, 0x06,  # T DIB 6
+        0x7E, 0x56, 0x00, 0x0C,  # T DIW 12
+        0x7E, 0x57, 0x02, 0x00,  # T DID 512
+    ])
+    result = disassemble(bytecode)
+    assert result.unknown_count == 0
+    assert result.to_awl_lines() == [
+        "L      DIB 4",
+        "L      DIW 10",
+        "L      DID 256",
+        "T      DIB 6",
+        "T      DIW 12",
+        "T      DID 512",
+    ]
