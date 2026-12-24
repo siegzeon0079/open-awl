@@ -112,6 +112,12 @@ open-awl batch ruta/a/proyectos -o out/lote
 pytest
 ```
 
+## Documentación y Contribuciones
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — arquitectura del pipeline, `.DBF`/`.DBT`, `SUBBLKTYP`, familias de opcodes MC7 y reconstrucción SFC S7-GRAPH.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — configuración local, verificación y reglas *clean-room* / privacidad.
+- [SECURITY.md](SECURITY.md) — modelo de seguridad offline y reporte privado de vulnerabilidades.
+
 ## Registro de Cambios
 
 Consulta [CHANGELOG.md](CHANGELOG.md).
