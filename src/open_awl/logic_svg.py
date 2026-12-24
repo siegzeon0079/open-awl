@@ -14,7 +14,10 @@ from typing import Callable
 from .logic_ast import (
     And,
     Coil,
+    CompareBox,
     Contact,
+    CounterBox,
+    EdgeContact,
     LogicNode,
     Not,
     Or,
@@ -139,6 +142,50 @@ def _measure_lad_node(node: LogicNode) -> _LadBox:
             out.append(f'  <text class="var-lbl" x="{mx:.1f}" y="{cy - 14:.1f}" text-anchor="middle">{_esc(lbl)}</text>')
 
         return _LadBox(w=w, h=h, pin_y=pin_y, draw=_draw_contact)
+
+    if isinstance(node, EdgeContact):
+        lbl = node.operand
+        tag = "P" if node.kind == "FP" else "N"
+        w = max(76.0, len(lbl) * _CHAR_W + 24.0)
+        h = 46.0
+        pin_y = 28.0
+
+        def _draw_edge(x: float, y: float, out: list[str]) -> None:
+            cy = y + pin_y
+            mx = x + w * 0.5
+            gap = 11.0
+            out.append(f'  <line class="wire" x1="{x:.1f}" y1="{cy:.1f}" x2="{mx - gap:.1f}" y2="{cy:.1f}" />')
+            out.append(f'  <line class="wire" x1="{mx + gap:.1f}" y1="{cy:.1f}" x2="{x + w:.1f}" y2="{cy:.1f}" />')
+            out.append(f'  <line class="sym" x1="{mx - gap:.1f}" y1="{cy - 10:.1f}" x2="{mx - gap:.1f}" y2="{cy + 10:.1f}" />')
+            out.append(f'  <line class="sym" x1="{mx + gap:.1f}" y1="{cy - 10:.1f}" x2="{mx + gap:.1f}" y2="{cy + 10:.1f}" />')
+            out.append(f'  <text class="sym-accent" x="{mx:.1f}" y="{cy + 4:.1f}" text-anchor="middle">{_esc(tag)}</text>')
+            out.append(f'  <text class="var-lbl" x="{mx:.1f}" y="{cy - 14:.1f}" text-anchor="middle">{_esc(lbl)}</text>')
+
+        return _LadBox(w=w, h=h, pin_y=pin_y, draw=_draw_edge)
+
+    if isinstance(node, CompareBox):
+        left_lbl = node.left
+        right_lbl = node.right
+        max_val_w = max(len(left_lbl), len(right_lbl)) * _CHAR_W
+        box_w = max(84.0, len(node.op) * _CHAR_W + 24.0, max_val_w + 42.0)
+        hdr_h = 18.0
+        box_h = 74.0
+        pin_y = 28.0
+
+        def _draw_compare(x: float, y: float, out: list[str]) -> None:
+            py = y + pin_y
+            in1_y = py + 17.0
+            in2_y = in1_y + 17.0
+            out.append(f'  <rect class="box" x="{x:.1f}" y="{y:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{x:.1f}" y="{y:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <text class="box-title" x="{x + box_w * 0.5:.1f}" y="{y + 13:.1f}" text-anchor="middle">{_esc(node.op)}</text>')
+            out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{x + box_w:.1f}" y2="{py:.1f}" />')
+            out.append(f'  <text class="pin-lbl" x="{x + 5:.1f}" y="{in1_y + 3.5:.1f}">IN1</text>')
+            out.append(f'  <text class="var-lbl" x="{x + box_w - 6:.1f}" y="{in1_y + 3.5:.1f}" text-anchor="end">{_esc(left_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{x + 5:.1f}" y="{in2_y + 3.5:.1f}">IN2</text>')
+            out.append(f'  <text class="var-lbl" x="{x + box_w - 6:.1f}" y="{in2_y + 3.5:.1f}" text-anchor="end">{_esc(right_lbl)}</text>')
+
+        return _LadBox(w=box_w, h=box_h, pin_y=pin_y, draw=_draw_compare)
 
     if isinstance(node, Not):
         if isinstance(node.child, Contact):
@@ -267,6 +314,34 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
             out.append(f'  <text class="var-lbl" x="{mx:.1f}" y="{cy - 15:.1f}" text-anchor="middle">{_esc(lbl)}</text>')
 
         return _LadBox(w=w, h=h, pin_y=pin_y, draw=_draw_coil)
+
+    if isinstance(out_node, CounterBox):
+        pv_lbl = out_node.preset or ""
+        pv_w = (len(pv_lbl) * _CHAR_W + 16.0) if pv_lbl else 0.0
+        box_w = max(84.0, len(out_node.counter) * _CHAR_W + 24.0)
+        total_w = pv_w + box_w + 18.0
+        bh = 50.0 if pv_lbl else 36.0
+        h = 74.0 if pv_lbl else 58.0
+        pin_y = 40.0
+
+        def _draw_counter(x: float, y: float, out: list[str]) -> None:
+            bx = x + pv_w
+            by = y + 18.0
+            py = y + pin_y
+            out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w * 0.5:.1f}" y="{by - 5:.1f}" text-anchor="middle">{_esc(out_node.counter)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">{_esc(out_node.kind)}</text>')
+            if pv_lbl:
+                pv_y = by + 39.0
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{pv_y + 3:.1f}">PV</text>')
+                out.append(f'  <line class="wire" x1="{bx - 12:.1f}" y1="{pv_y:.1f}" x2="{bx:.1f}" y2="{pv_y:.1f}" />')
+                out.append(f'  <text class="var-lbl" x="{bx - 15:.1f}" y="{pv_y + 3.5:.1f}" text-anchor="end">{_esc(pv_lbl)}</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{py:.1f}" x2="{x + total_w:.1f}" y2="{py:.1f}" />')
+
+        return _LadBox(w=total_w, h=h, pin_y=pin_y, draw=_draw_counter)
 
     # TimerBox
     tv_lbl = out_node.preset or ""
@@ -438,6 +513,55 @@ def _measure_fbd_expr(node: LogicNode, *, as_root: bool = False) -> _FbdTree:
 
         return _FbdTree(w=lbl_w, h=24.0, out_y=12.0, draw=_draw_leaf)
 
+    if isinstance(node, EdgeContact):
+        lbl = node.operand
+        tag = "P" if node.kind == "FP" else "N"
+        lbl_w = len(lbl) * _CHAR_W + 12.0
+        stub_w = 10.0
+        box_w = 28.0
+        box_h = 26.0
+        h = 28.0
+        out_y = 14.0
+        total_w = lbl_w + stub_w + box_w
+
+        def _draw_edge(x: float, y: float, o: list[str]) -> None:
+            py = y + out_y
+            bx = x + lbl_w + stub_w
+            o.append(f'  <text class="var-lbl" x="{x + lbl_w - 4:.1f}" y="{py + 4:.1f}" text-anchor="end">{_esc(lbl)}</text>')
+            o.append(f'  <line class="wire" x1="{x + lbl_w:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
+            o.append(f'  <rect class="box" x="{bx:.1f}" y="{py - box_h * 0.5:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="2" />')
+            o.append(f'  <text class="sym-accent" x="{bx + box_w * 0.5:.1f}" y="{py + 4:.1f}" text-anchor="middle">{_esc(tag)}</text>')
+
+        return _FbdTree(w=total_w, h=h, out_y=out_y, draw=_draw_edge)
+
+    if isinstance(node, CompareBox):
+        left_lbl = node.left
+        right_lbl = node.right
+        max_lbl_len = max(len(left_lbl), len(right_lbl))
+        lbl_w = (max_lbl_len * _CHAR_W + 16.0) if max_lbl_len > 0 else 0.0
+        box_w = max(72.0, len(node.op) * _CHAR_W + 24.0)
+        hdr_h = 18.0
+        bh = 56.0
+        h = 62.0
+        out_y = 40.0
+
+        def _draw_compare(x: float, y: float, o: list[str]) -> None:
+            bx = x + lbl_w
+            by = y + 3.0
+            in1_y = by + 28.0
+            in2_y = by + 45.0
+            o.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            o.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            o.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(node.op)}</text>')
+            o.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in1_y + 3.5:.1f}">IN1</text>')
+            o.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in2_y + 3.5:.1f}">IN2</text>')
+            o.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{in1_y:.1f}" x2="{bx:.1f}" y2="{in1_y:.1f}" />')
+            o.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{in1_y + 3.5:.1f}" text-anchor="end">{_esc(left_lbl)}</text>')
+            o.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{in2_y:.1f}" x2="{bx:.1f}" y2="{in2_y:.1f}" />')
+            o.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{in2_y + 3.5:.1f}" text-anchor="end">{_esc(right_lbl)}</text>')
+
+        return _FbdTree(w=lbl_w + box_w, h=h, out_y=out_y, draw=_draw_compare, in_x_offset=lbl_w)
+
     if isinstance(node, Not):
         if isinstance(node.child, Contact):
             return _measure_fbd_expr(Contact(node.child.operand, not node.child.negated), as_root=as_root)
@@ -547,6 +671,30 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
             out.append(f'  <text class="var-lbl" x="{x + box_w * 0.5:.1f}" y="{by - 4:.1f}" text-anchor="middle">{_esc(lbl)}</text>')
 
         return _FbdTree(w=box_w, h=h, out_y=out_y, draw=_draw_coil)
+
+    if isinstance(out_node, CounterBox):
+        pv_lbl = out_node.preset or ""
+        pv_w = (len(pv_lbl) * _CHAR_W + 16.0) if pv_lbl else 0.0
+        box_w = max(72.0, len(out_node.counter) * _CHAR_W + 20.0)
+        bh = 52.0 if pv_lbl else 38.0
+        h = 72.0 if pv_lbl else 56.0
+        out_y = 42.0
+
+        def _draw_counter(x: float, y: float, out: list[str]) -> None:
+            bx = x + pv_w
+            by = y + 16.0
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w * 0.5:.1f}" y="{by - 4:.1f}" text-anchor="middle">{_esc(out_node.counter)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{y + out_y + 3.5:.1f}">{_esc(out_node.kind)}</text>')
+            if pv_lbl:
+                pv_y = by + 40.0
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{pv_y + 3:.1f}">PV</text>')
+                out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{pv_y:.1f}" x2="{bx:.1f}" y2="{pv_y:.1f}" />')
+                out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{pv_y + 3.5:.1f}" text-anchor="end">{_esc(pv_lbl)}</text>')
+
+        return _FbdTree(w=pv_w + box_w, h=h, out_y=out_y, draw=_draw_counter, in_x_offset=pv_w)
 
     # TimerBox
     tv_lbl = out_node.preset or ""

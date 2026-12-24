@@ -176,3 +176,161 @@ TITLE = Phase Timer
     assert abs(stub[2] - conn[0]) < 1e-6
     assert abs(conn[2] - box_x) < 1e-6
     assert abs(conn[1] - conn[3]) < 1e-6
+
+
+def test_edge_contact_fp_fn_lad_and_fbd() -> None:
+    awl = """
+NETWORK
+TITLE = Edge Detection
+      A      I 0.0
+      FP     M 10.0
+      =      Q 0.0
+      A      I 0.1
+      FN     M 10.1
+      =      Q 0.1
+"""
+    nw = parse_awl_networks(awl)[0]
+    assert len(nw.rungs) == 2
+
+    for theme in ("light", "dark"):
+        lad = render_lad_svg(nw, theme=theme)
+        lad_root = _assert_valid_standalone_svg(lad)
+        lad_texts = [el.text for el in lad_root.iter() if el.tag.endswith("}text") and el.text]
+        assert "P" in lad_texts
+        assert "N" in lad_texts
+        assert "M 10.0" in lad_texts
+        assert "M 10.1" in lad_texts
+
+        fbd = render_fbd_svg(nw, theme=theme)
+        fbd_root = _assert_valid_standalone_svg(fbd)
+        fbd_texts = [el.text for el in fbd_root.iter() if el.tag.endswith("}text") and el.text]
+        assert "P" in fbd_texts
+        assert "N" in fbd_texts
+        assert "M 10.0" in fbd_texts
+        assert "M 10.1" in fbd_texts
+
+
+def test_compare_box_standalone_and_nested_lad_and_fbd() -> None:
+    standalone_awl = """
+NETWORK
+TITLE = Standalone Compare
+      L      MW 10
+      L      100
+      ==I
+      =      Q 0.0
+"""
+    nested_awl = """
+NETWORK
+TITLE = Nested Compare
+      A(
+      A      I 0.0
+      L      MD 20
+      L      1000
+      >=D
+      )
+      O
+      L      "DB1.TempReal"
+      L      50.5
+      >=R
+      =      Q 0.1
+"""
+    for awl, expected_tokens in (
+        (standalone_awl, ("==I", "MW 10", "100", "IN1", "IN2")),
+        (nested_awl, (">=D", "MD 20", "1000", ">=R", "DB1.TempReal", "50.5", "IN1", "IN2")),
+    ):
+        nw = parse_awl_networks(awl)[0]
+        for theme in ("light", "dark"):
+            lad = render_lad_svg(nw, theme=theme)
+            lad_root = _assert_valid_standalone_svg(lad)
+            svg_h = float(lad_root.attrib["height"])
+            svg_w = float(lad_root.attrib["width"])
+            lad_texts = " ".join(el.text for el in lad_root.iter() if el.tag.endswith("}text") and el.text)
+            for tok in expected_tokens:
+                assert tok in lad_texts
+            assert "ENO" not in lad_texts
+            for el in lad_root.iter():
+                if el.tag.endswith("}rect") and el.attrib.get("class") == "box":
+                    assert float(el.attrib["x"]) >= 0.0
+                    assert float(el.attrib["y"]) >= 0.0
+                    assert float(el.attrib["x"]) + float(el.attrib["width"]) <= svg_w
+                    assert float(el.attrib["y"]) + float(el.attrib["height"]) <= svg_h
+
+            fbd = render_fbd_svg(nw, theme=theme)
+            fbd_root = _assert_valid_standalone_svg(fbd)
+            fbd_h = float(fbd_root.attrib["height"])
+            fbd_w = float(fbd_root.attrib["width"])
+            fbd_texts = " ".join(el.text for el in fbd_root.iter() if el.tag.endswith("}text") and el.text)
+            for tok in expected_tokens:
+                assert tok in fbd_texts
+            for el in fbd_root.iter():
+                if el.tag.endswith("}rect") and el.attrib.get("class") == "box":
+                    assert float(el.attrib["x"]) >= 0.0
+                    assert float(el.attrib["y"]) >= 0.0
+                    assert float(el.attrib["x"]) + float(el.attrib["width"]) <= fbd_w
+                    assert float(el.attrib["y"]) + float(el.attrib["height"]) <= fbd_h
+
+
+def test_counter_box_cu_cd_s_preset_lad_and_fbd() -> None:
+    awl = """
+NETWORK
+TITLE = Part Counter
+      A      I 0.0
+      CU     C 1
+      A      I 0.1
+      CD     C 2
+      A      I 0.2
+      L      C#25
+      S      C 3
+"""
+    nw = parse_awl_networks(awl)[0]
+    assert len(nw.rungs) == 3
+
+    for theme in ("light", "dark"):
+        lad = render_lad_svg(nw, theme=theme)
+        lad_root = _assert_valid_standalone_svg(lad)
+        for tok in ("CU", "CD", "S", "C 1", "C 2", "C 3", "PV", "C#25"):
+            assert tok in lad
+        lad_h = float(lad_root.attrib["height"])
+        for el in lad_root.iter():
+            if el.tag.endswith("}rect") and el.attrib.get("class") == "box":
+                assert float(el.attrib["y"]) + float(el.attrib["height"]) <= lad_h
+
+        fbd = render_fbd_svg(nw, theme=theme)
+        fbd_root = _assert_valid_standalone_svg(fbd)
+        for tok in ("CU", "CD", "S", "C 1", "C 2", "C 3", "PV", "C#25"):
+            assert tok in fbd
+        fbd_h = float(fbd_root.attrib["height"])
+        for el in fbd_root.iter():
+            if el.tag.endswith("}rect") and el.attrib.get("class") == "box":
+                assert float(el.attrib["y"]) + float(el.attrib["height"]) <= fbd_h
+
+
+def test_fbd_single_contact_to_counter_with_preset_reaches_box_edge() -> None:
+    awl = """
+NETWORK
+TITLE = Counter Preset
+      A      "Load_Btn"
+      L      C#100
+      S      "Part_Cnt"
+"""
+    nw = parse_awl_networks(awl)[0]
+    svg = render_fbd_svg(nw)
+    root = _assert_valid_standalone_svg(svg)
+
+    box = next(el for el in root.iter() if el.tag.endswith("}rect") and el.attrib.get("class") == "box")
+    box_x = float(box.attrib["x"])
+
+    wires = [
+        (float(el.attrib["x1"]), float(el.attrib["y1"]), float(el.attrib["x2"]), float(el.attrib["y2"]))
+        for el in root.iter()
+        if el.tag.endswith("}line") and el.attrib.get("class") == "wire"
+    ]
+    wires.sort(key=lambda w: (w[1], w[0]))
+    top_y = wires[0][1]
+    s_wires = [w for w in wires if abs(w[1] - top_y) < 1e-6]
+    assert len(s_wires) == 2
+    stub, conn = s_wires
+    assert abs(stub[2] - conn[0]) < 1e-6
+    assert abs(conn[2] - box_x) < 1e-6
+    assert abs(conn[1] - conn[3]) < 1e-6
+

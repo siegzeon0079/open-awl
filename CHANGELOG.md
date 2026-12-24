@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **LAD/FBD SVG Rendering for Counters, Edge Contacts & Comparators (`A5.7.2`):** Updated `render_lad_svg()` and `render_fbd_svg()` in `open_awl.logic_svg` to render `EdgeContact` (`| P |` / `| N |` in LAD, compact `P`/`N` block in FBD), `CompareBox` (row-0 inline comparator with `IN1`/`IN2` operands in LAD, `in_x_offset`-aligned comparator box in FBD), and `CounterBox` (`CU`/`CD`/`S` header, `counter` label, optional `PV` preset pin with `in_x_offset` in FBD) across light and dark themes, preserving zero wire gaps and numeric `width`/`height`/`viewBox`.
+
 ## [0.6.1] - 2026-12-24
 
 ### Fixed
