@@ -1,0 +1,68 @@
+[English](README.md) | Español
+
+# open-awl
+
+[![CI](https://github.com/open-awl/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/open-awl/open-awl/actions/workflows/ci.yml)
+[![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de ejecución para inspeccionar y rescatar proyectos offline de STEP 7 Clásico (`.s7p`) hacia archivos `.awl` (STL/AWL) importables en TIA Portal, fuentes `.scl` originales y tablas de símbolos CSV.
+
+> **Aviso de No Afiliación:** `open-awl` es un proyecto independiente de código abierto (*clean-room*) y **no** está afiliado, patrocinado ni respaldado por Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH y TIA Portal son marcas comerciales o marcas registradas de Siemens AG.
+
+## Entradas y Salidas Soportadas
+
+- **Entradas:**
+  - Directorios `.s7p` extraídos
+  - Archivos `.zip` que contengan un proyecto `.s7p`
+- **Salidas:**
+  - `awl/*.awl` — archivos de fuente externa importables en TIA Portal (`ORGANIZATION_BLOCK`, `FUNCTION`, `FUNCTION_BLOCK`, `DATA_BLOCK`) con sustitución simbólica de operandos
+  - `sources/*` — archivos fuente `.SCL` / `.AWL` copiados textualmente desde `s7asrcom/`
+  - `symbols.csv` — tabla de símbolos IEC normalizada exportada desde `SYMLIST.DBF`
+  - `migration_report.json` y `README_EXPORT.md` — resumen de cobertura de decodificación por bloque y bloques marcados
+
+## Características
+
+- **Cero dependencias en tiempo de ejecución** — utiliza únicamente la biblioteca estándar de Python 3.11+.
+- **Lector dBase IV y Memo (`open_awl.dbf`)** — analizador puro en Python para `.DBF` y bloques memo `.DBT` de 512 bytes con decodificación CP1252/Latin-1 y omisión automática de registros eliminados (`*`).
+- **Tabla de Símbolos (`open_awl.symbols`)** — convierte `SYMLIST.DBF` a direcciones IEC canónicas (`I 0.0`, `Q 0.0`, `M 0.0`, `T 0`, `C 0`, `FC 1`, `FB 1`, `DB 1`, etc.) con exportación a CSV.
+- **Desensamblador MC7 *clean-room* (`open_awl.mc7`)** — decodifica lógica de bits, temporizadores/contadores, carga/transferencia, variables locales/parámetros, aritmética/comparaciones enteras y reales, control de flujo y llamadas, con respaldo seguro `// UNKNOWN_MC7: <hex>` y métricas de cobertura.
+- **Cargador de proyectos (`open_awl.project`)** — detecta `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` bajo `ombstx/offline/` y fuentes `.SCL`/`.AWL` bajo `s7asrcom/`, recorta el bytecode a `MC5LEN` y marca bloques `S7-GRAPH`.
+
+## Instalación
+
+```bash
+pip install -e ".[dev]"
+```
+
+## Uso por Línea de Comandos (CLI)
+
+```bash
+# Inspeccionar un directorio .s7p o archivo .zip
+open-awl inspect ruta/al/proyecto.zip
+
+# Exportar un proyecto a .awl, .scl, symbols.csv e informe de migración
+open-awl export ruta/al/proyecto.zip -o out/proyecto
+
+# Convertir por lotes una carpeta con archivos .zip y directorios .s7p
+open-awl batch ruta/a/proyectos -o out/lote
+```
+
+## Limitaciones Actuales
+
+- **Bloques S7-GRAPH:** Los bloques secuenciales `S7-GRAPH` (`BLKLANG = 6`) se detectan y marcan claramente en `migration_report.json` y en las cabeceras `.awl` generadas, en lugar de reconstruirse como secuencias gráficas de pasos y transiciones.
+- **Cobertura MC7:** Los opcodes MC7 no mapeados o de direccionamiento indirecto/instancia se emiten de forma segura como comentarios `// UNKNOWN_MC7: <hex>` para que el desensamblado nunca falle.
+- **Bloques de datos (`DB`):** Se emiten como plantillas estructurales `DATA_BLOCK` indicando la longitud en bytes sin reconstrucción completa de UDTs/campos.
+
+## Ejecutar Pruebas
+
+```bash
+pytest
+```
+
+## Registro de Cambios
+
+Consulta [CHANGELOG.md](CHANGELOG.md).
+
+## Licencia
+
+MIT — consulta [LICENSE](LICENSE).

@@ -1,18 +1,32 @@
+English | [Español](README.es.md)
+
 # open-awl
+
+[![CI](https://github.com/open-awl/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/open-awl/open-awl/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offline Classic STEP 7 (`.s7p`) projects into TIA-Portal-importable `.awl` (STL), verbatim `.scl`, and CSV tag-table files.
 
 > **Non-Affiliation Notice:** `open-awl` is an independent, clean-room open-source project and is **not** affiliated with, sponsored by, or endorsed by Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH, and TIA Portal are trademarks or registered trademarks of Siemens AG.
 
+## Supported Inputs & Outputs
+
+- **Inputs:**
+  - Extracted `.s7p` project directories
+  - `.zip` archives containing a `.s7p` project
+- **Outputs:**
+  - `awl/*.awl` — TIA-Portal-importable External Source files (`ORGANIZATION_BLOCK`, `FUNCTION`, `FUNCTION_BLOCK`, `DATA_BLOCK`) with symbolic operand substitution
+  - `sources/*` — verbatim `.SCL` / `.AWL` source files recovered from `s7asrcom/`
+  - `symbols.csv` — normalized IEC tag table exported from `SYMLIST.DBF`
+  - `migration_report.json` & `README_EXPORT.md` — per-block decode coverage and flagged-block summary
+
 ## Features
 
 - **Zero runtime dependencies** — uses only the Python 3.11+ standard library.
-- **dBase IV & Memo reader (`open_awl.dbf`)** — pure-Python `.DBF` table parser and `.DBT` 512-byte memo block reader with graceful CP1252/Latin-1 decoding and automatic skipping of deleted records (`*`).
-- **Symbol Table (`open_awl.symbols`)** — parses `SYMLIST.DBF` into canonical addresses (`I 0.0`, `Q 0.0`, `M 0.0`, `T 0`, `C 0`, `FC 1`, `FB 1`, `DB 1`, etc.) with CSV tag-table export.
-- **Clean-room MC7 disassembler (`open_awl.mc7`)** — decodes core bit logic, timers/counters, load/transfer, integer/real math and comparisons, control flow, and calls, with safe `// UNKNOWN_MC7: <hex>` fallback for unmapped opcodes and per-block coverage tracking.
-- **Project loader (`open_awl.project`)** — opens extracted `.s7p` directories or `.zip` archives, discovers `SYMLIST.DBF`, `SUBBLK.DBF`/`SUBBLK.DBT` under `ombstx/offline/`, and verbatim `.SCL`/`.AWL` sources under `s7asrcom/`. Extracts `OB`, `FC`, `FB`, and `DB` blocks and flags S7-GRAPH blocks in metadata.
-- **TIA-importable exporter (`open_awl.emitter`)** — emits `.awl` files with symbolic operand substitution, copies verbatim `.scl` sources, exports `symbols.csv`, and writes `migration_report.json` and `README_EXPORT.md`.
-- **CLI (`open-awl`)** — `inspect`, `export`, and `batch` subcommands.
+- **dBase IV & Memo reader (`open_awl.dbf`)** — pure-Python `.DBF` parser and `.DBT` 512-byte memo block reader with graceful CP1252/Latin-1 decoding and automatic skipping of deleted records (`*`).
+- **Symbol Table (`open_awl.symbols`)** — parses `SYMLIST.DBF` into canonical IEC addresses (`I 0.0`, `Q 0.0`, `M 0.0`, `T 0`, `C 0`, `FC 1`, `FB 1`, `DB 1`, etc.) with CSV export.
+- **Clean-room MC7 disassembler (`open_awl.mc7`)** — decodes core bit logic, timers/counters, load/transfer, local temps/parameters, integer/real math and comparisons, control flow, and calls, with safe `// UNKNOWN_MC7: <hex>` fallback and per-block coverage tracking.
+- **Project loader (`open_awl.project`)** — discovers `SYMLIST.DBF`, `SUBBLK.DBF`/`.DBT` under `ombstx/offline/`, and verbatim `.SCL`/`.AWL` sources under `s7asrcom/`, slices bytecode to `MC5LEN`, and flags `S7-GRAPH` blocks.
 
 ## Installation
 
@@ -20,7 +34,7 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 pip install -e ".[dev]"
 ```
 
-## Usage
+## CLI Usage
 
 ```bash
 # Inspect a single .s7p directory or .zip archive
@@ -33,11 +47,21 @@ open-awl export path/to/project.zip -o out/project
 open-awl batch path/to/projects -o out/batch
 ```
 
+## Current Limitations
+
+- **S7-GRAPH blocks:** `S7-GRAPH` sequence blocks (`BLKLANG = 6`) are detected and clearly flagged in both `migration_report.json` and generated `.awl` headers rather than reconstructed into graphical step/transition sequences.
+- **MC7 coverage:** Unmapped or indirect/instance-DB MC7 opcodes are emitted safely as `// UNKNOWN_MC7: <hex>` comments so disassembly never crashes; coverage varies by block type and compiler output.
+- **Data blocks (`DB`):** Emitted as structural `DATA_BLOCK` stubs noting raw byte length rather than full UDT/field reconstruction.
+
 ## Running Tests
 
 ```bash
 pytest
 ```
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
