@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from pathlib import Path
 import sys
 import zipfile
@@ -590,7 +591,7 @@ async function ensurePyodide() {
       document.head.appendChild(s);
     });
     const py = await loadPyodide();
-    const pkgBuf = await (await fetch("open_awl.zip")).arrayBuffer();
+    const pkgBuf = await (await fetch("open_awl.zip?v=__OPEN_AWL_ZIP_HASH__", { cache: "no-store" })).arrayBuffer();
     py.FS.writeFile("/open_awl.zip", new Uint8Array(pkgBuf));
     await py.runPythonAsync(`
 import sys, zipfile
@@ -784,8 +785,13 @@ def build_site(out_dir: str | Path = REPO_ROOT / "_site") -> Path:
     demos = site / "demos"
     demos.mkdir(parents=True, exist_ok=True)
 
-    (site / "index.html").write_text(_INDEX_HTML, encoding="utf-8")
-    _package_open_awl_zip(site / "open_awl.zip")
+    zip_path = site / "open_awl.zip"
+    _package_open_awl_zip(zip_path)
+    zip_hash = hashlib.sha256(zip_path.read_bytes()).hexdigest()[:8]
+    (site / "index.html").write_text(
+        _INDEX_HTML.replace("__OPEN_AWL_ZIP_HASH__", zip_hash),
+        encoding="utf-8",
+    )
     (demos / "traffic_light_demo.html").write_text(
         render_html_dossier(_build_traffic_light_demo(), lang="en"),
         encoding="utf-8",

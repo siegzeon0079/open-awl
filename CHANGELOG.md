@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added `POST /api/diff`, `GET /api/download/{dossier.html,lint.sarif,graph_all.svg}`, and collapsible **Semantic Diff (2 Files)** panels + `Download HTML` / `GRAPH SVG` / `SARIF` / `Export ZIP` toolbars in both `web_ui.py` and the GitHub Pages Pyodide shell.
 
 ### Fixed
+- **Pages Pyodide Cache-Busting (`A4.3.6`)**: Added an 8-char SHA-256 `?v=<hash>` query parameter and `{ cache: "no-store" }` to `fetch("open_awl.zip")` in `scripts/build_pages.py` so GitHub Pages always loads the latest `open_awl` bundle.
 - **Clean S7-GRAPH SFC Summaries & Block Header Pills (`A4.3.2`)**:
   - Stripped internal S7-GRAPH `DIX` scratch-bit / step-guard boilerplate (`(?:=|A|AN|O|ON|S|R)\s+DIX\s+\d+\.\d+` for transitions, `(?:A|AN)\s+DIX\s+\d+\.\d+` for steps, plus `NOP`/`SAVE`/`BE`) from `condition_summary` and `actions_summary` in `open_awl.graph` while keeping raw `condition_awl` and `actions_awl` intact.
   - Updated `html_dossier.py` Block Explorer header pills to show `S7-GRAPH · <steps>S · <transitions>T · <chains> chains/cadenas` for S7-GRAPH blocks and `RUNTIME · Siemens Library/Biblioteca Siemens` for system runtime blocks.

@@ -75,6 +75,9 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "graph_all.svg" in index_txt
     assert "lint.sarif" in index_txt
     assert "export.zip" in index_txt
+    assert 'cache: "no-store"' in index_txt
+    import re
+    assert re.search(r"open_awl\.zip\?v=[0-9a-f]{8}", index_txt)
     assert "open-awl-ready" in index_txt
     assert "s7graph_sequencer_demo.html" in index_txt
     assert "btn-toggle-diff" in index_txt
