@@ -4,6 +4,7 @@
 *.rar
 Samples/
 exports/
+_site/
 
 # Python artifacts
 .venv/

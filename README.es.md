@@ -5,7 +5,9 @@
 [![CI](https://github.com/open-awl/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/open-awl/open-awl/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de ejecución para inspeccionar y rescatar proyectos offline de STEP 7 Clásico (`.s7p`) hacia archivos `.awl` (STL/AWL) importables en TIA Portal, fuentes `.scl` originales y tablas de símbolos CSV.
+Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de ejecución para inspeccionar y rescatar proyectos offline de STEP 7 Clásico (`.s7p`) hacia archivos `.awl` (STL/AWL) importables en TIA Portal, fuentes `.scl` originales, tablas CSV/XML e informes HTML interactivos bilingües.
+
+**Inspector en el Navegador (100% en cliente, Pyodide WASM):** https://siegzeon0079.github.io/open-awl/
 
 > **Aviso de No Afiliación:** `open-awl` es un proyecto independiente de código abierto (*clean-room*) y **no** está afiliado, patrocinado ni respaldado por Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH y TIA Portal son marcas comerciales o marcas registradas de Siemens AG.
 
@@ -40,8 +42,11 @@ pip install -e ".[dev]"
 # Inspeccionar un directorio .s7p o archivo .zip
 open-awl inspect ruta/al/proyecto.zip
 
-# Exportar un proyecto a .awl, .scl, symbols.csv e informe de migración
-open-awl export ruta/al/proyecto.zip -o out/proyecto
+# Exportar un proyecto a .awl, .scl, symbols.csv, tags_tia.xml e informe (--html opcional)
+open-awl export ruta/al/proyecto.zip -o out/proyecto --html
+
+# Generar un informe HTML ISA-101 bilingüe EN/ES independiente
+open-awl dossier ruta/al/proyecto.zip -o out/informe.html --lang es
 
 # Convertir por lotes una carpeta con archivos .zip y directorios .s7p
 open-awl batch ruta/a/proyectos -o out/lote

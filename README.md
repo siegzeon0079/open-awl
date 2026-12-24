@@ -5,7 +5,9 @@ English | [Español](README.es.md)
 [![CI](https://github.com/open-awl/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/open-awl/open-awl/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offline Classic STEP 7 (`.s7p`) projects into TIA-Portal-importable `.awl` (STL), verbatim `.scl`, and CSV tag-table files.
+Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offline Classic STEP 7 (`.s7p`) projects into TIA-Portal-importable `.awl` (STL), verbatim `.scl`, CSV/XML tag tables, and interactive bilingual HTML dossiers.
+
+**Live Browser Inspector (100% client-side, Pyodide WASM):** https://siegzeon0079.github.io/open-awl/
 
 > **Non-Affiliation Notice:** `open-awl` is an independent, clean-room open-source project and is **not** affiliated with, sponsored by, or endorsed by Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH, and TIA Portal are trademarks or registered trademarks of Siemens AG.
 
@@ -40,8 +42,11 @@ pip install -e ".[dev]"
 # Inspect a single .s7p directory or .zip archive
 open-awl inspect path/to/project.zip
 
-# Export a single project to .awl, .scl, symbols.csv, and migration report
-open-awl export path/to/project.zip -o out/project
+# Export a single project to .awl, .scl, symbols.csv, tags_tia.xml, and report (optional --html dossier)
+open-awl export path/to/project.zip -o out/project --html
+
+# Render a standalone bilingual EN/ES ISA-101 HTML dossier
+open-awl dossier path/to/project.zip -o out/dossier.html --lang en
 
 # Batch-convert a folder of .zip archives and .s7p directories
 open-awl batch path/to/projects -o out/batch

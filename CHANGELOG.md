@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- **Bilingual EN/ES ISA-101 HTML Dossier (`A3.0`)**:
+  - New `open_awl.html_dossier.render_html_dossier()` generating a single self-contained HTML dossier (zero external CDN assets) with ISA-101 light/dark toggle, `EN | ES` toggle, embedded iframe `postMessage` sync (`open-awl-ready`), KPI summary bar, searchable `SYMLIST` with CSV/TIA XML download, block explorer, STL/SCL syntax highlighting, and per-block Copy/Download.
+  - Added `open-awl dossier <path> -o <out.html> [--lang en|es]` CLI command and optional `--html` flag on `open-awl export`.
+- **100% Client-Side GitHub Pages Pyodide Inspector**:
+  - Added `scripts/build_pages.py` generating `_site/index.html`, `_site/open_awl.zip`, and synthetic clean-room demo dossiers (`demos/traffic_light_demo.html`, `demos/conveyor_fb_demo.html`).
+  - Added `.github/workflows/pages.yml` deploying `_site/` to GitHub Pages on pushes to `main`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

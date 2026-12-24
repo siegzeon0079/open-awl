@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .emitter import export_project
+from .html_dossier import render_html_dossier
 from .project import load_project
 
 
@@ -75,6 +76,19 @@ def _cmd_export(args: argparse.Namespace) -> int:
     print(f"  Coverage:    {summary.decode_coverage * 100.0:.1f}%")
     if summary.flagged_blocks:
         print(f"  Flagged:     {', '.join(summary.flagged_blocks)}")
+    if args.html:
+        html_path = Path(args.output) / "dossier.html"
+        html_path.write_text(render_html_dossier(project, lang=args.lang), encoding="utf-8")
+        print(f"  HTML dossier: {html_path.name}")
+    return 0
+
+
+def _cmd_dossier(args: argparse.Namespace) -> int:
+    project = load_project(args.path)
+    out_path = Path(args.output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(render_html_dossier(project, lang=args.lang), encoding="utf-8")
+    print(f"Wrote HTML dossier '{project.name}' ({args.lang}) -> {out_path}")
     return 0
 
 
@@ -164,7 +178,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_export = sub.add_parser("export", help="Export a project to .awl, .scl, CSV, and report.")
     p_export.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
     p_export.add_argument("-o", "--output", required=True, help="Output directory.")
+    p_export.add_argument("--html", action="store_true", help="Also emit self-contained dossier.html.")
+    p_export.add_argument("--lang", choices=("en", "es"), default="en", help="Initial HTML dossier language.")
     p_export.set_defaults(func=_cmd_export)
+
+    p_dossier = sub.add_parser("dossier", help="Render a self-contained EN/ES ISA-101 HTML dossier.")
+    p_dossier.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
+    p_dossier.add_argument("-o", "--output", required=True, help="Output HTML file path.")
+    p_dossier.add_argument("--lang", choices=("en", "es"), default="en", help="Initial UI language.")
+    p_dossier.set_defaults(func=_cmd_dossier)
 
     p_batch = sub.add_parser("batch", help="Recursively convert all .zip archives and .s7p folders.")
     p_batch.add_argument("folder", help="Root folder containing .zip archives or .s7p directories.")
