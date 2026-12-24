@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Dossier Header, Inline KPI Pills, Underline Tabs & Pages Toolbar Parity (`A4.3.3`)**:
+  - Replaced the 6-card KPI grid in `html_dossier.py` with `open-zap`'s single-row header (`open-awl ISA-101 Dossier · STEP 7 V5.x`, inline `.kpi` pills including color-coded `sev-error`/`sev-warn`/`sev-info` lint badges, and `#global-search`) and crisp bottom-border underline `.tab` strip with live `(count)` labels.
+  - Aligned `scripts/build_pages.py` with `open-zap`: added the initial/live status line (`Showing instant demo: Traffic Light` / `Mostrando demo instantánea: Semáforo`), unified the four download buttons as neutral outline `.btn` controls (`dossier.html`, `graph_all.svg`, `lint.sarif`, `export.zip`), and standardized the WebAssembly privacy badge wording.
+
 ### Added
 - **Unified ISA-101 GUI, Combined `graph_all.svg` & 2-File Semantic Diff (`A4.3`)**:
   - Unified `html_dossier.py`, `web_ui.py`, and `scripts/build_pages.py` on the ISA-101 Light/Dark token palette (`#ECEEF2` / `#1C2026`), standardized `EN / ES` toggle, and compact `#global-search` header filter.

@@ -256,26 +256,30 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     line-height: 1.45;
   }}
   header.topbar {{
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 10px 18px;
+    padding: 12px 18px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
   }}
   html.embedded header.topbar .controls {{ display: none; }}
   .header-right {{ display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }}
   input.global-search {{
-    padding: 5px 10px;
+    padding: 6px 10px;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--bg-elevated);
     color: var(--ink-primary);
-    font-size: 12.5px;
+    font-size: 13px;
     min-width: 210px;
   }}
+  input.global-search:focus {{ outline: 2px solid var(--accent-active); outline-offset: 1px; }}
   .graph-card {{
     background: var(--bg-elevated);
     border: 1px solid var(--border);
@@ -303,60 +307,62 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     max-width: 100%;
     height: auto;
   }}
-  .brand {{ display: flex; align-items: baseline; gap: 10px; }}
-  .brand h1 {{ margin: 0; font-size: 16px; font-weight: 600; }}
-  .brand span {{ color: var(--muted); font-size: 12px; }}
+  .brand {{ display: flex; flex-direction: column; gap: 2px; }}
+  .brand h1 {{ margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }}
+  .brand .meta {{ font-size: 12px; color: var(--ink-secondary); }}
   .controls {{ display: flex; gap: 8px; align-items: center; }}
   button.btn {{
-    background: var(--surface-alt);
-    color: var(--text);
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
     border: 1px solid var(--border);
     border-radius: 4px;
-    padding: 5px 10px;
+    padding: 6px 12px;
     font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
   }}
-  button.btn:hover {{ border-color: var(--accent); color: var(--accent); }}
+  button.btn:hover {{ border-color: var(--accent-active); }}
   button.btn.primary {{ background: var(--accent); color: #fff; border-color: var(--accent); }}
   button.btn.primary:hover {{ opacity: 0.92; color: #fff; }}
   .kpis {{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 10px;
-    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
   }}
   .kpi {{
-    background: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
     border: 1px solid var(--border);
+    background: var(--bg-elevated);
     border-radius: 4px;
-    padding: 10px 12px;
+    color: var(--ink-primary);
   }}
-  .kpi .label {{ color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }}
-  .kpi .value {{ font-size: 20px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }}
-  .kpi.warn .value {{ color: var(--warn); }}
-  .kpi.ok .value {{ color: var(--ok); }}
+  .kpi.sev-error {{ border-color: var(--accent-error); background: var(--accent-error-bg); color: var(--accent-error); }}
+  .kpi.sev-warn {{ border-color: var(--accent-warn); background: var(--accent-warn-bg); color: var(--accent-warn); }}
+  .kpi.sev-info {{ border-color: var(--accent-info); background: var(--accent-info-bg); color: var(--accent-info); }}
   .tabs {{
     display: flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 2px;
     padding: 0 18px;
+    background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
   }}
   .tab {{
-    padding: 8px 14px;
-    cursor: pointer;
-    border: 1px solid transparent;
-    border-bottom: none;
-    border-radius: 4px 4px 0 0;
-    color: var(--muted);
-    background: transparent;
+    padding: 10px 14px;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
   }}
   .tab.active {{
-    color: var(--accent);
-    background: var(--surface);
-    border-color: var(--border);
-    margin-bottom: -1px;
+    color: var(--ink-primary);
+    border-bottom-color: var(--accent-active);
   }}
   main {{ padding: 14px 18px; }}
   .workspace {{
@@ -487,8 +493,9 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
 <header class="topbar">
   <div class="brand">
     <h1 id="project-title"></h1>
-    <span data-i18n="subtitle"></span>
+    <div class="meta"><span data-i18n="subtitle">open-awl ISA-101 Dossier</span> &middot; STEP 7 V5.x</div>
   </div>
+  <div class="kpis" id="kpi-bar"></div>
   <div class="header-right">
     <input class="global-search" id="global-search" type="search" />
     <div class="controls">
@@ -497,8 +504,6 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     </div>
   </div>
 </header>
-
-<section class="kpis" id="kpi-bar"></section>
 
 <nav class="tabs">
   <button class="tab active" data-tab="blocks" type="button" data-i18n="tabBlocks"></button>
@@ -634,15 +639,15 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
 const DATA = {payload_json};
 const I18N = {{
   en: {{
-    subtitle: "Clean-room STEP 7 (.s7p) Rescue Dossier",
+    subtitle: "open-awl ISA-101 Dossier",
     dark: "Dark",
     light: "Light",
     tabBlocks: "Blocks & Sources",
     tabGraph: "S7-GRAPH SFC",
-    tabSymbols: "Symbol Table (SYMLIST)",
+    tabSymbols: "Symbol Table",
     tabXref: "Cross-Reference",
     tabLint: "Lint",
-    globalSearchPlaceholder: "Global search...",
+    globalSearchPlaceholder: "Filter blocks, tags, rules...",
     copySvg: "Copy SVG",
     dlSvg: "Download SVG",
     graphSteps: "Steps",
@@ -672,10 +677,11 @@ const I18N = {{
     dupWrites: "Multi-write tags",
     kpiSymbols: "Symbols",
     kpiBlocks: "Blocks",
-    kpiUserCov: "User-Code MC7 %",
-    kpiSources: "Verbatim .SCL",
-    kpiDbs: "Inst / Shared DB",
-    kpiFlagged: "Flagged S7-GRAPH",
+    kpiMc7: "MC7",
+    kpiGraph: "S7-GRAPH",
+    kpiErrors: "Errors",
+    kpiWarnings: "Warnings",
+    kpiInfo: "Info",
     noBlocks: "No blocks or sources found in this project.",
     sfcDetails: "Steps & Transitions Table (S7-GRAPH)",
     colStep: "Step",
@@ -689,15 +695,15 @@ const I18N = {{
     footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
   }},
   es: {{
-    subtitle: "Informe Clean-Room de Rescate STEP 7 (.s7p)",
+    subtitle: "Informe ISA-101 open-awl",
     dark: "Oscuro",
     light: "Claro",
     tabBlocks: "Bloques y Fuentes",
     tabGraph: "Secuencias S7-GRAPH",
-    tabSymbols: "Tabla de Símbolos (SYMLIST)",
+    tabSymbols: "Tabla de Símbolos",
     tabXref: "Referencias Cruzadas",
     tabLint: "Diagnóstico",
-    globalSearchPlaceholder: "Búsqueda global...",
+    globalSearchPlaceholder: "Filtrar bloques, tags, reglas...",
     copySvg: "Copiar SVG",
     dlSvg: "Descargar SVG",
     graphSteps: "Pasos",
@@ -727,10 +733,11 @@ const I18N = {{
     dupWrites: "Etiquetas multi-escritura",
     kpiSymbols: "Símbolos",
     kpiBlocks: "Bloques",
-    kpiUserCov: "Cobertura MC7 %",
-    kpiSources: "Fuentes .SCL",
-    kpiDbs: "DB Inst / Comp",
-    kpiFlagged: "S7-GRAPH Marcados",
+    kpiMc7: "MC7",
+    kpiGraph: "S7-GRAPH",
+    kpiErrors: "Errores",
+    kpiWarnings: "Advertencias",
+    kpiInfo: "Info",
     noBlocks: "No se encontraron bloques ni fuentes en este proyecto.",
     sfcDetails: "Tabla de Pasos y Transiciones (S7-GRAPH)",
     colStep: "Paso",
@@ -809,17 +816,45 @@ function downloadText(filename, content, mime) {{
 function renderKpis() {{
   const dict = I18N[lang];
   const k = DATA.kpis;
-  const items = [
-    {{ label: dict.kpiSymbols, value: k.symbols, cls: "" }},
-    {{ label: dict.kpiBlocks, value: k.blocks, cls: "" }},
-    {{ label: dict.kpiUserCov, value: k.userCoveragePct.toFixed(1) + "%", cls: k.userCoveragePct >= 95 ? "ok" : "" }},
-    {{ label: dict.kpiSources, value: k.sources, cls: "" }},
-    {{ label: dict.kpiDbs, value: k.instanceDbs + " / " + k.sharedDbs, cls: "" }},
-    {{ label: dict.kpiFlagged, value: k.flagged, cls: k.flagged > 0 ? "warn" : "" }}
+  const ls = (DATA.lint && DATA.lint.summary) || {{ errors: 0, warnings: 0, info: 0 }};
+  const pills = [
+    '<span class="kpi">' + esc(k.blocks) + ' ' + esc(dict.kpiBlocks) + '</span>',
+    '<span class="kpi">' + esc(k.symbols) + ' ' + esc(dict.kpiSymbols) + '</span>',
+    '<span class="kpi">' + esc(k.userCoveragePct.toFixed(1)) + '% ' + esc(dict.kpiMc7) + '</span>',
   ];
-  document.getElementById("kpi-bar").innerHTML = items.map(i =>
-    '<div class="kpi ' + i.cls + '"><div class="label">' + esc(i.label) + '</div><div class="value">' + esc(i.value) + '</div></div>'
-  ).join("");
+  if (k.flagged > 0) {{
+    pills.push('<span class="kpi">' + esc(k.flagged) + ' ' + esc(dict.kpiGraph) + '</span>');
+  }}
+  pills.push('<span class="kpi sev-error">! ' + esc(ls.errors || 0) + ' ' + esc(dict.kpiErrors) + '</span>');
+  pills.push('<span class="kpi sev-warn">▲ ' + esc(ls.warnings || 0) + ' ' + esc(dict.kpiWarnings) + '</span>');
+  pills.push('<span class="kpi sev-info">◆ ' + esc(ls.info || 0) + ' ' + esc(dict.kpiInfo) + '</span>');
+  document.getElementById("kpi-bar").innerHTML = pills.join("");
+}}
+
+function renderTabCounts() {{
+  const d = I18N[lang];
+  const graphBlocks = DATA.blocks.filter(b => b.s7Graph && b.s7GraphSvg);
+  const xrefCount = (DATA.xref && DATA.xref.entries) ? DATA.xref.entries.length : 0;
+  const lintCount = (DATA.lint && DATA.lint.findings) ? DATA.lint.findings.length : 0;
+  const counts = {{
+    blocks: DATA.blocks.length,
+    graph: graphBlocks.length,
+    symbols: DATA.symbols.length,
+    xref: xrefCount,
+    lint: lintCount
+  }};
+  const keys = {{
+    blocks: "tabBlocks",
+    graph: "tabGraph",
+    symbols: "tabSymbols",
+    xref: "tabXref",
+    lint: "tabLint"
+  }};
+  document.querySelectorAll("nav.tabs .tab").forEach(btn => {{
+    const t = btn.dataset.tab;
+    const label = d[keys[t]] || btn.textContent;
+    btn.textContent = label + " (" + (counts[t] ?? 0) + ")";
+  }});
 }}
 
 function renderBlocks() {{
@@ -1084,6 +1119,7 @@ function applyLanguage() {{
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
   document.getElementById("btn-theme").textContent = isDark ? dict.light : dict.dark;
   renderKpis();
+  renderTabCounts();
   renderBlocks();
   renderGraphTab();
   renderSymbols();

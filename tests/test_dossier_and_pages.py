@@ -33,6 +33,11 @@ def test_render_html_dossier_self_contained_and_bilingual(synthetic_s7p_zip: Pat
     assert "#1C2026" in html_en
     assert "S7-GRAPH SFC" in html_en
     assert "Secuencias S7-GRAPH" in html_en
+    assert "open-awl ISA-101 Dossier" in html_en
+    assert "sev-error" in html_en
+    assert "sev-warn" in html_en
+    assert "sev-info" in html_en
+    assert "renderTabCounts" in html_en
     assert "https://cdn." not in html_en
     assert "http://" not in html_en
 
@@ -64,7 +69,12 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
 
     index_txt = (site / "index.html").read_text(encoding="utf-8")
     assert "pyodide" in index_txt.lower()
-    assert "never leave your browser" in index_txt.lower()
+    assert "never leave your device" in index_txt.lower()
+    assert "Showing instant demo: Traffic Light" in index_txt
+    assert "dossier.html" in index_txt
+    assert "graph_all.svg" in index_txt
+    assert "lint.sarif" in index_txt
+    assert "export.zip" in index_txt
     assert "open-awl-ready" in index_txt
     assert "s7graph_sequencer_demo.html" in index_txt
     assert "btn-toggle-diff" in index_txt

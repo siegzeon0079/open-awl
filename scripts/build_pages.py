@@ -441,7 +441,7 @@ _INDEX_HTML = """<!DOCTYPE html>
   <div class="brand">
     <h1>open-awl</h1>
     <a href="https://github.com/siegzeon0079/open-awl" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <span class="privacy-pill" data-i18n="privacy">100% Local in Your Browser (Pyodide WASM) — Files Never Leave Your Browser</span>
+    <span class="privacy-pill" data-i18n="privacy">100% Local in Your Browser (WebAssembly) — Files Never Leave Your Device</span>
   </div>
   <div class="toolbar">
     <button type="button" class="btn" id="btn-toggle-diff" data-i18n="toggleDiff">Semantic Diff (2 Files)</button>
@@ -462,15 +462,15 @@ _INDEX_HTML = """<!DOCTYPE html>
     <span data-i18n="dropTitle">Drop a Classic STEP 7 .zip archive here, or click to select</span>
   </div>
   <div class="toolbar">
-    <button type="button" class="btn" id="dl-html" disabled data-i18n="dlHtml">Download HTML</button>
-    <button type="button" class="btn" id="dl-graph-svg" disabled>GRAPH SVG</button>
-    <button type="button" class="btn" id="dl-sarif" disabled>SARIF</button>
-    <button type="button" class="btn primary" id="btn-bundle" disabled data-i18n="exportZip">Export ZIP</button>
+    <button type="button" class="btn" id="dl-html" disabled>dossier.html</button>
+    <button type="button" class="btn" id="dl-graph-svg" disabled>graph_all.svg</button>
+    <button type="button" class="btn" id="dl-sarif" disabled>lint.sarif</button>
+    <button type="button" class="btn" id="btn-bundle" disabled>export.zip</button>
   </div>
 </div>
 
 <div class="subbar" style="padding-top:4px;padding-bottom:4px;">
-  <span class="status-line" id="status"></span>
+  <span class="status-line" id="status">Showing instant demo: Traffic Light</span>
 </div>
 
 <section class="diff-panel" id="diff-panel">
@@ -490,7 +490,7 @@ _INDEX_HTML = """<!DOCTYPE html>
 <script>
 const I18N = {
   en: {
-    privacy: "100% Local in Your Browser (Pyodide WASM) — Files Never Leave Your Browser",
+    privacy: "100% Local in Your Browser (WebAssembly) — Files Never Leave Your Device",
     toggleDiff: "Semantic Diff (2 Files)",
     toggleTheme: "Toggle Theme",
     demosLabel: "Instant Demos:",
@@ -498,8 +498,7 @@ const I18N = {
     demoConveyor: "Conveyor FB",
     demoGraph: "S7-GRAPH SFC",
     dropTitle: "Drop a Classic STEP 7 .zip archive here, or click to select",
-    dlHtml: "Download HTML",
-    exportZip: "Export ZIP",
+    showingDemo: "Showing instant demo: ",
     diffOld: "Old:",
     diffNew: "New:",
     runDiff: "Run Diff",
@@ -514,16 +513,15 @@ const I18N = {
     footer: "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG. Siemens, SIMATIC, STEP 7, and TIA Portal are trademarks of Siemens AG."
   },
   es: {
-    privacy: "100% Local en tu Navegador (Pyodide WASM) — Tus Archivos Nunca Salen de tu Dispositivo",
+    privacy: "100% Local en tu Navegador (WebAssembly) — Tus Archivos Nunca Salen de tu Dispositivo",
     toggleDiff: "Diff Semántico (2 Archivos)",
     toggleTheme: "Cambiar Tema",
     demosLabel: "Demos Instantáneos:",
-    demoTraffic: "Semáforo (STL)",
+    demoTraffic: "Semáforo",
     demoConveyor: "Cinta FB + SCL",
     demoGraph: "S7-GRAPH SFC",
     dropTitle: "Arrastra un archivo .zip de STEP 7 Clásico aquí, o haz clic para seleccionar",
-    dlHtml: "Descargar HTML",
-    exportZip: "Exportar ZIP",
+    showingDemo: "Mostrando demo instantánea: ",
     diffOld: "Anterior:",
     diffNew: "Nuevo:",
     runDiff: "Ejecutar Diff",
@@ -559,6 +557,11 @@ function applyUi() {
     if (d[k]) el.textContent = d[k];
   });
   document.getElementById("btn-lang").textContent = lang === "es" ? "ES / EN" : "EN / ES";
+  const statusEl = document.getElementById("status");
+  const activeDemo = document.querySelector("[data-demo].active");
+  if (statusEl && activeDemo && !statusEl.dataset.custom) {
+    statusEl.textContent = d.showingDemo + activeDemo.textContent;
+  }
   syncIframe();
 }
 
@@ -575,7 +578,9 @@ function downloadText(filename, content, mime) {
 
 async function ensurePyodide() {
   if (pyodideReady) return pyodideReady;
-  document.getElementById("status").textContent = I18N[lang].loadingPy;
+  const statusEl = document.getElementById("status");
+  statusEl.dataset.custom = "1";
+  statusEl.textContent = I18N[lang].loadingPy;
   pyodideReady = (async () => {
     await new Promise((resolve, reject) => {
       const s = document.createElement("script");
@@ -653,7 +658,9 @@ json.dumps({
   document.querySelectorAll("[data-demo]").forEach(b => b.classList.remove("active"));
   document.getElementById("viewer").removeAttribute("src");
   document.getElementById("viewer").srcdoc = res.html;
-  document.getElementById("status").textContent = I18N[lang].ready + " — " + lastProjectName;
+  const statusEl = document.getElementById("status");
+  statusEl.dataset.custom = "1";
+  statusEl.textContent = I18N[lang].ready + " — " + lastProjectName;
 }
 
 document.getElementById("btn-lang").addEventListener("click", () => {
@@ -672,6 +679,12 @@ document.querySelectorAll("[data-demo]").forEach(btn => {
     const frame = document.getElementById("viewer");
     frame.removeAttribute("srcdoc");
     frame.src = btn.getAttribute("data-demo");
+    ["dl-html", "dl-graph-svg", "dl-sarif", "btn-bundle"].forEach(id => {
+      document.getElementById(id).disabled = true;
+    });
+    const statusEl = document.getElementById("status");
+    delete statusEl.dataset.custom;
+    statusEl.textContent = I18N[lang].showingDemo + btn.textContent;
   });
 });
 document.getElementById("dl-html").addEventListener("click", () => {
