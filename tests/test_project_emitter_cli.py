@@ -156,3 +156,43 @@ def test_step7_v5_blklang_mc5len_and_metadata(tmp_path: Path) -> None:
     assert fc2.is_s7_graph is False
     assert len(fc2.raw_mc7) == 2
     assert fc2.unknown_count == 0
+
+
+def test_blklang_zero_maps_to_stl(tmp_path: Path) -> None:
+    from conftest import build_dbf, build_dbt
+
+    subblk = build_dbf(
+        fields=[
+            ("SUBBLKTYP", "C", 5, 0),
+            ("BLKNUMBER", "C", 5, 0),
+            ("BLKLANG", "C", 5, 0),
+            ("MC5LEN", "N", 11, 0),
+            ("MC5CODE", "M", 10, 0),
+        ],
+        rows=[
+            (
+                False,
+                {
+                    "SUBBLKTYP": "00008",
+                    "BLKNUMBER": "00001",
+                    "BLKLANG": "00000",
+                    "MC5LEN": 2,
+                    "MC5CODE": 1,
+                },
+            ),
+        ],
+    )
+    dbt = build_dbt({1: bytes([0x65, 0x00])})
+
+    zip_path = tmp_path / "EmptyOb1.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("EmptyOb1/ombstx/offline/00000001/SUBBLK.DBF", subblk)
+        zf.writestr("EmptyOb1/ombstx/offline/00000001/SUBBLK.DBT", dbt)
+
+    project = load_project(zip_path)
+    assert len(project.blocks) == 1
+
+    ob1 = project.blocks[0]
+    assert ob1.label == "OB 1"
+    assert ob1.language == "STL"
+    assert ob1.is_s7_graph is False

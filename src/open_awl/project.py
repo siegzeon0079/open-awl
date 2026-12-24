@@ -49,6 +49,7 @@ _VALID_BLOCK_TYPES = {"OB", "FC", "FB", "DB"}
 _GRAPH_LANG_CODES = {6, 7, 70}
 
 _BLKLANG_NAMES: dict[int, str] = {
+    0: "STL",
     1: "STL",
     2: "LAD",
     3: "FBD",
