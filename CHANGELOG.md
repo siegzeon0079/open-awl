@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-23
+
+### Added
+- **Expanded MC7 opcode coverage (`A1.2`)**:
+  - Added FB/instance-DB call & address-register ops (`TAR2`, `OPN DI`, `LAR1 AR2`, `UC FB`, `LAR2 LD`, `TAR2 LD`, `= DIX`, `A DIX`).
+  - Added `CALL FC` (`0x3D`) + `JU` (`0x700B`) parameter-descriptor block skipping so `CALL` pointer tables are consumed cleanly without mis-stepping.
+  - Added real math, conversion, and comparison ops (`ITD`, `DTR`, `RND`, `SQRT`, `LN`, `ABS`, `ATAN`, `NEGR`, `>=R`, `==R`, `<=R`, `CLR`), `L MB`, `JC` (`0xFFF8`), `CU C` / `CD C`, `SP T`, and `O` / `ON` I/Q bit ops (`0xC8..0xCF`, `0xE8..0xEF`).
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

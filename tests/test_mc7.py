@@ -46,16 +46,16 @@ def test_s5time_and_control_flow() -> None:
     assert format_s5time(0x2005) == "S5T#5S"
     assert format_s5time(0x0025) == "S5T#250MS"
     bytecode = bytes([
-        0x3D, 0x05,              # CALL FC 5
-        0x70, 0x0B, 0x00, 0x02,  # JU M0008
+        0x3D, 0x05,              # CALL FC 5 (standalone)
         0x00, 0x00,              # NOP 0
+        0x70, 0x0B, 0x00, 0x02,  # JU M000A
         0x65, 0x00,              # BE
     ])
     result = disassemble(bytecode)
     assert result.to_awl_lines() == [
         "CALL   FC 5",
-        "JU     M0008",
         "NOP    0",
+        "JU     M000A",
         "BE",
     ]
 
@@ -108,4 +108,55 @@ def test_real_s7_mc7_opcodes_and_local_temps() -> None:
         "=      L 20.0",
         "SAVE",
         "NOP    1",
+    ]
+
+
+def test_fb_db_math_counters_and_extended_bits() -> None:
+    bytecode = bytes([
+        0xFB, 0x7C,              # TAR2
+        0xFB, 0x79, 0x00, 0x01,  # OPN DI 1
+        0xFE, 0x6F, 0x00, 0x14,  # TAR2 LD 20
+        0xFE, 0x0B,              # LAR1 AR2
+        0x75, 0x01,              # UC FB 1
+        0xFE, 0x6B, 0x00, 0x14,  # LAR2 LD 20
+        0x41, 0x50, 0x00, 0x00,  # = DIX 0.0
+        0x00, 0x50, 0x00, 0x02,  # A DIX 2.0
+        0x79, 0x58, 0x00, 0x20,  # A DIX 32.0
+        0x79, 0xD8, 0x00, 0x20,  # = DIX 32.0
+        0x42, 0x01,              # L MB 1
+        0xFF, 0xF8, 0x00, 0x02,  # JC M002A
+        0x6C, 0x01,              # CU C 1
+        0x7C, 0x01,              # CD C 1
+        0xC8, 0x02,              # O I 2.0
+        0xEA, 0x03,              # ON I 3.2
+        0x60, 0x10,              # ITD
+        0x60, 0x11,              # DTR
+        0x60, 0x13,              # SQRT
+        0x68, 0x2E,              # NEGR
+        0x68, 0x2C,              # CLR
+    ])
+    result = disassemble(bytecode)
+    assert result.unknown_count == 0
+    assert result.to_awl_lines() == [
+        "TAR2",
+        "OPN    DI 1",
+        "TAR2   LD 20",
+        "LAR1   AR2",
+        "UC     FB 1",
+        "LAR2   LD 20",
+        "=      DIX 0.0",
+        "A      DIX 2.0",
+        "A      DIX 32.0",
+        "=      DIX 32.0",
+        "L      MB 1",
+        "JC     M002A",
+        "CU     C 1",
+        "CD     C 1",
+        "O      I 2.0",
+        "ON     I 3.2",
+        "ITD",
+        "DTR",
+        "SQRT",
+        "NEGR",
+        "CLR",
     ]

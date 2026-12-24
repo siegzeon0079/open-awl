@@ -89,6 +89,11 @@ _FIXED_2BYTE: dict[int, tuple[str, str]] = {
     0xFB00: ("NOT", ""),
     0x681C: ("SAVE", ""),
     0x681D: ("SET", ""),
+    0x681E: ("ITD", ""),
+    0x682C: ("CLR", ""),
+    0x682E: ("NEGR", ""),
+    0xFB7C: ("TAR2", ""),
+    0xFE0B: ("LAR1", "AR2"),
     # Integer math & comparisons
     0x7900: ("+I", ""),
     0x5900: ("-I", ""),
@@ -97,16 +102,26 @@ _FIXED_2BYTE: dict[int, tuple[str, str]] = {
     0x2180: ("==I", ""),
     0x21A0: (">=I", ""),
     0x21C0: ("<=I", ""),
-    # Real math & comparisons
+    # Real math, functions & comparisons
     0x6003: ("+R", ""),
     0x6007: ("*R", ""),
     0x600B: ("-R", ""),
     0x600F: ("/R", ""),
+    0x6010: ("ITD", ""),
+    0x6011: ("DTR", ""),
+    0x6012: ("RND", ""),
+    0x6013: ("SQRT", ""),
+    0x6019: ("LN", ""),
+    0x601A: ("ABS", ""),
+    0x601B: ("ATAN", ""),
     0x3120: (">R", ""),
+    0x3140: (">=R", ""),
     0x3160: ("<R", ""),
+    0x3180: ("==R", ""),
+    0x31C0: ("<=R", ""),
 }
 
-# 4-byte local temp & parameter addressing
+# 4-byte local temp, parameter & FB/DB addressing
 _LOCAL_AND_PARAM_4BYTE: dict[int, tuple[str, str]] = {
     0x7E61: ("L", "LB"),
     0x7E62: ("L", "LW"),
@@ -118,12 +133,16 @@ _LOCAL_AND_PARAM_4BYTE: dict[int, tuple[str, str]] = {
     0xFBC3: ("L", "P#D"),
     0xFBC6: ("T", "P#W"),
     0xFBC7: ("T", "P#D"),
+    0xFB79: ("OPN", "DI"),
+    0xFE6B: ("LAR2", "LD"),
+    0xFE6F: ("TAR2", "LD"),
 }
 
 # 4-byte relative jumps
 _JUMP_4BYTE: dict[int, str] = {
     0x700B: "JU",
     0xFFB8: "JCN",
+    0xFFF8: "JC",
 }
 
 # S5TIME timebase multipliers in milliseconds (2-bit code)
@@ -285,17 +304,28 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 4
             continue
 
-        # 8. 4-byte local bit ops: 0x4160..0x4167 (= L <byte>.<bit>), 0x0060..0x0067 / 0x00E0..0x00E7 (A L)
-        if ((0x4160 <= word <= 0x4167) or (0x0060 <= word <= 0x0067) or (0x00E0 <= word <= 0x00E7)) and pos + 4 <= length:
+        # 8. 4-byte local/instance bit ops:
+        #    0x4150..0x4157 (= DIX), 0x4160..0x4167 (= L),
+        #    0x0050..0x0057 (A DIX), 0x0060..0x0067 / 0x00E0..0x00E7 (A L)
+        if (
+            (0x4150 <= word <= 0x4157)
+            or (0x4160 <= word <= 0x4167)
+            or (0x0050 <= word <= 0x0057)
+            or (0x0060 <= word <= 0x0067)
+            or (0x00E0 <= word <= 0x00E7)
+        ) and pos + 4 <= length:
             byte_addr = struct.unpack_from(">H", bytecode, pos + 2)[0]
             bit = word & 0x07
-            mnemonic = "=" if (0x4160 <= word <= 0x4167) else "A"
+            is_assign = (0x4150 <= word <= 0x4167)
+            is_di = (word & 0x00F0) == 0x0050
+            mnemonic = "=" if is_assign else "A"
+            area = "DIX" if is_di else "L"
             instructions.append(
                 Instruction(
                     offset=pos,
                     raw=bytecode[pos : pos + 4],
                     mnemonic=mnemonic,
-                    operand=f"L {byte_addr}.{bit}",
+                    operand=f"{area} {byte_addr}.{bit}",
                 )
             )
             decoded += 1
@@ -347,8 +377,26 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 2
             continue
 
-        # 12. 2-byte CALL FC <n>: 0x3D <n>
+        # 12. 2-byte CALL FC <n> (0x3D <n>) with optional 0x700B <words> parameter block
         if hi == 0x3D:
+            if (
+                pos + 6 <= length
+                and struct.unpack_from(">H", bytecode, pos + 2)[0] == 0x700B
+            ):
+                words = struct.unpack_from(">H", bytecode, pos + 4)[0]
+                skip_bytes = max(0, (words - 2) * 2)
+                if pos + 6 + skip_bytes <= length:
+                    instructions.append(
+                        Instruction(
+                            offset=pos,
+                            raw=bytecode[pos : pos + 6 + skip_bytes],
+                            mnemonic="CALL",
+                            operand=f"FC {lo}",
+                        )
+                    )
+                    decoded += 1
+                    pos += 6 + skip_bytes
+                    continue
             instructions.append(
                 Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic="CALL", operand=f"FC {lo}")
             )
@@ -356,19 +404,38 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 2
             continue
 
-        # 13. 2-byte T MB <n> (0x0B <n>) / T MW <n> (0x1B <n>)
-        if hi in (0x0B, 0x1B):
-            area = "MB" if hi == 0x0B else "MW"
+        if hi == 0x75:
             instructions.append(
-                Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic="T", operand=f"{area} {lo}")
+                Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic="UC", operand=f"FB {lo}")
             )
             decoded += 1
             pos += 2
             continue
 
-        # 14. 2-byte timer ops: SD T <n> (0x1C), SE T <n> (0x1D), A T <n> (0xF8 / 0xFC)
-        if hi in (0x1C, 0x1D, 0xF8, 0xFC):
-            mnemonic = {0x1C: "SD", 0x1D: "SE", 0xF8: "A", 0xFC: "A"}[hi]
+        # 13. 2-byte L MB <n> (0x42 <n>), T MB <n> (0x0B <n>), T MW <n> (0x1B <n>)
+        if hi in (0x0B, 0x1B, 0x42):
+            mnemonic = "L" if hi == 0x42 else "T"
+            area = "MW" if hi == 0x1B else "MB"
+            instructions.append(
+                Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic=mnemonic, operand=f"{area} {lo}")
+            )
+            decoded += 1
+            pos += 2
+            continue
+
+        # 13b. 2-byte counter ops: CU C <n> (0x6C <n>), CD C <n> (0x7C <n>)
+        if hi in (0x6C, 0x7C):
+            mnemonic = "CU" if hi == 0x6C else "CD"
+            instructions.append(
+                Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic=mnemonic, operand=f"C {lo}")
+            )
+            decoded += 1
+            pos += 2
+            continue
+
+        # 14. 2-byte timer ops: SP T <n> (0x14), SD T <n> (0x1C), SE T <n> (0x1D), A T <n> (0xF8 / 0xFC)
+        if hi in (0x14, 0x1C, 0x1D, 0xF8, 0xFC):
+            mnemonic = {0x14: "SP", 0x1C: "SD", 0x1D: "SE", 0xF8: "A", 0xFC: "A"}[hi]
             instructions.append(
                 Instruction(offset=pos, raw=bytecode[pos : pos + 2], mnemonic=mnemonic, operand=f"T {lo}")
             )
@@ -376,7 +443,7 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             pos += 2
             continue
 
-        # 15. 2-byte M-area bit logic (0x80..0xB7, 0xD8..0xDF)
+        # 15. 2-byte M-area bit logic (0x80..0xB7, 0x98..0x9F, 0xD8..0xDF)
         if 0x80 <= hi <= 0x87:
             mnemonic = "A"
             operand = f"M {lo}.{hi & 0x07}"
@@ -385,6 +452,9 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             operand = f"M {lo}.{hi & 0x07}"
         elif 0x90 <= hi <= 0x97:
             mnemonic = "S"
+            operand = f"M {lo}.{hi & 0x07}"
+        elif 0x98 <= hi <= 0x9F:
+            mnemonic = "="
             operand = f"M {lo}.{hi & 0x07}"
         elif 0xA0 <= hi <= 0xA7:
             mnemonic = "AN"
@@ -403,12 +473,20 @@ def disassemble(bytecode: bytes) -> DisassemblyResult:
             mnemonic = "A"
             area = "Q" if lo >= 0x80 else "I"
             operand = f"{area} {lo & 0x7F}.{hi & 0x07}"
+        elif 0xC8 <= hi <= 0xCF:
+            mnemonic = "O"
+            area = "Q" if lo >= 0x80 else "I"
+            operand = f"{area} {lo & 0x7F}.{hi & 0x07}"
         elif 0xD0 <= hi <= 0xD7:
             mnemonic = "S"
             area = "Q" if lo >= 0x80 else "I"
             operand = f"{area} {lo & 0x7F}.{hi & 0x07}"
         elif 0xE0 <= hi <= 0xE7:
             mnemonic = "AN"
+            area = "Q" if lo >= 0x80 else "I"
+            operand = f"{area} {lo & 0x7F}.{hi & 0x07}"
+        elif 0xE8 <= hi <= 0xEF:
+            mnemonic = "ON"
             area = "Q" if lo >= 0x80 else "I"
             operand = f"{area} {lo & 0x7F}.{hi & 0x07}"
         elif 0xF0 <= hi <= 0xF7:
