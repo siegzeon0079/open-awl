@@ -1,0 +1,114 @@
+"""Unit tests for dual IEC 61131-3 LAD and FBD SVG renderers (A5.2)."""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+
+from open_awl.logic_ast import ParsedNetwork, parse_awl_networks
+from open_awl.logic_svg import render_block_logic_svgs, render_fbd_svg, render_lad_svg
+
+
+def _assert_valid_standalone_svg(svg: str) -> ET.Element:
+    assert 'width="100%"' not in svg
+    root = ET.fromstring(svg)
+    assert root.tag.endswith("svg")
+    vb = root.attrib["viewBox"].split()
+    assert len(vb) == 4
+    assert root.attrib["width"].isdigit()
+    assert root.attrib["height"].isdigit()
+    assert root.attrib["width"] == vb[2]
+    assert root.attrib["height"] == vb[3]
+    for el in root.iter():
+        if el.tag.endswith("}text") and "x" in el.attrib:
+            assert float(el.attrib["x"]) >= 0.0
+    return root
+
+
+def test_lad_and_fbd_series_parallel_not_and_themes() -> None:
+    awl = """
+NETWORK
+TITLE = Interlock Logic
+      A      I 0.0
+      AN     I 0.1
+      O
+      A(
+      O      I 0.2
+      O      I 0.3
+      )
+      NOT
+      =      Q 0.0
+"""
+    nw = parse_awl_networks(awl)[0]
+    for theme in ("light", "dark"):
+        lad = render_lad_svg(nw, theme=theme)
+        _assert_valid_standalone_svg(lad)
+        assert "LAD" in lad
+        assert "Interlock Logic" in lad
+
+        fbd = render_fbd_svg(nw, theme=theme)
+        _assert_valid_standalone_svg(fbd)
+        assert "FBD" in fbd
+        assert 'class="neg-dot"' in fbd
+        assert "&amp;" in fbd
+        assert "&gt;=1" in fbd
+        assert 'class="rail"' not in fbd
+
+
+def test_multi_rung_chained_outputs_timer_and_long_symbol() -> None:
+    long_sym = '"DB_SortationController.BranchAConveyorRun"'
+    awl = f"""
+NETWORK
+TITLE = REPOSO
+      A      {long_sym}
+      A      M 1.0
+      R      M 1.0
+      S      M 1.1
+      L      S5T#2S
+      SD     T 2
+      A      M 1.1
+      A      T 2
+      R      M 1.1
+      S      M 1.2
+"""
+    nw = parse_awl_networks(awl)[0]
+    assert len(nw.rungs) == 2
+
+    lad = render_lad_svg(nw)
+    lad_root = _assert_valid_standalone_svg(lad)
+    assert "S5T#2S" in lad
+    assert "T 2" in lad
+    assert "BranchAConveyorRun" in lad
+    assert any(el.attrib.get("class") == "sep" for el in lad_root.iter())
+
+    fbd = render_fbd_svg(nw)
+    fbd_root = _assert_valid_standalone_svg(fbd)
+    assert "S5T#2S" in fbd
+    assert "T 2" in fbd
+    assert "BranchAConveyorRun" in fbd
+    assert any(el.attrib.get("class") == "sep" for el in fbd_root.iter())
+
+
+def test_non_graphical_stl_returns_empty_and_block_helper() -> None:
+    awl = """
+NETWORK
+TITLE = Pointer STL
+      LAR1   P#0.0
+NETWORK
+TITLE = Simple Coil
+      A      I 0.0
+      =      Q 0.0
+"""
+    stl_net = ParsedNetwork(index=1, title="Bad", is_graphical=False, unsupported_reason="STL-only instruction: LAR1")
+    assert render_lad_svg(stl_net) == ""
+    assert render_fbd_svg(stl_net) == ""
+
+    lad_res = render_block_logic_svgs(awl, mode="lad")
+    assert len(lad_res) == 2
+    assert lad_res[0][1] is None
+    assert lad_res[1][1] is not None
+    _assert_valid_standalone_svg(lad_res[1][1])
+
+    fbd_res = render_block_logic_svgs(awl, mode="fbd")
+    assert fbd_res[0][1] is None
+    assert fbd_res[1][1] is not None
+    _assert_valid_standalone_svg(fbd_res[1][1])
