@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added `POST /api/diff`, `GET /api/download/{dossier.html,lint.sarif,graph_all.svg}`, and collapsible **Semantic Diff (2 Files)** panels + `Download HTML` / `GRAPH SVG` / `SARIF` / `Export ZIP` toolbars in both `web_ui.py` and the GitHub Pages Pyodide shell.
 
 ### Fixed
+- **Clean S7-GRAPH SFC Summaries & Block Header Pills (`A4.3.2`)**:
+  - Stripped internal S7-GRAPH `DIX` scratch-bit / step-guard boilerplate (`(?:=|A|AN|O|ON|S|R)\s+DIX\s+\d+\.\d+` for transitions, `(?:A|AN)\s+DIX\s+\d+\.\d+` for steps, plus `NOP`/`SAVE`/`BE`) from `condition_summary` and `actions_summary` in `open_awl.graph` while keeping raw `condition_awl` and `actions_awl` intact.
+  - Updated `html_dossier.py` Block Explorer header pills to show `S7-GRAPH · <steps>S · <transitions>T · <chains> chains/cadenas` for S7-GRAPH blocks and `RUNTIME · Siemens Library/Biblioteca Siemens` for system runtime blocks.
 - **S7-GRAPH System Runtime Block Classification & Pages Upload Filename (`A4.3.1`)**:
   - Classified Siemens S7-GRAPH runtime library blocks (`FC 72` / `FC 73`, `SFMULTI` / `SF72` / `SF73` with `S7GRAPH` / `GRAPH7` family) as `is_system_runtime = True`, `language = "RUNTIME"`, `is_s7_graph = False`, and flag `"SYSTEM-RUNTIME"` in `open_awl.project`, keeping them excluded from `user_code_coverage_pct` and the `Flagged S7-GRAPH` KPI.
   - Added a neutral `RUNTIME` badge, bilingual informational banner, and collapsed `<details>` toggle for raw MC7 disassembly in `html_dossier.py`.

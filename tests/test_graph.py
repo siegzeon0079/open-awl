@@ -307,3 +307,69 @@ END_VAR
     assert (tmp_path / "out" / "graph" / f"{fb2.filename_stem}.svg").exists()
     assert (tmp_path / "out" / "graph" / "graph_all.svg").exists()
     assert "FB 1 — SeqA" in (tmp_path / "out" / "graph" / "graph_all.svg").read_text(encoding="utf-8")
+
+
+def test_strip_internal_dix_boilerplate_and_dossier_pills() -> None:
+    symbols = SymbolTable()
+    symbols.add(SymbolEntry(symbol="Sensor_Mordazas_Ret_e1", address="I 0.0", data_type="BOOL"))
+
+    # Build MC7 with arbitrary DIX 2294.0 (byte=2294 -> 0x08F6, bit=0) and DIX 747.0 (byte=747 -> 0x02EB, bit=0)
+    buf = bytearray()
+    buf += struct.pack(">HH", 0x7009, 2)  # 1 transition + exit
+    t_epos = [len(buf) + i * 4 for i in range(2)]
+    buf += b"\x00" * (2 * 4)
+    buf += struct.pack(">HH", 0x7009, 2)  # 1 step + exit
+    s_epos = [len(buf) + i * 4 for i in range(2)]
+    buf += b"\x00" * (2 * 4)
+    exit_pos = len(buf)
+    buf += bytes([0x65, 0x00])
+
+    t1_pos = len(buf)
+    buf += bytes([0xC0, 0x00])                          # A I 0.0 -> A "Sensor_Mordazas_Ret_e1"
+    buf += bytes([0x41, 0x50, 0x08, 0xF6])              # = DIX 2294.0
+    buf += bytes([0x00, 0x50, 0x08, 0xF6])              # A DIX 2294.0
+    buf += bytes([0x65, 0x00])                          # BE
+
+    s1_pos = len(buf)
+    buf += bytes([0x00, 0x50, 0x02, 0xEB])              # A DIX 747.0
+    buf += bytes([0x91, 0x80])                          # S M 128.1
+    buf += bytes([0x00, 0x50, 0x02, 0xEB])              # A DIX 747.0
+    buf += bytes([0x20, 0x05])                          # L 5
+    buf += bytes([0x0B, 0xB8])                          # T MB 184
+    buf += bytes([0x65, 0x00])                          # BE
+
+    for e_pos, tgt in zip(t_epos, [exit_pos, t1_pos]):
+        struct.pack_into(">Hh", buf, e_pos, 0x700B, (tgt - e_pos) // 2)
+    for e_pos, tgt in zip(s_epos, [exit_pos, s1_pos]):
+        struct.pack_into(">Hh", buf, e_pos, 0x700B, (tgt - e_pos) // 2)
+
+    iface = """
+VAR
+  SINI : ARRAY [0 .. 1] OF BYTE := B#16#1;
+  PSTT : ARRAY [0 .. 1] OF BYTE := B#16#0, B#16#1;
+  NSTT : ARRAY [0 .. 1] OF BYTE := B#16#1, B#16#1;
+  T_CNT : BYTE := B#16#1;
+  S_CNT : BYTE := B#16#1;
+  SQ_CNT : BYTE := B#16#1;
+END_VAR
+"""
+    seq = parse_s7_graph(iface, raw_mc7=bytes(buf), symbols=symbols, block_label="FB 1")
+    t1 = seq.transitions[0]
+    assert t1.condition_summary == 'A "Sensor_Mordazas_Ret_e1"'
+    assert any("DIX 2294.0" in line for line in t1.condition_awl)
+
+    s1 = seq.steps[0]
+    assert "S M 128.1" in s1.actions_summary
+    assert "T MB 184" in s1.actions_summary
+    assert not any("DIX 747.0" in a for a in s1.actions_summary)
+    assert any("DIX 747.0" in line for line in s1.actions_awl)
+
+    fb1 = CompiledBlock(block_type="FB", block_number=1, title="Seq", language="S7-GRAPH", is_s7_graph=True, flags=["S7-GRAPH"], s7_graph=seq)
+    fc72 = CompiledBlock(block_type="FC", block_number=72, title="SFMULTI", language="RUNTIME", is_system_runtime=True, flags=["SYSTEM-RUNTIME"])
+    proj = S7Project(name="PillDemo", source_path="synthetic://pill", symbols=symbols, blocks=[fb1, fc72])
+    dossier = render_html_dossier(proj, lang="en")
+    assert "S7-GRAPH · " in dossier
+    assert "Siemens Library" in dossier
+    assert "Biblioteca Siemens" in dossier
+    assert "chains" in dossier
+    assert "cadenas" in dossier

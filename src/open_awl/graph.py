@@ -28,8 +28,9 @@ _COMMENT_REC_RE = re.compile(
     rb"\x07\x00([\x01-\xFF])\x00\x06\x00([^\x00\x06]{1,250})"
 )
 
-_BOILERPLATE_LINES = {"SAVE", "BE", "BEU", "NOP    0", "NOP 0", "NOP    1", "NOP 1"}
-_BOILERPLATE_RE = re.compile(r"^(?:=|A|AN)\s+DIX\s+394\.0$", re.IGNORECASE)
+_BOILERPLATE_RE = re.compile(r"^(?:NOP(?:\s+\d+)?|SAVE|BE|BEU)$", re.IGNORECASE)
+_TRANSITION_DIX_RE = re.compile(r"^(?:=|A|AN|O|ON|S|R)\s+DIX\s+\d+\.\d+$", re.IGNORECASE)
+_STEP_DIX_RE = re.compile(r"^(?:A|AN)\s+DIX\s+\d+\.\d+$", re.IGNORECASE)
 
 
 @dataclass
@@ -513,6 +514,8 @@ def _extract_segment_awl(
     raw_mc7: bytes,
     offset: int,
     symbols: SymbolTable | None,
+    *,
+    is_step: bool = False,
 ) -> tuple[list[str], list[str]]:
     """Disassemble bytecode starting at offset until BE; return (full_awl, compact_summary)."""
     if offset < 0 or offset >= len(raw_mc7):
@@ -522,6 +525,7 @@ def _extract_segment_awl(
     dis = disassemble(window)
     full: list[str] = []
     compact: list[str] = []
+    dix_re = _STEP_DIX_RE if is_step else _TRANSITION_DIX_RE
     for inst in dis.instructions:
         line = inst.format(symbols)
         if inst.known and inst.mnemonic.upper() in ("BE", "BEU"):
@@ -531,10 +535,10 @@ def _extract_segment_awl(
             full.append(line)
             continue
         full.append(line)
-        norm = line.strip()
-        if norm in _BOILERPLATE_LINES or _BOILERPLATE_RE.match(norm):
+        norm = " ".join(line.strip().split())
+        if _BOILERPLATE_RE.match(norm) or dix_re.match(norm):
             continue
-        compact.append(" ".join(norm.split()))
+        compact.append(norm)
     return full, compact
 
 
@@ -651,7 +655,7 @@ def parse_s7_graph(
         acts_full: list[str] = []
         acts_sum: list[str] = []
         if idx < len(step_targets):
-            acts_full, acts_sum = _extract_segment_awl(raw_mc7, step_targets[idx], symbols)
+            acts_full, acts_sum = _extract_segment_awl(raw_mc7, step_targets[idx], symbols, is_step=True)
         steps.append(
             GraphStep(
                 index=idx,

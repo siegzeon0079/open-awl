@@ -684,6 +684,8 @@ const I18N = {{
     runtimeTitle: "Siemens S7-GRAPH Standard Runtime Block",
     runtimeDesc: "This is a standard Siemens S7-GRAPH runtime library block (not user-written PLC code) and is excluded from user-code MC7 coverage metrics.",
     runtimeRawToggle: "Show raw MC7 disassembly",
+    runtimeLib: "Siemens Library",
+    chainsWord: "chains",
     footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
   }},
   es: {{
@@ -737,6 +739,8 @@ const I18N = {{
     runtimeTitle: "Bloque Estándar de Runtime Siemens S7-GRAPH",
     runtimeDesc: "Este es un bloque estándar de la librería de runtime S7-GRAPH de Siemens (no código de usuario) y se excluye de las métricas de cobertura MC7.",
     runtimeRawToggle: "Mostrar desensamblado MC7 sin procesar",
+    runtimeLib: "Biblioteca Siemens",
+    chainsWord: "cadenas",
     footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG."
   }}
 }};
@@ -843,9 +847,22 @@ function renderBlocks() {{
   }});
   const active = DATA.blocks[activeBlockIdx];
   document.getElementById("active-block-title").textContent = active.label + " — " + active.title;
-  document.getElementById("active-block-meta").textContent = active.isSource
-    ? active.language
-    : active.language + " · " + active.coveragePct.toFixed(1) + "% · " + active.networks + " net";
+  const dMeta = I18N[lang];
+  let metaText = "";
+  if (active.s7Graph) {{
+    const g = active.s7Graph;
+    const sCnt = (g.steps || []).length;
+    const tCnt = (g.transitions || []).length;
+    const cCnt = g.chain_count || (g.chains || []).length;
+    metaText = "S7-GRAPH · " + sCnt + "S · " + tCnt + "T · " + cCnt + " " + dMeta.chainsWord;
+  }} else if (active.isSystemRuntime) {{
+    metaText = "RUNTIME · " + dMeta.runtimeLib;
+  }} else if (active.isSource) {{
+    metaText = active.language;
+  }} else {{
+    metaText = active.language + " · " + active.coveragePct.toFixed(1) + "% · " + active.networks + " net";
+  }}
+  document.getElementById("active-block-meta").textContent = metaText;
   const graphPanel = document.getElementById("graph-panel");
   if (active.s7Graph && active.s7GraphSvg) {{
     graphPanel.classList.remove("hidden");
