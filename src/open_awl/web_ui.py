@@ -6,14 +6,54 @@ import base64
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import shutil
 import tempfile
+import threading
+from typing import Any
 import webbrowser
 import zipfile
 
+from .diff import diff_projects, format_diff_markdown
 from .emitter import export_project
+from .graph import render_graph_sheet_svg
 from .html_dossier import render_html_dossier
-from .project import load_project
+from .linter import format_lint_sarif, lint_project
+from .project import S7Project, load_project
+
+
+def _parse_multipart(content_type: str, body: bytes) -> list[tuple[str, str, bytes]]:
+    """Minimal pure-stdlib multipart/form-data parser returning (field, filename, data)."""
+    m = re.search(r'boundary=(?:"([^"]+)"|([^\s;]+))', content_type, re.I)
+    if not m:
+        return []
+    boundary = (m.group(1) or m.group(2)).encode("latin-1")
+    delim = b"--" + boundary
+    parts: list[tuple[str, str, bytes]] = []
+    for chunk in body.split(delim)[1:]:
+        if chunk.startswith(b"--"):
+            break
+        if chunk.startswith(b"\r\n"):
+            chunk = chunk[2:]
+        sep = chunk.find(b"\r\n\r\n")
+        if sep == -1:
+            continue
+        raw_hdr = chunk[:sep].decode("latin-1", errors="replace")
+        payload = chunk[sep + 4 :]
+        if payload.endswith(b"\r\n"):
+            payload = payload[:-2]
+        fn_match = re.search(r'filename="([^"]*)"', raw_hdr, re.I)
+        nm_match = re.search(r'name="([^"]*)"', raw_hdr, re.I)
+        if fn_match or nm_match:
+            parts.append(
+                (
+                    nm_match.group(1) if nm_match else "file",
+                    fn_match.group(1) if fn_match else "",
+                    payload,
+                )
+            )
+    return parts
+
 
 _SHELL_HTML = """<!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -22,54 +62,184 @@ _SHELL_HTML = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-awl — Local Inspector</title>
 <style>
-  :root {
-    --bg: #f1f3f5; --surface: #fff; --surface-alt: #f8f9fa; --border: #cfd4da;
-    --text: #1b1f23; --muted: #5c6670; --accent: #0066a1;
+  :root, [data-theme="light"] {
+    --bg-canvas: #ECEEF2;
+    --bg-surface: #F7F8FA;
+    --bg-elevated: #FFFFFF;
+    --ink-primary: #1E242B;
+    --ink-secondary: #525D6B;
+    --border: #CFD5DE;
+    --accent-active: #2563EB;
+    --accent-active-bg: #DBEAFE;
+    --accent-error: #DC2626;
   }
   [data-theme="dark"] {
-    --bg: #161a1d; --surface: #22272b; --surface-alt: #1c2126; --border: #38414a;
-    --text: #e6edf3; --muted: #9aa5b1; --accent: #4aa3df;
+    --bg-canvas: #1C2026;
+    --bg-surface: #252B33;
+    --bg-elevated: #2D3540;
+    --ink-primary: #E2E6EC;
+    --ink-secondary: #98A2B3;
+    --border: #38414D;
+    --accent-active: #2563EB;
+    --accent-active-bg: rgba(37, 99, 235, 0.24);
+    --accent-error: #DC2626;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); gap: 12px; }
-  h1 { margin: 0; font-size: 17px; }
-  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  button { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  main { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  input[type="text"] { flex: 1; min-width: 240px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-alt); color: var(--text); }
-  #status { font-size: 12px; color: var(--muted); }
-  iframe { width: 100%; min-height: 700px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+  .title { font-weight: 700; font-size: 15px; }
+  .sub { font-size: 12px; color: var(--ink-secondary); }
+  .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .btn, a.btn {
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled), a.btn:hover:not([aria-disabled="true"]) { border-color: var(--accent-active); }
+  .btn.active { border-color: var(--accent-active); background: var(--accent-active-bg); }
+  .btn.primary { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
+  .btn:disabled, a.btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+  .drop-bar {
+    padding: 10px 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  input[type="text"] {
+    flex: 1;
+    min-width: 220px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    font-size: 12.5px;
+  }
+  #status { font-size: 12px; color: var(--ink-secondary); }
+  #status.err { color: var(--accent-error); font-weight: 600; }
+  .diff-panel {
+    display: none;
+    padding: 12px 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .diff-panel.visible { display: block; }
+  .diff-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+  pre.diff-out {
+    margin: 0;
+    padding: 10px;
+    max-height: 260px;
+    overflow: auto;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+  iframe#viewer {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: var(--bg-canvas);
+  }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>open-awl</h1>
-    <div style="font-size:12px;color:var(--muted)" data-i18n="subtitle"></div>
+    <div class="title">open-awl</div>
+    <div class="sub" id="project-label" data-i18n="subtitle">Localhost STEP 7 (.s7p) Inspector</div>
   </div>
-  <div class="controls">
-    <button id="btn-bundle" class="primary" type="button" disabled data-i18n="dlBundle"></button>
-    <button id="btn-lang" type="button">EN | ES</button>
-    <button id="btn-theme" type="button"></button>
+  <div class="toolbar">
+    <button id="btn-toggle-diff" class="btn" type="button" data-i18n="toggleDiff">Semantic Diff (2 Files)</button>
+    <button id="btn-lang" class="btn" type="button">EN / ES</button>
+    <button id="btn-theme" class="btn" type="button" data-i18n="toggleTheme">Toggle Theme</button>
+    <a class="btn" id="dl-html" href="/api/download/dossier.html" aria-disabled="true" data-i18n="dlHtml">Download HTML</a>
+    <a class="btn" id="dl-graph-svg" href="/api/download/graph_all.svg" aria-disabled="true">GRAPH SVG</a>
+    <a class="btn" id="dl-sarif" href="/api/download/lint.sarif" aria-disabled="true">SARIF</a>
+    <button id="btn-bundle" class="btn primary" type="button" disabled data-i18n="exportZip">Export ZIP</button>
   </div>
 </header>
-<main>
-  <div class="panel">
-    <input type="file" id="zip-input" accept=".zip" />
-    <input type="text" id="path-input" placeholder="/path/to/project.s7p or .zip" />
-    <button id="btn-open-path" class="primary" type="button" data-i18n="openPath"></button>
-    <span id="status"></span>
+<div class="drop-bar">
+  <input type="file" id="zip-input" accept=".zip" />
+  <input type="text" id="path-input" placeholder="/path/to/project.s7p or .zip" />
+  <button id="btn-open-path" class="btn primary" type="button" data-i18n="openPath">Open Path</button>
+  <span id="status"></span>
+</div>
+<section class="diff-panel" id="diff-panel">
+  <div class="diff-controls">
+    <label><span data-i18n="diffOld">Old:</span> <input type="file" id="diff-old" accept=".zip"></label>
+    <label><span data-i18n="diffNew">New:</span> <input type="file" id="diff-new" accept=".zip"></label>
+    <button type="button" class="btn primary" id="btn-run-diff" data-i18n="runDiff">Run Diff</button>
+    <button type="button" class="btn" id="btn-copy-diff" data-i18n="copyMd">Copy Markdown</button>
   </div>
-  <iframe id="viewer" title="open-awl dossier"></iframe>
-</main>
+  <pre class="diff-out" id="diff-output" data-i18n="diffPlaceholder">Select two .zip archives and click Run Diff.</pre>
+</section>
+<iframe id="viewer" title="open-awl dossier"></iframe>
 <script>
 const I18N = {
-  en: { subtitle: "Localhost STEP 7 (.s7p) Inspector", dlBundle: "Download Bundle (.zip)", openPath: "Open Path", dark: "Dark", light: "Light", loading: "Inspecting...", ready: "Ready" },
-  es: { subtitle: "Inspector Local STEP 7 (.s7p)", dlBundle: "Descargar Paquete (.zip)", openPath: "Abrir Ruta", dark: "Oscuro", light: "Claro", loading: "Analizando...", ready: "Listo" }
+  en: {
+    subtitle: "Localhost STEP 7 (.s7p) Inspector",
+    toggleDiff: "Semantic Diff (2 Files)",
+    toggleTheme: "Toggle Theme",
+    dlHtml: "Download HTML",
+    exportZip: "Export ZIP",
+    openPath: "Open Path",
+    diffOld: "Old:",
+    diffNew: "New:",
+    runDiff: "Run Diff",
+    copyMd: "Copy Markdown",
+    copied: "Copied",
+    diffPlaceholder: "Select two .zip archives and click Run Diff.",
+    diffNeedTwo: "Please select both Old and New .zip archives.",
+    diffRunning: "Computing semantic diff...",
+    loading: "Inspecting...",
+    ready: "Ready"
+  },
+  es: {
+    subtitle: "Inspector Local STEP 7 (.s7p)",
+    toggleDiff: "Diff Semántico (2 Archivos)",
+    toggleTheme: "Cambiar Tema",
+    dlHtml: "Descargar HTML",
+    exportZip: "Exportar ZIP",
+    openPath: "Abrir Ruta",
+    diffOld: "Anterior:",
+    diffNew: "Nuevo:",
+    runDiff: "Ejecutar Diff",
+    copyMd: "Copiar Markdown",
+    copied: "Copiado",
+    diffPlaceholder: "Selecciona dos archivos .zip y haz clic en Ejecutar Diff.",
+    diffNeedTwo: "Selecciona ambos archivos .zip (Anterior y Nuevo).",
+    diffRunning: "Calculando diff semántico...",
+    loading: "Analizando...",
+    ready: "Listo"
+  }
 };
 let lang = localStorage.getItem("open-awl-lang") === "es" ? "es" : "en";
 let theme = localStorage.getItem("open-awl-theme") === "dark" ? "dark" : "light";
@@ -87,20 +257,29 @@ function applyUi() {
     const k = el.getAttribute("data-i18n");
     if (d[k]) el.textContent = d[k];
   });
-  document.getElementById("btn-theme").textContent = theme === "dark" ? d.light : d.dark;
+  document.getElementById("btn-lang").textContent = lang === "es" ? "ES / EN" : "EN / ES";
   syncIframe();
+}
+function setDownloadsEnabled(hasProject, hasGraph) {
+  document.getElementById("btn-bundle").disabled = !hasProject;
+  document.getElementById("dl-html").setAttribute("aria-disabled", hasProject ? "false" : "true");
+  document.getElementById("dl-sarif").setAttribute("aria-disabled", hasProject ? "false" : "true");
+  document.getElementById("dl-graph-svg").setAttribute("aria-disabled", (hasProject && hasGraph) ? "false" : "true");
 }
 async function loadResponse(resp) {
   const data = await resp.json();
+  const st = document.getElementById("status");
   if (!resp.ok) {
-    document.getElementById("status").textContent = "Error: " + (data.error || resp.status);
+    st.className = "err";
+    st.textContent = "Error: " + (data.error || resp.status);
     return;
   }
+  st.className = "";
   lastBundleB64 = data.bundleB64;
   lastName = data.name || "export";
-  document.getElementById("btn-bundle").disabled = false;
+  setDownloadsEnabled(true, Boolean(data.hasGraph));
   document.getElementById("viewer").srcdoc = data.html;
-  document.getElementById("status").textContent = I18N[lang].ready + " — " + lastName;
+  st.textContent = I18N[lang].ready + " — " + lastName;
 }
 document.getElementById("zip-input").addEventListener("change", async ev => {
   const f = ev.target.files?.[0];
@@ -138,6 +317,35 @@ document.getElementById("btn-bundle").addEventListener("click", () => {
   a.remove();
   URL.revokeObjectURL(url);
 });
+document.getElementById("btn-toggle-diff").addEventListener("click", () => {
+  const panel = document.getElementById("diff-panel");
+  const btn = document.getElementById("btn-toggle-diff");
+  const vis = panel.classList.toggle("visible");
+  btn.classList.toggle("active", vis);
+});
+document.getElementById("btn-run-diff").addEventListener("click", async () => {
+  const oldFile = document.getElementById("diff-old").files?.[0];
+  const newFile = document.getElementById("diff-new").files?.[0];
+  const out = document.getElementById("diff-output");
+  if (!oldFile || !newFile) {
+    out.textContent = I18N[lang].diffNeedTwo;
+    return;
+  }
+  out.textContent = I18N[lang].diffRunning;
+  const fd = new FormData();
+  fd.append("old", oldFile, oldFile.name);
+  fd.append("new", newFile, newFile.name);
+  const resp = await fetch("/api/diff", { method: "POST", body: fd });
+  const data = await resp.json();
+  out.textContent = resp.ok ? (data.markdown || "") : ("Error: " + (data.error || resp.status));
+});
+document.getElementById("btn-copy-diff").addEventListener("click", () => {
+  const txt = document.getElementById("diff-output").textContent || "";
+  navigator.clipboard?.writeText(txt);
+  const btn = document.getElementById("btn-copy-diff");
+  btn.textContent = I18N[lang].copied;
+  setTimeout(() => { btn.textContent = I18N[lang].copyMd; }, 1200);
+});
 document.getElementById("btn-lang").addEventListener("click", () => {
   lang = lang === "en" ? "es" : "en";
   localStorage.setItem("open-awl-lang", lang);
@@ -158,9 +366,23 @@ applyUi();
 """
 
 
-def inspect_to_payload(project_path: str | Path, lang: str = "en") -> dict[str, str]:
-    """Load a project, build its HTML dossier, and package the export bundle as base64 zip."""
-    project = load_project(project_path)
+class _UIState:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.project: S7Project | None = None
+        self.dossier_html: str | None = None
+
+    def set_project(self, project: S7Project, dossier_html: str) -> None:
+        with self.lock:
+            self.project = project
+            self.dossier_html = dossier_html
+
+    def get(self) -> tuple[S7Project | None, str | None]:
+        with self.lock:
+            return self.project, self.dossier_html
+
+
+def _build_payload(project: S7Project, lang: str = "en") -> dict[str, Any]:
     dossier_html = render_html_dossier(project, lang=lang)
     tmp_dir = Path(tempfile.mkdtemp(prefix="open_awl_ui_"))
     try:
@@ -174,36 +396,77 @@ def inspect_to_payload(project_path: str | Path, lang: str = "en") -> dict[str, 
         return {
             "name": project.name,
             "html": dossier_html,
+            "hasGraph": any(b.s7_graph is not None for b in project.blocks),
             "bundleB64": base64.b64encode(bundle_path.read_bytes()).decode("ascii"),
         }
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
+def inspect_to_payload(project_path: str | Path, lang: str = "en") -> dict[str, Any]:
+    """Load a project, build its HTML dossier, and package the export bundle as base64 zip."""
+    project = load_project(project_path)
+    return _build_payload(project, lang=lang)
+
+
 def make_handler() -> type[BaseHTTPRequestHandler]:
+    state = _UIState()
+
     class OpenAwlHandler(BaseHTTPRequestHandler):
+        def _send_bytes(
+            self,
+            code: int,
+            content_type: str,
+            data: bytes,
+            filename: str | None = None,
+        ) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            if filename:
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.end_headers()
+            self.wfile.write(data)
+
         def _send_json(self, code: int, payload: dict[str, object]) -> None:
             body = json.dumps(payload).encode("utf-8")
-            self.send_response(code)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            self._send_bytes(code, "application/json; charset=utf-8", body)
 
         def do_GET(self) -> None:  # noqa: N802
             if self.path in ("/", "/index.html"):
-                body = _SHELL_HTML.encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                self._send_bytes(200, "text/html; charset=utf-8", _SHELL_HTML.encode("utf-8"))
                 return
+
+            if self.path.startswith("/api/download/"):
+                kind = self.path.removeprefix("/api/download/").split("?", 1)[0]
+                proj, dossier = state.get()
+                if proj is None or dossier is None:
+                    self._send_json(404, {"error": "No project loaded"})
+                    return
+                if kind == "dossier.html":
+                    self._send_bytes(200, "text/html; charset=utf-8", dossier.encode("utf-8"), "dossier.html")
+                    return
+                if kind == "lint.sarif":
+                    sarif = format_lint_sarif(lint_project(proj), source_uri=proj.name)
+                    raw = json.dumps(sarif, indent=2).encode("utf-8")
+                    self._send_bytes(200, "application/sarif+json; charset=utf-8", raw, "lint.sarif")
+                    return
+                if kind == "graph_all.svg":
+                    if not any(b.s7_graph is not None for b in proj.blocks):
+                        self._send_json(404, {"error": "No decoded S7-GRAPH blocks"})
+                        return
+                    svg = render_graph_sheet_svg(proj).encode("utf-8")
+                    self._send_bytes(200, "image/svg+xml; charset=utf-8", svg, "graph_all.svg")
+                    return
+                self._send_json(404, {"error": f"Unknown download kind: {kind}"})
+                return
+
             self._send_json(404, {"error": "Not found"})
 
         def do_POST(self) -> None:  # noqa: N802
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length) if length > 0 else b""
+            ctype = self.headers.get("Content-Type", "")
             try:
                 if self.path.startswith("/api/inspect-upload"):
                     lang = "es" if "lang=es" in self.path else "en"
@@ -211,7 +474,9 @@ def make_handler() -> type[BaseHTTPRequestHandler]:
                     with tempfile.TemporaryDirectory(prefix="open_awl_up_") as td:
                         zip_path = Path(td) / filename
                         zip_path.write_bytes(raw)
-                        payload = inspect_to_payload(zip_path, lang=lang)
+                        proj = load_project(zip_path)
+                    payload = _build_payload(proj, lang=lang)
+                    state.set_project(proj, payload["html"])
                     self._send_json(200, payload)
                     return
 
@@ -222,8 +487,34 @@ def make_handler() -> type[BaseHTTPRequestHandler]:
                     if not target:
                         self._send_json(400, {"error": "Missing path"})
                         return
-                    payload = inspect_to_payload(target, lang=lang)
+                    proj = load_project(target)
+                    payload = _build_payload(proj, lang=lang)
+                    state.set_project(proj, payload["html"])
                     self._send_json(200, payload)
+                    return
+
+                if self.path == "/api/diff":
+                    if "multipart/form-data" in ctype.lower():
+                        parts = [p for p in _parse_multipart(ctype, raw) if p[2]]
+                        if len(parts) < 2:
+                            raise ValueError("Two archive files are required for diff")
+                        with tempfile.TemporaryDirectory(prefix="open_awl_diff_") as td:
+                            old_p = Path(td) / ("old_" + Path(parts[0][1] or "old.zip").name)
+                            new_p = Path(td) / ("new_" + Path(parts[1][1] or "new.zip").name)
+                            old_p.write_bytes(parts[0][2])
+                            new_p.write_bytes(parts[1][2])
+                            old_proj = load_project(old_p)
+                            new_proj = load_project(new_p)
+                    else:
+                        req = json.loads(raw.decode("utf-8") or "{}")
+                        old_path = req.get("oldPath", "")
+                        new_path = req.get("newPath", "")
+                        if not old_path or not new_path:
+                            raise ValueError("Two archive paths or multipart uploads are required for diff")
+                        old_proj = load_project(old_path)
+                        new_proj = load_project(new_path)
+                    diff = diff_projects(old_proj, new_proj)
+                    self._send_json(200, {"diff": diff, "markdown": format_diff_markdown(diff)})
                     return
 
                 self._send_json(404, {"error": "Not found"})

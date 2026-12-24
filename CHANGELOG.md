@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Unified ISA-101 GUI, Combined `graph_all.svg` & 2-File Semantic Diff (`A4.3`)**:
+  - Unified `html_dossier.py`, `web_ui.py`, and `scripts/build_pages.py` on the ISA-101 Light/Dark token palette (`#ECEEF2` / `#1C2026`), standardized `EN / ES` toggle, and compact `#global-search` header filter.
+  - Added top-level bilingual **S7-GRAPH SFC / Secuencias S7-GRAPH** tab in `html_dossier.py` (auto-selected when all executable blocks are S7-GRAPH) with Copy/Download SVG and open-by-default Steps & Transitions tables.
+  - Added `render_graph_sheet_svg()` in `open_awl.graph` and `graph/graph_all.svg` emission in `export_project()`.
+  - Added `POST /api/diff`, `GET /api/download/{dossier.html,lint.sarif,graph_all.svg}`, and collapsible **Semantic Diff (2 Files)** panels + `Download HTML` / `GRAPH SVG` / `SARIF` / `Export ZIP` toolbars in both `web_ui.py` and the GitHub Pages Pyodide shell.
+
 ### Fixed
 - **Default `BLKLANG = 0` Mapping (`A4.2.1`)**: Mapped `BLKLANG = 0` (`"00000"`) to `STL` so blocks with an unset/default language code display `STL` instead of raw `"00000"` badges.
 

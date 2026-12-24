@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .graph import render_graph_sheet_svg
 from .linter import lint_project, summarize_lint
 from .project import CompiledBlock, S7Project
 from .symbols import SymbolTable
@@ -288,6 +289,13 @@ def export_project(project: S7Project, out_dir: str | Path) -> ExportSummary:
             (graph_dir / f"{block.filename_stem}.svg").write_text(
                 block.s7_graph.to_svg(), encoding="utf-8"
             )
+
+    if any(b.s7_graph is not None for b in project.blocks):
+        graph_dir = root / "graph"
+        graph_dir.mkdir(parents=True, exist_ok=True)
+        (graph_dir / "graph_all.svg").write_text(
+            render_graph_sheet_svg(project), encoding="utf-8"
+        )
 
     source_files: list[Path] = []
     for src in project.verbatim_sources:

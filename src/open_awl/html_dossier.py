@@ -78,6 +78,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
         blocks_data.append(
             {
                 "id": f"blk-{blk.filename_stem}",
+                "stem": blk.filename_stem,
                 "label": blk.label,
                 "filename": f"{blk.filename_stem}.awl",
                 "blockType": blk.block_type,
@@ -131,9 +132,18 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
     instance_dbs = sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is not None)
     shared_dbs = sum(1 for b in project.blocks if b.block_type == "DB" and b.parent_fb is None)
     lint_findings = lint_project(project)
+    graph_blocks = [b for b in project.blocks if b.s7_graph is not None]
+    exec_blocks = [b for b in project.blocks if b.block_type in ("OB", "FB", "FC")]
+    default_tab = (
+        "graph"
+        if graph_blocks and len(graph_blocks) == len(exec_blocks) and not project.verbatim_sources
+        else "blocks"
+    )
 
     return {
         "projectName": project.name,
+        "defaultTab": default_tab,
+        "graphCount": len(graph_blocks),
         "kpis": {
             "symbols": len(project.symbols),
             "blocks": len(project.blocks),
@@ -169,19 +179,32 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{safe_title}</title>
 <style>
-  :root {{
-    --bg: #f1f3f5;
-    --surface: #ffffff;
-    --surface-alt: #f8f9fa;
-    --border: #cfd4da;
-    --text: #1b1f23;
-    --muted: #5c6670;
-    --accent: #0066a1;
-    --accent-soft: #e6f2f8;
-    --warn: #b45309;
-    --warn-bg: #fef3c7;
+  :root, [data-theme="light"] {{
+    --bg-canvas: #ECEEF2;
+    --bg-surface: #F7F8FA;
+    --bg-elevated: #FFFFFF;
+    --ink-primary: #1E242B;
+    --ink-secondary: #525D6B;
+    --border: #CFD5DE;
+    --accent-error: #DC2626;
+    --accent-error-bg: #FEE2E2;
+    --accent-warn: #D97706;
+    --accent-warn-bg: #FEF3C7;
+    --accent-info: #0369A1;
+    --accent-info-bg: #E0F2FE;
+    --accent-active: #2563EB;
+    --accent-active-bg: #DBEAFE;
+    --code-bg: #F1F3F6;
+    --bg: var(--bg-canvas);
+    --surface: var(--bg-elevated);
+    --surface-alt: var(--bg-surface);
+    --text: var(--ink-primary);
+    --muted: var(--ink-secondary);
+    --accent: var(--accent-active);
+    --accent-soft: var(--accent-active-bg);
+    --warn: var(--accent-warn);
+    --warn-bg: var(--accent-warn-bg);
     --ok: #1b7f4b;
-    --code-bg: #f6f8fa;
     --kw: #0550ae;
     --op: #953800;
     --sym: #116329;
@@ -190,18 +213,31 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --net-bg: #e8f1f8;
   }}
   [data-theme="dark"] {{
-    --bg: #161a1d;
-    --surface: #22272b;
-    --surface-alt: #1c2126;
-    --border: #38414a;
-    --text: #e6edf3;
-    --muted: #9aa5b1;
-    --accent: #4aa3df;
-    --accent-soft: #1f3547;
-    --warn: #f59e0b;
-    --warn-bg: #3b2f15;
+    --bg-canvas: #1C2026;
+    --bg-surface: #252B33;
+    --bg-elevated: #2D3540;
+    --ink-primary: #E2E6EC;
+    --ink-secondary: #98A2B3;
+    --border: #38414D;
+    --accent-error: #DC2626;
+    --accent-error-bg: rgba(220, 38, 38, 0.22);
+    --accent-warn: #D97706;
+    --accent-warn-bg: rgba(217, 119, 6, 0.22);
+    --accent-info: #0369A1;
+    --accent-info-bg: rgba(3, 105, 161, 0.24);
+    --accent-active: #2563EB;
+    --accent-active-bg: rgba(37, 99, 235, 0.24);
+    --code-bg: #161A20;
+    --bg: var(--bg-canvas);
+    --surface: var(--bg-elevated);
+    --surface-alt: var(--bg-surface);
+    --text: var(--ink-primary);
+    --muted: var(--ink-secondary);
+    --accent: var(--accent-active);
+    --accent-soft: var(--accent-active-bg);
+    --warn: var(--accent-warn);
+    --warn-bg: var(--accent-warn-bg);
     --ok: #3fb950;
-    --code-bg: #181c20;
     --kw: #79c0ff;
     --op: #ffa657;
     --sym: #7ee787;
@@ -222,12 +258,50 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 10px 18px;
-    background: var(--surface);
+    background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
   }}
   html.embedded header.topbar .controls {{ display: none; }}
+  .header-right {{ display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }}
+  input.global-search {{
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    font-size: 12.5px;
+    min-width: 210px;
+  }}
+  .graph-card {{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }}
+  .graph-card-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }}
+  .graph-svg-wrap {{
+    overflow-x: auto;
+    text-align: center;
+  }}
+  .graph-svg-wrap svg {{
+    max-height: 460px;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+  }}
   .brand {{ display: flex; align-items: baseline; gap: 10px; }}
   .brand h1 {{ margin: 0; font-size: 16px; font-weight: 600; }}
   .brand span {{ color: var(--muted); font-size: 12px; }}
@@ -414,9 +488,12 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     <h1 id="project-title"></h1>
     <span data-i18n="subtitle"></span>
   </div>
-  <div class="controls">
-    <button class="btn" id="btn-lang" type="button">EN | ES</button>
-    <button class="btn" id="btn-theme" type="button"></button>
+  <div class="header-right">
+    <input class="global-search" id="global-search" type="search" />
+    <div class="controls">
+      <button class="btn" id="btn-lang" type="button">EN / ES</button>
+      <button class="btn" id="btn-theme" type="button"></button>
+    </div>
   </div>
 </header>
 
@@ -424,6 +501,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
 
 <nav class="tabs">
   <button class="tab active" data-tab="blocks" type="button" data-i18n="tabBlocks"></button>
+  <button class="tab hidden" id="tab-btn-graph" data-tab="graph" type="button" data-i18n="tabGraph"></button>
   <button class="tab" data-tab="symbols" type="button" data-i18n="tabSymbols"></button>
   <button class="tab" data-tab="xref" type="button" data-i18n="tabXref"></button>
   <button class="tab" data-tab="lint" type="button" data-i18n="tabLint"></button>
@@ -456,6 +534,8 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
       <pre class="code" id="code-view"></pre>
     </section>
   </div>
+
+  <div id="view-graph" class="hidden"></div>
 
   <div id="view-symbols" class="panel hidden">
     <div class="toolbar">
@@ -547,9 +627,16 @@ const I18N = {{
     dark: "Dark",
     light: "Light",
     tabBlocks: "Blocks & Sources",
+    tabGraph: "S7-GRAPH SFC",
     tabSymbols: "Symbol Table (SYMLIST)",
     tabXref: "Cross-Reference",
     tabLint: "Lint",
+    globalSearchPlaceholder: "Global search...",
+    copySvg: "Copy SVG",
+    dlSvg: "Download SVG",
+    graphSteps: "Steps",
+    graphTransitions: "Transitions",
+    graphBranches: "Branches",
     blockExplorer: "Block Explorer",
     copy: "Copy",
     copied: "Copied",
@@ -590,9 +677,16 @@ const I18N = {{
     dark: "Oscuro",
     light: "Claro",
     tabBlocks: "Bloques y Fuentes",
+    tabGraph: "Secuencias S7-GRAPH",
     tabSymbols: "Tabla de Símbolos (SYMLIST)",
     tabXref: "Referencias Cruzadas",
     tabLint: "Diagnóstico",
+    globalSearchPlaceholder: "Búsqueda global...",
+    copySvg: "Copiar SVG",
+    dlSvg: "Descargar SVG",
+    graphSteps: "Pasos",
+    graphTransitions: "Transiciones",
+    graphBranches: "Bifurcaciones",
     blockExplorer: "Explorador de Bloques",
     copy: "Copiar",
     copied: "Copiado",
@@ -637,6 +731,30 @@ try {{
 }} catch (_e) {{}}
 let activeBlockIdx = 0;
 let activeLintSev = "ALL";
+let activeTab = DATA.defaultTab || "blocks";
+
+function getGlobalQuery() {{
+  return (document.getElementById("global-search")?.value || "").trim().toLowerCase();
+}}
+
+function switchTab(target) {{
+  activeTab = target;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === target));
+  document.getElementById("view-blocks").classList.toggle("hidden", target !== "blocks");
+  document.getElementById("view-graph").classList.toggle("hidden", target !== "graph");
+  document.getElementById("view-symbols").classList.toggle("hidden", target !== "symbols");
+  document.getElementById("view-xref").classList.toggle("hidden", target !== "xref");
+  document.getElementById("view-lint").classList.toggle("hidden", target !== "lint");
+  applyGlobalSearch();
+}}
+
+function applyGlobalSearch() {{
+  if (activeTab === "blocks") renderBlocks();
+  else if (activeTab === "graph") renderGraphTab();
+  else if (activeTab === "symbols") renderSymbols();
+  else if (activeTab === "xref") renderXref();
+  else if (activeTab === "lint") renderLint();
+}}
 
 function esc(str) {{
   return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -685,12 +803,16 @@ function renderKpis() {{
 
 function renderBlocks() {{
   const list = document.getElementById("block-list");
+  const gq = getGlobalQuery();
+  const visibleBlocks = DATA.blocks.map((b, i) => ({{ b, i }})).filter(({{ b }}) =>
+    !gq || (b.label + " " + b.title + " " + b.language + " " + (b.flags || []).join(" ")).toLowerCase().includes(gq)
+  );
   if (!DATA.blocks.length) {{
     list.innerHTML = '<li style="padding:10px;color:var(--muted)">' + esc(I18N[lang].noBlocks) + '</li>';
     document.getElementById("code-view").textContent = "";
     return;
   }}
-  list.innerHTML = DATA.blocks.map((b, i) => {{
+  list.innerHTML = visibleBlocks.map(({{ b, i }}) => {{
     const badgeCls = b.flagged ? "badge flag" : "badge";
     const badgeTxt = b.flagged ? b.flags.join(",") : b.language;
     return '<li class="block-item' + (i === activeBlockIdx ? ' active' : '') + '" data-idx="' + i + '">' +
@@ -735,11 +857,90 @@ function renderBlocks() {{
   document.getElementById("code-view").innerHTML = highlightCode(active.code);
 }}
 
+function renderGraphTab() {{
+  const container = document.getElementById("view-graph");
+  const tabBtn = document.getElementById("tab-btn-graph");
+  const graphBlocks = DATA.blocks.filter(b => b.s7Graph && b.s7GraphSvg);
+  if (!graphBlocks.length) {{
+    tabBtn.classList.add("hidden");
+    container.innerHTML = "";
+    return;
+  }}
+  tabBtn.classList.remove("hidden");
+  const d = I18N[lang];
+  tabBtn.textContent = d.tabGraph + " (" + graphBlocks.length + ")";
+  const gq = getGlobalQuery();
+  const filtered = graphBlocks.filter(b => {{
+    if (!gq) return true;
+    const g = b.s7Graph;
+    const hay = [
+      b.label, b.title,
+      ...(g.steps || []).map(s => "S" + s.index + " " + s.name + " " + (s.comment || "") + " " + (s.actions_summary || []).join(" ")),
+      ...(g.transitions || []).map(t => "T" + t.index + " " + t.name + " " + (t.condition_summary || ""))
+    ].join(" ").toLowerCase();
+    return hay.includes(gq);
+  }});
+  container.innerHTML = filtered.map((b, idx) => {{
+    const g = b.s7Graph;
+    const chainsCount = (g.chains || []).length;
+    const branchesCount = (g.transitions || []).filter(t => t.is_alt_branch).length;
+    let tbl = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:8px">';
+    tbl += '<table><thead><tr><th>' + esc(d.colStep) + '</th><th>' + esc(d.colComment) + '</th><th>' + esc(d.colActs) + '</th></tr></thead><tbody>';
+    tbl += (g.steps || []).map(s =>
+      '<tr><td><strong>S' + esc(s.index) + ': ' + esc(s.name) + '</strong>' + (s.is_initial ? ' <span class="badge">INIT</span>' : '') +
+      '</td><td>' + esc(s.comment || '-') + '</td><td><code>' + esc((s.actions_summary || []).join('; ') || '-') + '</code></td></tr>'
+    ).join('');
+    tbl += '</tbody></table>';
+    tbl += '<table><thead><tr><th>T#</th><th>From → To</th><th>' + esc(d.colCond) + '</th></tr></thead><tbody>';
+    tbl += (g.transitions || []).map(t =>
+      '<tr><td><strong>T' + esc(t.index) + ': ' + esc(t.name) + '</strong></td><td>S' + esc(t.pred_step) + ' → S' + esc(t.next_step) +
+      (t.is_loop ? ' <span class="badge flag">LOOP</span>' : '') +
+      '</td><td><code>' + esc(t.condition_summary || '-') + '</code></td></tr>'
+    ).join('');
+    tbl += '</tbody></table></div>';
+    return '<div class="graph-card" data-gidx="' + idx + '">' +
+      '<div class="graph-card-head">' +
+        '<div><strong>' + esc(b.label) + ' — ' + esc(b.title) + '</strong> ' +
+        '<span class="badge">' + (g.steps || []).length + ' ' + esc(d.graphSteps) + ' · ' +
+        (g.transitions || []).length + ' ' + esc(d.graphTransitions) + ' · ' +
+        (chainsCount + branchesCount) + ' ' + esc(d.graphBranches) + '</span></div>' +
+        '<div style="display:flex;gap:6px">' +
+          '<button type="button" class="btn graph-copy-svg" data-bid="' + esc(b.id) + '">' + esc(d.copySvg) + '</button>' +
+          '<button type="button" class="btn primary graph-dl-svg" data-bid="' + esc(b.id) + '">' + esc(d.dlSvg) + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="graph-svg-wrap">' + b.s7GraphSvg + '</div>' +
+      '<details open style="margin-top:10px">' +
+        '<summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent)">' + esc(d.sfcDetails) + '</summary>' +
+        tbl +
+      '</details>' +
+    '</div>';
+  }}).join("");
+  container.querySelectorAll(".graph-copy-svg").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const blk = DATA.blocks.find(x => x.id === btn.dataset.bid);
+      if (!blk) return;
+      navigator.clipboard?.writeText(blk.s7GraphSvg);
+      btn.textContent = d.copied;
+      setTimeout(() => {{ btn.textContent = d.copySvg; }}, 1200);
+    }});
+  }});
+  container.querySelectorAll(".graph-dl-svg").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const blk = DATA.blocks.find(x => x.id === btn.dataset.bid);
+      if (!blk) return;
+      downloadText((blk.stem || blk.id) + ".svg", blk.s7GraphSvg, "image/svg+xml;charset=utf-8");
+    }});
+  }});
+}}
+
 function renderSymbols() {{
   const q = document.getElementById("sym-search").value.trim().toLowerCase();
-  const rows = DATA.symbols.filter(s =>
-    !q || (s.symbol + " " + s.dataType + " " + s.address + " " + s.comment).toLowerCase().includes(q)
-  );
+  const gq = getGlobalQuery();
+  const rows = DATA.symbols.filter(s => {{
+    const hay = (s.symbol + " " + s.dataType + " " + s.address + " " + s.comment).toLowerCase();
+    return (!q || hay.includes(q)) && (!gq || hay.includes(gq));
+  }});
   document.getElementById("sym-tbody").innerHTML = rows.map(s =>
     '<tr><td><strong>' + esc(s.symbol) + '</strong></td><td>' + esc(s.dataType) +
     '</td><td><code>' + esc(s.address) + '</code></td><td>' + esc(s.comment) + '</td></tr>'
@@ -748,6 +949,7 @@ function renderSymbols() {{
 
 function renderXref() {{
   const q = document.getElementById("xref-search").value.trim().toLowerCase();
+  const gq = getGlobalQuery();
   const accFilter = document.getElementById("xref-access").value;
   const xref = DATA.xref || {{ entries: [], duplicate_write_tags: [] }};
   const dupSet = new Set(xref.duplicate_write_tags || []);
@@ -760,8 +962,8 @@ function renderXref() {{
   }}
   const rows = (xref.entries || []).filter(e => {{
     if (accFilter !== "ALL" && e.access !== accFilter) return false;
-    if (!q) return true;
-    return (e.tag + " " + e.address + " " + e.block + " " + e.mnemonic).toLowerCase().includes(q);
+    const hay = (e.tag + " " + e.address + " " + e.block + " " + e.mnemonic).toLowerCase();
+    return (!q || hay.includes(q)) && (!gq || hay.includes(gq));
   }});
   const tbody = document.getElementById("xref-tbody");
   tbody.innerHTML = rows.slice(0, 600).map(e => {{
@@ -779,12 +981,7 @@ function renderXref() {{
       const idx = DATA.blocks.findIndex(b => b.id === targetId);
       if (idx >= 0) {{
         activeBlockIdx = idx;
-        document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === "blocks"));
-        document.getElementById("view-blocks").classList.remove("hidden");
-        document.getElementById("view-symbols").classList.add("hidden");
-        document.getElementById("view-xref").classList.add("hidden");
-        document.getElementById("view-lint").classList.add("hidden");
-        renderBlocks();
+        switchTab("blocks");
       }}
     }});
   }});
@@ -795,7 +992,12 @@ function renderLint() {{
   const s = lintData.summary || {{ total: 0, errors: 0, warnings: 0, info: 0 }};
   document.getElementById("lint-summary-badge").textContent =
     s.errors + "E / " + s.warnings + "W / " + s.info + "I";
-  const rows = (lintData.findings || []).filter(f => activeLintSev === "ALL" || f.severity === activeLintSev);
+  const gq = getGlobalQuery();
+  const rows = (lintData.findings || []).filter(f => {{
+    if (activeLintSev !== "ALL" && f.severity !== activeLintSev) return false;
+    if (!gq) return true;
+    return (f.rule_id + " " + f.severity + " " + f.block + " " + f.message).toLowerCase().includes(gq);
+  }});
   const tbody = document.getElementById("lint-tbody");
   if (!rows.length) {{
     tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">' + esc(I18N[lang].noLint) + '</td></tr>';
@@ -814,12 +1016,7 @@ function renderLint() {{
       const idx = DATA.blocks.findIndex(b => b.id === targetId);
       if (idx >= 0) {{
         activeBlockIdx = idx;
-        document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === "blocks"));
-        document.getElementById("view-blocks").classList.remove("hidden");
-        document.getElementById("view-symbols").classList.add("hidden");
-        document.getElementById("view-xref").classList.add("hidden");
-        document.getElementById("view-lint").classList.add("hidden");
-        renderBlocks();
+        switchTab("blocks");
       }}
     }});
   }});
@@ -832,12 +1029,17 @@ function applyLanguage() {{
     const key = el.getAttribute("data-i18n");
     if (dict[key]) el.textContent = dict[key];
   }});
+  document.getElementById("global-search").placeholder = dict.globalSearchPlaceholder;
   document.getElementById("sym-search").placeholder = dict.searchPlaceholder;
   document.getElementById("xref-search").placeholder = dict.xrefPlaceholder;
+  const bl = document.getElementById("btn-lang");
+  if (bl) bl.textContent = lang === "es" ? "ES / EN" : "EN / ES";
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
   document.getElementById("btn-theme").textContent = isDark ? dict.light : dict.dark;
   renderKpis();
   renderBlocks();
+  renderGraphTab();
+  renderSymbols();
   renderXref();
   renderLint();
 }}
@@ -856,15 +1058,10 @@ document.getElementById("btn-theme").addEventListener("click", () => {{
 }});
 document.querySelectorAll(".tab").forEach(tab => {{
   tab.addEventListener("click", () => {{
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    tab.classList.add("active");
-    const target = tab.dataset.tab;
-    document.getElementById("view-blocks").classList.toggle("hidden", target !== "blocks");
-    document.getElementById("view-symbols").classList.toggle("hidden", target !== "symbols");
-    document.getElementById("view-xref").classList.toggle("hidden", target !== "xref");
-    document.getElementById("view-lint").classList.toggle("hidden", target !== "lint");
+    switchTab(tab.dataset.tab);
   }});
 }});
+document.getElementById("global-search").addEventListener("input", applyGlobalSearch);
 document.querySelectorAll("#lint-pills .pill").forEach(pill => {{
   pill.addEventListener("click", () => {{
     activeLintSev = pill.dataset.sev || "ALL";
@@ -911,7 +1108,7 @@ if (window.self !== window.top) {{
 }}
 
 applyLanguage();
-renderSymbols();
+switchTab(DATA.defaultTab || "blocks");
 </script>
 </body>
 </html>

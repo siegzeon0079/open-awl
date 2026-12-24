@@ -709,3 +709,65 @@ def parse_s7_graph(
         transitions=transitions,
         chains=chains,
     )
+
+
+_VIEWBOX_RE = re.compile(r'viewBox="0\s+0\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)"')
+_SVG_OPEN_RE = re.compile(r"^<svg[^>]*>", re.IGNORECASE)
+_SVG_CLOSE_RE = re.compile(r"</svg>\s*$", re.IGNORECASE)
+_DEFS_RE = re.compile(r"<defs>.*?</defs>", re.IGNORECASE | re.DOTALL)
+
+
+def render_graph_sheet_svg(project: Any) -> str:
+    """Stack all decoded S7-GRAPH blocks in `project` into one combined SVG sheet."""
+    graph_blocks = [b for b in getattr(project, "blocks", []) if getattr(b, "s7_graph", None) is not None]
+    if not graph_blocks:
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="64">'
+            '<text x="16" y="36" fill="currentColor">No S7-GRAPH blocks found.</text>'
+            "</svg>"
+        )
+
+    sections: list[str] = []
+    max_w = 420
+    y_off = 16
+    for idx, blk in enumerate(graph_blocks):
+        seq: S7GraphSequence = blk.s7_graph
+        raw_svg = seq.to_svg()
+        vb_match = _VIEWBOX_RE.search(raw_svg)
+        w = int(float(vb_match.group(1))) if vb_match else 420
+        h = int(float(vb_match.group(2))) if vb_match else 180
+        inner = _SVG_OPEN_RE.sub("", raw_svg, count=1)
+        inner = _SVG_CLOSE_RE.sub("", inner, count=1)
+        inner = _DEFS_RE.sub("", inner).strip()
+
+        if idx > 0:
+            sections.append(
+                f'<line x1="16" y1="{y_off - 8}" x2="{max(max_w, w) - 16}" y2="{y_off - 8}" '
+                f'stroke="var(--border,#cfd5de)" stroke-width="1"/>'
+            )
+        title_str = f"{blk.label} — {blk.title}" if getattr(blk, "title", "") else str(blk.label)
+        sections.append(
+            f'<text x="20" y="{y_off + 18}" font-size="13" font-weight="700" '
+            f'fill="var(--text,#1e242b)">{html.escape(title_str)}</text>'
+        )
+        sections.append(f'<g transform="translate(0,{y_off + 26})">{inner}</g>')
+        max_w = max(max_w, w)
+        y_off += h + 46
+
+    total_h = max(180, y_off)
+    return "\n".join(
+        [
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {max_w} {total_h}" '
+            f'width="100%" style="max-width:{max_w}px;height:auto;font-family:ui-monospace,Consolas,monospace">',
+            "<defs>",
+            '<marker id="sfc-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
+            '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted,#5c6670)"/>',
+            "</marker>",
+            '<marker id="sfc-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
+            '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warn,#b45309)"/>',
+            "</marker>",
+            "</defs>",
+            *sections,
+            "</svg>",
+        ]
+    )

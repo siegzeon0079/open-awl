@@ -271,3 +271,39 @@ END_VAR
     assert any(e.tag == "StartPB" and e.access == "READ" and e.network == "T1 (Trans1)" for e in xref.entries)
     assert any(e.tag == "LampA" and e.access == "WRITE" and e.network == "S2 (MoveR)" for e in xref.entries)
     assert not any("394.0" in e.address for e in xref.entries)
+
+
+def test_render_graph_sheet_svg_and_export_graph_all(tmp_path: Path) -> None:
+    from open_awl.graph import render_graph_sheet_svg
+
+    empty_proj = S7Project(name="Empty", source_path="synthetic://empty")
+    assert "No S7-GRAPH blocks found" in render_graph_sheet_svg(empty_proj)
+
+    symbols = SymbolTable()
+    iface = """
+VAR
+  SINI : ARRAY [0 .. 2] OF BYTE := B#16#2, B#16#1;
+  PSTT : ARRAY [0 .. 5] OF BYTE := B#16#0, B#16#1, B#16#2, B#16#3, B#16#1, B#16#4;
+  NSTT : ARRAY [0 .. 5] OF BYTE := B#16#1, B#16#2, B#16#3, B#16#1, B#16#4, B#16#1;
+  LSTT : ARRAY [0 .. 5] OF BYTE := B#16#0, B#16#0, B#16#0, B#16#1, B#16#0, B#16#1;
+  T_CNT : BYTE := B#16#5;
+  S_CNT : BYTE := B#16#4;
+  SQ_CNT : BYTE := B#16#1;
+END_VAR
+"""
+    seq1 = parse_s7_graph(iface, raw_mc7=_build_prueba_style_mc7(), symbols=symbols, block_label="FB 1")
+    seq2 = parse_s7_graph(iface, raw_mc7=_build_prueba_style_mc7(), symbols=symbols, block_label="FB 2")
+    fb1 = CompiledBlock(block_type="FB", block_number=1, title="SeqA", language="S7-GRAPH", is_s7_graph=True, flags=["S7-GRAPH"], s7_graph=seq1)
+    fb2 = CompiledBlock(block_type="FB", block_number=2, title="SeqB", language="S7-GRAPH", is_s7_graph=True, flags=["S7-GRAPH"], s7_graph=seq2)
+    proj = S7Project(name="SheetDemo", source_path="synthetic://sheet", symbols=symbols, blocks=[fb1, fb2])
+
+    sheet = render_graph_sheet_svg(proj)
+    assert sheet.startswith("<svg ")
+    assert "FB 1 — SeqA" in sheet
+    assert "FB 2 — SeqB" in sheet
+
+    export_project(proj, tmp_path / "out")
+    assert (tmp_path / "out" / "graph" / f"{fb1.filename_stem}.svg").exists()
+    assert (tmp_path / "out" / "graph" / f"{fb2.filename_stem}.svg").exists()
+    assert (tmp_path / "out" / "graph" / "graph_all.svg").exists()
+    assert "FB 1 — SeqA" in (tmp_path / "out" / "graph" / "graph_all.svg").read_text(encoding="utf-8")

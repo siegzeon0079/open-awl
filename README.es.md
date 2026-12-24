@@ -15,7 +15,7 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 *Inspector web cliente en Pyodide WASM (`open-awl ui` / GitHub Pages) ejecutando demos sintéticos clean-room de STEP 7.*
 
 ![Informe HTML ISA-101 bilingüe de open-awl](docs/assets/isa101_dossier.png)
-*Informe HTML ISA-101 autocontenido con Explorador de Bloques, Tabla de Símbolos (`SYMLIST`), Referencias Cruzadas y Diagnóstico estático.*
+*Informe HTML ISA-101 autocontenido con búsqueda global, pestaña principal S7-GRAPH SFC, Explorador de Bloques, Tabla de Símbolos (`SYMLIST`), Referencias Cruzadas y Diagnóstico estático.*
 
 ![Visor SFC S7-GRAPH clean-room de open-awl](docs/assets/isa101_s7graph_sfc.png)
 *Diagrama SFC S7-GRAPH reconstruido de forma clean-room desde la topología, nombres y tablas de salto `JL` de `SUBBLK.DBF`.*
@@ -29,6 +29,7 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
   - `awl/*.awl` — archivos de fuente externa importables en TIA Portal (`ORGANIZATION_BLOCK`, `FUNCTION`, `FUNCTION_BLOCK`, `DATA_BLOCK`) con sustitución simbólica de operandos
   - `sources/*` — archivos fuente `.SCL` / `.AWL` copiados textualmente desde `s7asrcom/`
   - `symbols.csv` — tabla de símbolos IEC normalizada exportada desde `SYMLIST.DBF`
+  - `graph/*.svg`, `graph/*.md`, `graph/graph_all.svg` — diagramas SFC S7-GRAPH individuales y hoja combinada *clean-room*
   - `migration_report.json` y `README_EXPORT.md` — resumen de cobertura de decodificación por bloque y bloques marcados
 
 ## Características

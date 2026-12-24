@@ -298,146 +298,240 @@ _INDEX_HTML = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-awl — Client-Side STEP 7 (.s7p) Inspector</title>
 <style>
-  :root {
-    --bg: #f1f3f5;
-    --surface: #ffffff;
-    --surface-alt: #f8f9fa;
-    --border: #cfd4da;
-    --text: #1b1f23;
-    --muted: #5c6670;
-    --accent: #0066a1;
-    --ok: #1b7f4b;
+  :root, [data-theme="light"] {
+    --bg-canvas: #ECEEF2;
+    --bg-surface: #F7F8FA;
+    --bg-elevated: #FFFFFF;
+    --ink-primary: #1E242B;
+    --ink-secondary: #525D6B;
+    --border: #CFD5DE;
+    --accent-active: #2563EB;
+    --accent-active-bg: #DBEAFE;
+    --accent-error: #DC2626;
+    --accent-error-bg: #FEE2E2;
+    --accent-warn: #D97706;
+    --accent-info: #0369A1;
+    --accent-info-bg: #E0F2FE;
   }
   [data-theme="dark"] {
-    --bg: #161a1d;
-    --surface: #22272b;
-    --surface-alt: #1c2126;
-    --border: #38414a;
-    --text: #e6edf3;
-    --muted: #9aa5b1;
-    --accent: #4aa3df;
-    --ok: #3fb950;
+    --bg-canvas: #1C2026;
+    --bg-surface: #252B33;
+    --bg-elevated: #2D3540;
+    --ink-primary: #E2E6EC;
+    --ink-secondary: #98A2B3;
+    --border: #38414D;
+    --accent-active: #2563EB;
+    --accent-active-bg: rgba(37, 99, 235, 0.24);
+    --accent-error: #DC2626;
+    --accent-error-bg: rgba(220, 38, 38, 0.22);
+    --accent-warn: #D97706;
+    --accent-info: #0369A1;
+    --accent-info-bg: rgba(3, 105, 161, 0.24);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100vh;
   }
   header {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
     display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 18px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
   }
-  h1 { margin: 0; font-size: 17px; font-weight: 600; }
-  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  button, a.btn {
-    background: var(--surface-alt);
-    color: var(--text);
+  .brand { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .brand a { color: var(--accent-active); font-size: 12px; font-weight: 600; text-decoration: none; }
+  .brand a:hover { text-decoration: underline; }
+  .privacy-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border: 1px solid var(--accent-info);
+    background: var(--accent-info-bg);
+    color: var(--accent-info);
+    border-radius: 4px;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn {
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
     border: 1px solid var(--border);
     border-radius: 4px;
-    padding: 6px 10px;
-    font-size: 12px;
     cursor: pointer;
     text-decoration: none;
   }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .shell { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
-  .dropzone {
+  .btn:hover:not(:disabled) { border-color: var(--accent-active); }
+  .btn.active { border-color: var(--accent-active); background: var(--accent-active-bg); }
+  .btn.primary { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .subbar {
+    padding: 8px 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .demo-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-secondary); }
+  .drop-zone {
+    flex: 1;
+    min-width: 240px;
+    padding: 8px 12px;
     border: 2px dashed var(--border);
-    border-radius: 6px;
-    padding: 20px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--ink-secondary);
     text-align: center;
-    background: var(--surface);
+    background: var(--bg-elevated);
     cursor: pointer;
   }
-  .dropzone.dragover { border-color: var(--accent); background: var(--surface-alt); }
-  .privacy { color: var(--ok); font-size: 12px; margin-top: 6px; }
-  .demos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  #status { font-size: 12px; color: var(--muted); }
-  iframe#viewer {
-    width: 100%;
-    min-height: 680px;
+  .drop-zone.dragover { border-color: var(--accent-active); color: var(--ink-primary); }
+  .status-line { font-size: 12px; color: var(--ink-secondary); font-weight: 600; }
+  .diff-panel {
+    display: none;
+    padding: 12px 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .diff-panel.visible { display: block; }
+  .diff-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+  pre.diff-out {
+    margin: 0;
+    padding: 10px;
+    max-height: 260px;
+    overflow: auto;
+    background: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface);
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+  iframe#viewer {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: var(--bg-canvas);
   }
   footer {
-    padding: 10px 18px;
+    padding: 8px 16px;
     font-size: 11px;
-    color: var(--muted);
+    color: var(--ink-secondary);
+    background: var(--bg-surface);
     border-top: 1px solid var(--border);
   }
 </style>
 </head>
 <body>
 <header>
-  <div>
+  <div class="brand">
     <h1>open-awl</h1>
-    <div id="subtitle" style="font-size:12px;color:var(--muted)" data-i18n="subtitle"></div>
+    <a href="https://github.com/siegzeon0079/open-awl" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <span class="privacy-pill" data-i18n="privacy">100% Local in Your Browser (Pyodide WASM) — Files Never Leave Your Browser</span>
   </div>
-  <div class="controls">
-    <button id="btn-bundle" class="primary" type="button" disabled data-i18n="dlBundle"></button>
-    <button id="btn-lang" type="button">EN | ES</button>
-    <button id="btn-theme" type="button"></button>
+  <div class="toolbar">
+    <button type="button" class="btn" id="btn-toggle-diff" data-i18n="toggleDiff">Semantic Diff (2 Files)</button>
+    <button type="button" class="btn" id="btn-lang">EN / ES</button>
+    <button type="button" class="btn" id="btn-theme" data-i18n="toggleTheme">Toggle Theme</button>
   </div>
 </header>
 
-<div class="shell">
-  <div class="dropzone" id="dropzone">
+<div class="subbar">
+  <div class="demo-group">
+    <span data-i18n="demosLabel">Instant Demos:</span>
+    <button type="button" class="btn active" id="demo-traffic" data-demo="demos/traffic_light_demo.html" data-i18n="demoTraffic">Traffic Light</button>
+    <button type="button" class="btn" id="demo-conveyor" data-demo="demos/conveyor_fb_demo.html" data-i18n="demoConveyor">Conveyor FB</button>
+    <button type="button" class="btn" id="demo-graph" data-demo="demos/s7graph_sequencer_demo.html" data-i18n="demoGraph">S7-GRAPH SFC</button>
+  </div>
+  <div class="drop-zone" id="dropzone">
     <input type="file" id="file-input" accept=".zip" hidden />
-    <strong data-i18n="dropTitle"></strong>
-    <div style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="dropHint"></div>
-    <div class="privacy" data-i18n="privacy"></div>
+    <span data-i18n="dropTitle">Drop a Classic STEP 7 .zip archive here, or click to select</span>
   </div>
-
-  <div class="demos">
-    <span style="font-size:12px;color:var(--muted)" data-i18n="demosLabel"></span>
-    <button type="button" data-demo="demos/traffic_light_demo.html">Traffic Light Demo</button>
-    <button type="button" data-demo="demos/conveyor_fb_demo.html">Conveyor FB Demo</button>
-    <button type="button" data-demo="demos/s7graph_sequencer_demo.html">S7-GRAPH SFC Demo</button>
-    <span id="status"></span>
+  <div class="toolbar">
+    <button type="button" class="btn" id="dl-html" disabled data-i18n="dlHtml">Download HTML</button>
+    <button type="button" class="btn" id="dl-graph-svg" disabled>GRAPH SVG</button>
+    <button type="button" class="btn" id="dl-sarif" disabled>SARIF</button>
+    <button type="button" class="btn primary" id="btn-bundle" disabled data-i18n="exportZip">Export ZIP</button>
   </div>
-
-  <iframe id="viewer" src="demos/traffic_light_demo.html" title="open-awl dossier viewer"></iframe>
 </div>
+
+<div class="subbar" style="padding-top:4px;padding-bottom:4px;">
+  <span class="status-line" id="status"></span>
+</div>
+
+<section class="diff-panel" id="diff-panel">
+  <div class="diff-controls">
+    <label><span data-i18n="diffOld">Old:</span> <input type="file" id="diff-old" accept=".zip"></label>
+    <label><span data-i18n="diffNew">New:</span> <input type="file" id="diff-new" accept=".zip"></label>
+    <button type="button" class="btn primary" id="btn-run-diff" data-i18n="runDiff">Run Diff</button>
+    <button type="button" class="btn" id="btn-copy-diff" data-i18n="copyMd">Copy Markdown</button>
+  </div>
+  <pre class="diff-out" id="diff-output" data-i18n="diffPlaceholder">Select two .zip archives and click Run Diff.</pre>
+</section>
+
+<iframe id="viewer" src="demos/traffic_light_demo.html" title="open-awl dossier viewer"></iframe>
 
 <footer data-i18n="footer"></footer>
 
 <script>
 const I18N = {
   en: {
-    subtitle: "100% Client-Side Classic STEP 7 (.s7p) Inspector (Pyodide WASM)",
+    privacy: "100% Local in Your Browser (Pyodide WASM) — Files Never Leave Your Browser",
+    toggleDiff: "Semantic Diff (2 Files)",
+    toggleTheme: "Toggle Theme",
+    demosLabel: "Instant Demos:",
+    demoTraffic: "Traffic Light",
+    demoConveyor: "Conveyor FB",
+    demoGraph: "S7-GRAPH SFC",
     dropTitle: "Drop a Classic STEP 7 .zip archive here, or click to select",
-    dropHint: "Runs completely locally in your browser using WebAssembly.",
-    privacy: "Privacy guarantee: your project files never leave your browser.",
-    dlBundle: "Download Export Bundle (.zip)",
-    demosLabel: "Clean-room demos:",
-    dark: "Dark",
-    light: "Light",
+    dlHtml: "Download HTML",
+    exportZip: "Export ZIP",
+    diffOld: "Old:",
+    diffNew: "New:",
+    runDiff: "Run Diff",
+    copyMd: "Copy Markdown",
+    copied: "Copied",
+    diffPlaceholder: "Select two .zip archives and click Run Diff.",
+    diffNeedTwo: "Please select both Old and New .zip archives.",
+    diffRunning: "Computing semantic diff locally...",
     loadingPy: "Loading Pyodide WASM runtime...",
     parsing: "Parsing project archive locally...",
     ready: "Ready",
     footer: "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG. Siemens, SIMATIC, STEP 7, and TIA Portal are trademarks of Siemens AG."
   },
   es: {
-    subtitle: "Inspector STEP 7 Clásico (.s7p) 100% en el Navegador (Pyodide WASM)",
+    privacy: "100% Local en tu Navegador (Pyodide WASM) — Tus Archivos Nunca Salen de tu Dispositivo",
+    toggleDiff: "Diff Semántico (2 Archivos)",
+    toggleTheme: "Cambiar Tema",
+    demosLabel: "Demos Instantáneos:",
+    demoTraffic: "Semáforo (STL)",
+    demoConveyor: "Cinta FB + SCL",
+    demoGraph: "S7-GRAPH SFC",
     dropTitle: "Arrastra un archivo .zip de STEP 7 Clásico aquí, o haz clic para seleccionar",
-    dropHint: "Se ejecuta completamente en tu navegador mediante WebAssembly.",
-    privacy: "Privacidad garantizada: tus archivos nunca salen de tu navegador.",
-    dlBundle: "Descargar Paquete (.zip)",
-    demosLabel: "Demos clean-room:",
-    dark: "Oscuro",
-    light: "Claro",
+    dlHtml: "Descargar HTML",
+    exportZip: "Exportar ZIP",
+    diffOld: "Anterior:",
+    diffNew: "Nuevo:",
+    runDiff: "Ejecutar Diff",
+    copyMd: "Copiar Markdown",
+    copied: "Copiado",
+    diffPlaceholder: "Selecciona dos archivos .zip y haz clic en Ejecutar Diff.",
+    diffNeedTwo: "Selecciona ambos archivos .zip (Anterior y Nuevo).",
+    diffRunning: "Calculando diff semántico localmente...",
     loadingPy: "Cargando entorno Pyodide WASM...",
     parsing: "Analizando archivo localmente...",
     ready: "Listo",
@@ -448,7 +542,7 @@ const I18N = {
 let lang = localStorage.getItem("open-awl-lang") === "es" ? "es" : "en";
 let theme = localStorage.getItem("open-awl-theme") === "dark" ? "dark" : "light";
 let pyodideReady = null;
-let lastBundleB64 = null;
+let lastExports = null;
 let lastProjectName = "export";
 
 function syncIframe() {
@@ -464,8 +558,19 @@ function applyUi() {
     const k = el.getAttribute("data-i18n");
     if (d[k]) el.textContent = d[k];
   });
-  document.getElementById("btn-theme").textContent = theme === "dark" ? d.light : d.dark;
+  document.getElementById("btn-lang").textContent = lang === "es" ? "ES / EN" : "EN / ES";
   syncIframe();
+}
+
+function downloadText(filename, content, mime) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 async function ensurePyodide() {
@@ -506,8 +611,9 @@ import base64, json, shutil, zipfile
 from pathlib import Path
 from open_awl.project import load_project
 from open_awl.emitter import export_project
-from open_awl.graph import parse_s7_graph
+from open_awl.graph import render_graph_sheet_svg
 from open_awl.html_dossier import render_html_dossier
+from open_awl.linter import format_lint_sarif, lint_project
 
 out_dir = Path("/out_export")
 if out_dir.exists():
@@ -515,6 +621,9 @@ if out_dir.exists():
 project = load_project("/input.zip")
 export_project(project, out_dir)
 dossier_html = render_html_dossier(project, lang=UI_LANG)
+has_graph = any(b.s7_graph is not None for b in project.blocks)
+graph_svg = render_graph_sheet_svg(project) if has_graph else ""
+sarif_txt = json.dumps(format_lint_sarif(lint_project(project), source_uri=project.name), indent=2)
 
 bundle_path = Path("/bundle.zip")
 with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -525,13 +634,20 @@ with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
 json.dumps({
     "name": project.name,
     "html": dossier_html,
+    "hasGraph": has_graph,
+    "graphSvg": graph_svg,
+    "sarif": sarif_txt,
     "bundleB64": base64.b64encode(bundle_path.read_bytes()).decode("ascii"),
 })
 `);
   const res = JSON.parse(resultJson);
-  lastBundleB64 = res.bundleB64;
+  lastExports = res;
   lastProjectName = res.name || "export";
   document.getElementById("btn-bundle").disabled = false;
+  document.getElementById("dl-html").disabled = false;
+  document.getElementById("dl-sarif").disabled = false;
+  document.getElementById("dl-graph-svg").disabled = !res.hasGraph;
+  document.querySelectorAll("[data-demo]").forEach(b => b.classList.remove("active"));
   document.getElementById("viewer").removeAttribute("src");
   document.getElementById("viewer").srcdoc = res.html;
   document.getElementById("status").textContent = I18N[lang].ready + " — " + lastProjectName;
@@ -549,14 +665,24 @@ document.getElementById("btn-theme").addEventListener("click", () => {
 });
 document.querySelectorAll("[data-demo]").forEach(btn => {
   btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-demo]").forEach(b => b.classList.toggle("active", b === btn));
     const frame = document.getElementById("viewer");
     frame.removeAttribute("srcdoc");
     frame.src = btn.getAttribute("data-demo");
   });
 });
+document.getElementById("dl-html").addEventListener("click", () => {
+  if (lastExports?.html) downloadText(lastProjectName + "_dossier.html", lastExports.html, "text/html;charset=utf-8");
+});
+document.getElementById("dl-graph-svg").addEventListener("click", () => {
+  if (lastExports?.graphSvg) downloadText("graph_all.svg", lastExports.graphSvg, "image/svg+xml;charset=utf-8");
+});
+document.getElementById("dl-sarif").addEventListener("click", () => {
+  if (lastExports?.sarif) downloadText("lint.sarif", lastExports.sarif, "application/sarif+json;charset=utf-8");
+});
 document.getElementById("btn-bundle").addEventListener("click", () => {
-  if (!lastBundleB64) return;
-  const bin = atob(lastBundleB64);
+  if (!lastExports?.bundleB64) return;
+  const bin = atob(lastExports.bundleB64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
@@ -567,6 +693,41 @@ document.getElementById("btn-bundle").addEventListener("click", () => {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+});
+
+document.getElementById("btn-toggle-diff").addEventListener("click", () => {
+  const panel = document.getElementById("diff-panel");
+  const btn = document.getElementById("btn-toggle-diff");
+  const vis = panel.classList.toggle("visible");
+  btn.classList.toggle("active", vis);
+});
+document.getElementById("btn-run-diff").addEventListener("click", async () => {
+  const oldFile = document.getElementById("diff-old").files?.[0];
+  const newFile = document.getElementById("diff-new").files?.[0];
+  const out = document.getElementById("diff-output");
+  if (!oldFile || !newFile) {
+    out.textContent = I18N[lang].diffNeedTwo;
+    return;
+  }
+  out.textContent = I18N[lang].diffRunning;
+  const py = await ensurePyodide();
+  py.FS.writeFile("/diff_old.zip", new Uint8Array(await oldFile.arrayBuffer()));
+  py.FS.writeFile("/diff_new.zip", new Uint8Array(await newFile.arrayBuffer()));
+  const md = await py.runPythonAsync(`
+from open_awl.project import load_project
+from open_awl.diff import diff_projects, format_diff_markdown
+old_p = load_project("/diff_old.zip")
+new_p = load_project("/diff_new.zip")
+format_diff_markdown(diff_projects(old_p, new_p))
+`);
+  out.textContent = md;
+});
+document.getElementById("btn-copy-diff").addEventListener("click", () => {
+  const txt = document.getElementById("diff-output").textContent || "";
+  navigator.clipboard?.writeText(txt);
+  const btn = document.getElementById("btn-copy-diff");
+  btn.textContent = I18N[lang].copied;
+  setTimeout(() => { btn.textContent = I18N[lang].copyMd; }, 1200);
 });
 
 const dropzone = document.getElementById("dropzone");

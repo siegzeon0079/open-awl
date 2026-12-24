@@ -15,7 +15,7 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 *Client-side Pyodide WASM inspector shell (`open-awl ui` / GitHub Pages) running synthetic clean-room STEP 7 demos.*
 
 ![open-awl ISA-101 Bilingual HTML Dossier](docs/assets/isa101_dossier.png)
-*Self-contained ISA-101 HTML dossier with Block Explorer, Symbol Table (`SYMLIST`), Tag Cross-Reference, and Static Lint tabs.*
+*Self-contained ISA-101 HTML dossier with global search, top-level S7-GRAPH SFC tab, Block Explorer, Symbol Table (`SYMLIST`), Tag Cross-Reference, and Static Lint tabs.*
 
 ![open-awl Clean-Room S7-GRAPH SFC Viewer](docs/assets/isa101_s7graph_sfc.png)
 *Clean-room S7-GRAPH Sequential Function Chart (SFC) reconstructed directly from STEP 7 V5.x `SUBBLK.DBF` topology, names, and `JL` jump tables.*
@@ -29,6 +29,7 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
   - `awl/*.awl` — TIA-Portal-importable External Source files (`ORGANIZATION_BLOCK`, `FUNCTION`, `FUNCTION_BLOCK`, `DATA_BLOCK`) with symbolic operand substitution
   - `sources/*` — verbatim `.SCL` / `.AWL` source files recovered from `s7asrcom/`
   - `symbols.csv` — normalized IEC tag table exported from `SYMLIST.DBF`
+  - `graph/*.svg`, `graph/*.md`, `graph/graph_all.svg` — per-block and combined clean-room S7-GRAPH SFC diagrams
   - `migration_report.json` & `README_EXPORT.md` — per-block decode coverage and flagged-block summary
 
 ## Features

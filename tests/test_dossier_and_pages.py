@@ -27,6 +27,12 @@ def test_render_html_dossier_self_contained_and_bilingual(synthetic_s7p_zip: Pat
     assert "open-awl-ready" in html_en
     assert "Blocks & Sources" in html_en
     assert "Bloques y Fuentes" in html_en
+    assert "global-search" in html_en
+    assert "EN / ES" in html_en
+    assert "#ECEEF2" in html_en
+    assert "#1C2026" in html_en
+    assert "S7-GRAPH SFC" in html_en
+    assert "Secuencias S7-GRAPH" in html_en
     assert "https://cdn." not in html_en
     assert "http://" not in html_en
 
@@ -61,6 +67,14 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "never leave your browser" in index_txt.lower()
     assert "open-awl-ready" in index_txt
     assert "s7graph_sequencer_demo.html" in index_txt
+    assert "btn-toggle-diff" in index_txt
+    assert "diff-panel" in index_txt
+    assert "diff_projects" in index_txt
+    assert "dl-graph-svg" in index_txt
+    assert "dl-sarif" in index_txt
+
+    graph_demo = (site / "demos" / "s7graph_sequencer_demo.html").read_text(encoding="utf-8")
+    assert '"defaultTab": "graph"' in graph_demo
 
     with zipfile.ZipFile(site / "open_awl.zip", "r") as zf:
         names = set(zf.namelist())

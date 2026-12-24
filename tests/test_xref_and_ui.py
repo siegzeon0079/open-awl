@@ -110,6 +110,40 @@ def test_web_ui_get_and_inspect_path(synthetic_s7p_zip: Path) -> None:
             assert res["name"] == "DemoPlant"
             assert 'lang="es"' in res["html"]
             assert len(res["bundleB64"]) > 0
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/download/dossier.html") as resp:
+            assert resp.status == 200
+            assert "DemoPlant" in resp.read().decode("utf-8")
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/download/lint.sarif") as resp:
+            assert resp.status == 200
+            sarif = json.loads(resp.read().decode("utf-8"))
+            assert sarif["version"] == "2.1.0"
+
+        # Multipart /api/diff with two archives
+        boundary = "----openAwlTestBoundary"
+        zip_bytes = synthetic_s7p_zip.read_bytes()
+        mp_body = (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="old"; filename="old.zip"\r\n'
+            f"Content-Type: application/zip\r\n\r\n"
+        ).encode("utf-8") + zip_bytes + (
+            f"\r\n--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="new"; filename="new.zip"\r\n'
+            f"Content-Type: application/zip\r\n\r\n"
+        ).encode("utf-8") + zip_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+        diff_req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/diff",
+            data=mp_body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(diff_req) as resp:
+            assert resp.status == 200
+            diff_res = json.loads(resp.read().decode("utf-8"))
+            assert "diff" in diff_res
+            assert "markdown" in diff_res
     finally:
         server.shutdown()
         server.server_close()
