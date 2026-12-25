@@ -121,10 +121,10 @@ TITLE = Short synthetic rung
       =      Q 0.0
 NETWORK
 TITLE = Long synthetic rung
-      A      "Synthetic_Controller.VeryLongSyntheticOperandName"
-      A      "Synthetic_Controller.AnotherSyntheticOperand"
-      AN     "Synthetic_Controller.ReallyLongConditionName"
-      =      "Synthetic_Controller.VeryLongSyntheticOutputName"
+      A      "Synthetic_Controller.LongOperandOne"
+      A      "Synthetic_Controller.LongOperandTwo"
+      AN     "Synthetic_Controller.LongCondition"
+      =      "Synthetic_Controller.LongOutput"
 """
     results = render_block_logic_svgs(awl, mode="lad")
     svgs = [svg for _net, svg in results if svg is not None]

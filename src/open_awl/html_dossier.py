@@ -13,7 +13,7 @@ from .db_decoder import decode_db_layout
 from .emitter import render_block_awl
 from .linter import lint_project, summarize_lint
 from .logic_ast import parse_awl_networks
-from .logic_svg import render_fbd_svg, render_lad_svg
+from .logic_svg import compute_block_lad_width, render_fbd_svg, render_lad_svg
 from .plcopen import export_plcopen_xml
 from .project import S7Project
 from .st_export import export_sysmac_variables_csv, render_block_st, render_network_st
@@ -127,7 +127,9 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
             parent_fb = fb_by_num.get(blk.parent_fb) if blk.parent_fb is not None else None
             db_fields_data = [f.to_dict() for f in decode_db_layout(blk, parent_fb=parent_fb)]
         elif blk.block_type in ("OB", "FC", "FB") and blk.s7_graph is None and not blk.is_system_runtime:
-            for net in parse_awl_networks(code):
+            networks = parse_awl_networks(code)
+            block_lad_width = compute_block_lad_width(networks)
+            for net in networks:
                 is_g = bool(net.is_graphical and net.rungs)
                 logic_networks.append(
                     {
@@ -136,7 +138,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                         "isGraphical": is_g,
                         "unsupportedReason": net.unsupported_reason or "",
                         "rawAwl": net.raw_awl,
-                        "ladSvg": render_lad_svg(net) if is_g else "",
+                        "ladSvg": render_lad_svg(net, min_width=block_lad_width) if is_g else "",
                         "fbdSvg": render_fbd_svg(net) if is_g else "",
                         "stCode": render_network_st(net),
                     }

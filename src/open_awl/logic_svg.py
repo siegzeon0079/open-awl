@@ -33,6 +33,7 @@ from .logic_ast import (
 )
 
 __all__ = [
+    "compute_block_lad_width",
     "render_lad_svg",
     "render_fbd_svg",
     "render_block_logic_svgs",
@@ -520,6 +521,22 @@ def _lad_natural_width(net: ParsedNetwork) -> int:
     left_rail_x = float(_MARGIN_X + 8)
     right_rail_x = left_rail_x + rail_pad + max_cond_w + mid_gap + max_out_w + rail_pad
     return max(520, round(right_rail_x + _MARGIN_X + 8))
+
+
+def compute_block_lad_width(
+    networks: list[ParsedNetwork],
+    *,
+    min_width: int = 760,
+    outlier_cap: int = 1400,
+) -> int:
+    """Return the shared width for normal networks in a LAD block."""
+    normal_widths = [
+        width
+        for net in networks
+        if net.is_graphical and net.rungs
+        and (width := _lad_natural_width(net)) <= outlier_cap
+    ]
+    return max(min_width, max(normal_widths, default=min_width))
 
 
 def render_lad_svg(net: ParsedNetwork, theme: str = "light", min_width: int = 760) -> str:
@@ -1093,10 +1110,7 @@ def render_block_logic_svgs(
     """Parse AWL text and render each graphical network to LAD or FBD SVG."""
     nets = parse_awl_networks(awl_text)
     if mode.lower() != "fbd":
-        block_width = max(
-            760,
-            max((_lad_natural_width(net) for net in nets if net.is_graphical and net.rungs), default=760),
-        )
+        block_width = compute_block_lad_width(nets)
     result: list[tuple[ParsedNetwork, str | None]] = []
     for net in nets:
         if net.is_graphical and net.rungs:

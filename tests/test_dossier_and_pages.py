@@ -246,6 +246,53 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     assert "Non-graphical STL network" in b_stl["stCode"]
 
 
+def test_dossier_block_lad_width_ignores_extreme_outlier() -> None:
+    import json
+    import re
+
+    from open_awl.mc7 import DisassemblyResult, Instruction
+    from open_awl.project import CompiledBlock, S7Project
+    from open_awl.symbols import SymbolTable
+
+    outlier_operand = '"' + ("SyntheticOutlier" * 16) + '"'
+    instructions = [
+        Instruction(offset=0, raw=b"\x80\x00", mnemonic="A", operand="I 0.0"),
+        Instruction(offset=2, raw=b"\xA0\x00", mnemonic="=", operand="Q 0.0"),
+        Instruction(offset=4, raw=b"\x81\x00", mnemonic="A", operand="I 0.1"),
+        Instruction(offset=6, raw=b"\xA0\x00", mnemonic="=", operand="Q 0.1"),
+        Instruction(offset=8, raw=b"\x80\x00", mnemonic="A", operand=outlier_operand),
+        Instruction(offset=10, raw=b"\xA0\x00", mnemonic="=", operand="Q 0.2"),
+    ]
+    block = CompiledBlock(
+        block_type="FC",
+        block_number=1,
+        title="Synthetic LAD widths",
+        language="LAD",
+        disassembly=DisassemblyResult(instructions=instructions, decoded_count=6, unknown_count=0),
+        network_lengths=[4, 4, 4],
+        network_comments=["Short one", "Short two", "Extreme outlier"],
+    )
+    project = S7Project(
+        name="SyntheticWidthDemo",
+        source_path="synthetic://width",
+        symbols=SymbolTable(),
+        blocks=[block],
+    )
+
+    doc = render_html_dossier(project, lang="en")
+    match = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)
+    assert match is not None
+    payload = json.loads(match.group(1))
+    networks = payload["blocks"][0]["logicNetworks"]
+    widths = [
+        int(re.search(r'<svg[^>]* width="([0-9]+)"', net["ladSvg"]).group(1))
+        for net in networks
+    ]
+
+    assert widths[0] == widths[1] == 760
+    assert widths[2] > 1400
+
+
 def test_cli_export_sysmac_dir_flag(synthetic_s7p_zip: Path, tmp_path: Path) -> None:
     export_dir = tmp_path / "exp"
     sysmac_dir = tmp_path / "sysmac_bundle"

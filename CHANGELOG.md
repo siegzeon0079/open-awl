@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-25
+
+### Added
+- **Shared LAD Widths in HTML Dossiers (`A5.12b`):** Wired block-level LAD width calculation into HTML dossiers and excluded extreme-width networks from stretching normal block rungs.
+
 ## [0.6.8] - 2026-12-25
 
 ### Added
