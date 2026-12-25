@@ -24,3 +24,9 @@
 ## Wave 5 — Verbatim SCL Export & `v0.6.7` (`A5.13.1 -> A5.13.2`)
 - [x] **A5.13.1** — Include verbatim `s7asrcom/*.scl` sources in Sysmac combined ST and bundle SCL copies, HTML dossier `sysmac_program.st`, and sanitized PLCopen TC6 XML POU bodies.
 - [x] **A5.13.2** — Sync bilingual documentation, changelog, test-count references (`90`), and cut annotated tag `v0.6.7`.
+
+## Wave 6 — LAD Layout & MC7 Opcode Corrections (`v0.6.8`–`v0.6.11`)
+- [x] **A5.12 (`v0.6.8`)** — Mirrored `docs/design_guidelines.md` and fixed `1280×800` Row 2 toolbar overflow.
+- [x] **A5.12b (`v0.6.9`)** — Added shared `compute_block_lad_width(..., outlier_cap=1400)` right-rail alignment across `logic_svg.py` and `html_dossier.py`.
+- [x] **A5.12c (`v0.6.10`)** — Added edge-to-edge `100%` LAD card fill on `1920px+` monitors (`lad-svg`) and readable horizontal scroll for `> 1600px` outlier networks (`wide-svg`).
+- [x] **A5.13 (`v0.6.11`)** — Corrected MC7 `_FIXED_2BYTE` opcodes (`0xFB00 -> O`, `0x681C -> CLR`, `0x682C -> SAVE`, `0x682D -> NOT`, `0x682E -> PUSH`) and AND-before-OR ST grouping (`94 passed`).
