@@ -403,6 +403,14 @@ _INDEX_HTML = """<!DOCTYPE html>
   }
   .drop-zone.dragover { border-color: var(--accent-active); color: var(--ink-primary); }
   .status-line { font-size: 12px; color: var(--ink-secondary); font-weight: 600; }
+  @media (max-width: 1440px) {
+    header { padding: 8px 10px; }
+    .subbar { padding: 6px 10px; gap: 6px; }
+    .subbar .toolbar { gap: 4px; }
+    .subbar .btn { padding: 5px 7px; }
+    .subbar .demo-group { gap: 4px; }
+    .drop-zone { min-width: 180px; padding: 7px 8px; }
+  }
   .diff-panel {
     display: none;
     padding: 12px 16px;

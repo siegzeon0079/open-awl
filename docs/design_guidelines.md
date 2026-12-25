@@ -1,0 +1,108 @@
+# ISA-101 & IEC 61131-3 Companion Design Guidelines
+
+Canonical visual, color, layout, and schematic standard shared across the clean-room industrial automation companion suite (`open-smc2`, `open-awl`, `open-zap`, and `smc2-3d-viewer`). Every web shell, offline HTML dossier, and SVG logic/HMI renderer must conform to this specification to prevent visual drift across releases and coding agents.
+
+---
+
+## 1. ISA-101 Color Palette & Typography
+
+- **Default Theme:** ISA-101 **Light** (`data-theme="light"`), toggled via the top-right `Toggle Theme` button, persisted in `localStorage`, and pushed into the viewer `<iframe>` on every `load` event.
+- **No Ad-Hoc Hexes:** UI components and SVGs must consume these exact CSS custom properties (with the Light hex as static SVG fallback for standalone `.svg` exports).
+- **Font Stack:** `"Segoe UI", system-ui, -apple-system, Arial, sans-serif` (UI) and `ui-monospace, "Cascadia Code", Consolas, monospace` (tags, code, rung/network labels).
+
+### Canonical CSS Custom Properties
+
+| Token | Light (`:root`, `[data-theme="light"]`) | Dark (`[data-theme="dark"]`) | Usage |
+| --- | --- | --- | --- |
+| `--bg-canvas` | `#ECEEF2` | `#1C2026` | Outer page background, `12px` pane gutters, diagram outer frame |
+| `--bg-surface` | `#F7F8FA` | `#252B33` | Top header, Row 2 utility bar, tab strip, shaded card/block headers |
+| `--bg-elevated` | `#FFFFFF` | `#2D3540` | Main content panes, `BLOCK EXPLORER`, SVG diagram canvas, ST code body |
+| `--ink-primary` | `#1E242B` | `#E2E6EC` | Headings, primary labels, tag names, active text |
+| `--ink-secondary` | `#525D6B` | `#98A2B3` | Subtitles, metadata, secondary labels, static LD/FBD signal wires |
+| `--border` | `#CFD5DE` | `#38414D` | `1px` dividers, card borders, input borders, block outlines |
+| `--accent-active` | `#2563EB` | `#2563EB` | Active tab underline, primary `Download` button, coil modifiers, ST keywords |
+| `--accent-active-bg` | `#DBEAFE` | `rgba(37, 99, 235, 0.24)` | Active demo pill fill, selected `BLOCK EXPLORER` row, mode badges |
+| `--accent-error` | `#DC2626` | `#DC2626` | Error badges (`bg: #FEE2E2` light / `rgba(220, 38, 38, 0.22)` dark) |
+| `--accent-warn` | `#D97706` | `#D97706` | Warning badges, ST numeric literals (`bg: #FEF3C7` / `rgba(217, 119, 6, 0.22)`) |
+| `--accent-info` | `#0369A1` | `#0369A1` | Local-only privacy pill, resolution badges (`bg: #E0F2FE` / `rgba(3, 105, 161, 0.24)`) |
+
+---
+
+## 2. Companion Web Shell & Dossier Layout (`open-awl` Modern Reference)
+
+`open-awl`'s Block Explorer layout is the canonical modern companion UI (`open-zap` retains the older Classic single-column layout).
+
+### Outer GitHub Pages Shell (`scripts/build_pages.py`)
+1. **Top Header (`49px`, `--bg-surface`, `1px solid var(--border)` bottom):**
+   - **Left:** Project brand name, `GitHub` link, and `--accent-info` local-only WebAssembly privacy pill.
+   - **Right:** `Semantic Diff (2 Files)`, optional layout toggle (`Classic | Compact`), `EN / ES` language switch, `Toggle Theme`.
+2. **Row 2 Utility Bar (full-bleed `--bg-surface`):**
+   - **Left:** `Instant Demos` pills. The active demo pill uses the soft ISA-101 active tint (`background: var(--accent-active-bg); border-color: var(--accent-active); color: var(--accent-active); font-weight: 600;`) — never a heavy solid blue fill.
+   - **Center:** Dashed file dropzone (`Drop a ... archive here, or click to select`).
+   - **Right:** Export pills (`dossier.html`, `project.json`, `plcopen.xml`, etc.).
+3. **Viewer Frame:**
+   - Full-bleed `100%` width, zero horizontal margin or border radius.
+   - Always load dynamic/Pyodide HTML via **`Blob` URL (`URL.createObjectURL`)** — **never** `iframe.srcdoc` (prevents nested iframe Inception on `#anchor` navigation).
+
+### Inner Dossier (`html_dossier.py`)
+- **Single-Row Dossier Header:** Solution/project title & controller metadata on the left, compact rectangular KPI pills in the center, global filter input on the right.
+- **Tab Bar (`.classic-tabs`):** Flat `#2563EB` bottom-border underline on the active tab, clean `:focus-visible` ring (no black browser focus outline on mouse click). Right-aligned global view switcher (`Default | All LAD | All FBD`) is **visible only when the `POUs` tab is active** and hidden on non-POU tabs (`NA-HMI`, `Global Variables`, `Hardware & Motion`, `3D Scene`, etc.).
+- **No Redundant Second Filter Bar:** Classic mode opens directly into the 2-pane `--bg-canvas` (`12px` gutter) workspace (`BLOCK EXPLORER` left + POU detail pane right) without duplicating the header filter.
+- **POU Header (`.pou-head`):** POU name, kind/language badges on the left; per-POU segmented `LAD | FBD` switcher and metadata right-aligned on the **same header row** (no extra standalone `[LAD] [FBD]` row above `Rung 0`).
+- **Rung & Screen Card Headers:** Shaded `--bg-surface` strip with title/comment left, mode/dimension badges + neutral outline `Copy SVG` button + primary `#2563EB` `Download SVG` button right (EN/ES synced).
+- **ST Source Cards (`.st-card`):** Open directly in the detail pane (never collapsed inside `<details>`) with stdlib syntax highlighting (`.st-kw`, `.st-cmt`, `.st-num`) and `Copy` (outline) + `Download .st` (primary `#2563EB`) buttons.
+
+---
+
+## 3. IEC 61131-3 LD & FBD SVG Representation Rules (Hard Contract)
+
+All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_renderer.py`) must adhere strictly to **IEC 61131-3**:
+
+1. **Uniform Signal Wire Color:**
+   - Every static offline signal wire in both LD and FBD uses **one consistent neutral wire color** (`var(--svg-wire, #525D6B)` light / `#98A2B3` dark). Never mix grey and blue wire segments on the same rung.
+2. **Baked-In SVG Schematic Header Banner:**
+   - Every emitted LD/FBD SVG includes a self-contained `44px` shaded header strip (`#E8EDF3` light / `#252B33` dark, `1px` `#CBD5E1` / `#38414D` divider) with `Rung N — <comment>` left and a solid `#2563EB` `LAD` or `FBD` pill right, so copied/downloaded `.svg` files match `open-awl` 1:1.
+3. **Zero-Gap Contacts, Power Rails & Coils (IEC 61131-3 LD):**
+   - Enforce a consistent minimum LAD canvas width (`MIN_LAD_WIDTH >= 760`, growing only when a rung exceeds it) so all right power rails align vertically down the page.
+   - Connect horizontal LD power wires **flush** to the left and right vertical contact bars (`24px` tall, `2px` `--ink-primary`) with **zero whitespace gap**.
+   - Right-align trailing output coils near the right power rail with a clean horizontal power bus connecting from the preceding contact or box.
+   - Render coils using **curved SVG `<path>` arcs** `(` and `)` connected **flush** to the outer arc midpoints (zero gap) — **never** literal text parentheses `( )` or `(R)`. Place optional modifiers (`S`, `R`, `/`, `P`, `N`) centered inside the arcs in `#2563EB` (dark `#60A5FA`).
+4. **LD & FBD Function / Function Block Boxes:**
+   - Crisp `1.5px` dark-slate border (`#525D6B` light / `#98A2B3` dark) with a shaded header band (`#E2E8F0` light / `#333C48` dark) containing the block/function type name. For Function Block instances, place the instance name centered **above** the box.
+   - **Pin Alignment (Critical):** Horizontal power/signal wires MUST align vertically with the **`EN` (left) and `ENO` (right) pin row** (and any formal parameter pins). **Never** attach a wire to the header divider line.
+   - Apply the same IEC 61131-3 shaded-header + `EN`/`ENO` pin box structure in both LD and FBD (never downgrade an FBD block to a bare rounded pill).
+5. **FBD Gates & Negation (IEC 61131-3 FBD):**
+   - **No redundant 1-input `&` or `>=1` gates.** A single contact or signal feeds the target block/output directly via a wire.
+   - Negated inputs use an **IEC inversion bubble (`<circle>`)** tangent to the target input pin — never a `"NOT "` text prefix.
+6. **FBD Output Assignment Boxes (`=`, `S`, `R`, `/=`, `P`, `N`):**
+   - Render as **single-body rectangular boxes** (`1.5px #525D6B` border, no empty top header strip) with the operator (`=`, `S`, `R`, `/=`, `P`, `N`) centered inside and the target tag name centered cleanly **above** the box.
+   - Connect the incoming signal wire (and optional inversion bubble `<circle>`) to the **vertical midpoint** of the box's left edge.
+7. **XML Validity:**
+   - Every emitted SVG must parse cleanly via `xml.etree.ElementTree.fromstring()` and carry explicit numeric `width`, `height`, and `viewBox` attributes.
+
+---
+
+## 4. HMI Screen Wireframe SVG Rules (`hmi_svg.py`)
+
+- **Geometric Shapes:** Render `Triangle` / `Arrow` controls as `<polygon>`, `Ellipse` / `Circle` as `<ellipse>`, and `Line` as `<line>` with `<title>` hover tooltips only — never stamp truncated names like `"Tria..."` inside shapes.
+- **Grouping Frames:** Suppress centered text labels on uncaptioned `Rectangle` and `Container` controls (`not ctrl.text`) so generic frame names (`Rectangle0`..`RectangleN`) never collide with child controls (retain `<title>` tooltip).
+- **Readable Captions:** Use adaptive font sizing (`11.0px` standard, `9.5px` compact when `height < 30`) with clipped 2-line `<tspan>` word wrapping on controls tall enough (`height >= 34`), strictly bounded by a per-control `<clipPath>`.
+- **Screen Card Header:** Display screen name, `W × H` badge, control count badge, `Copy SVG` (outline), and `Download SVG` (primary `#2563EB`).
+
+---
+
+## 5. Footer, Legal Disclaimer & Cache Busting
+
+- **Single Slim Pages Footer:** `font-size: 10.5px; line-height: 1.3; padding: 6px 14px; white-space: nowrap;` (wrapping gracefully only below `1100px`), sitting cleanly on a single ~`27px` line at `1440px` in both English and Spanish.
+  - **Left:** Bilingual EN/ES clean-room MIT & trademark non-affiliation disclaimer.
+  - **Right:** Companion links (`open-zap · open-awl · smc2-3d-viewer` / siblings).
+- **No Double Footer:** Inner dossier `.footer` auto-hides when embedded (`window.parent && window.parent !== window`), while remaining visible in standalone offline exported `.html` dossiers.
+- **Cache Busting (Mandatory):** `scripts/build_pages.py` must compute a short SHA-256 build hash of the Python bundle `.zip` and inject `?v=<hash>` with `{ cache: 'no-store' }` on the bundle `fetch(...)` and `?v=<hash>` on all EN/ES `demos/*.html` loads.
+
+---
+
+## 6. Pre-Coding & Visual Verification Gate
+
+1. **Read-Only Sibling Reference:** Agents may inspect sibling repos (`open-awl`, `open-zap`, `open-smc2`) to verify exact CSS/SVG conventions, with **zero edits** outside the active target repository.
+2. **Automated Checks:** `ruff check`, `python -m compileall` (Python 3.11+ compatibility — no backslashes inside f-string `{...}`), `pytest`, `build_pages.py --out _site`, and `node --check` on embedded scripts.
+3. **Visual Audit (`1440×900` Headless Chromium):** Verify Light, Dark, and Spanish (`ES`) renders across LAD, FBD, ST, HMI, and Footer with zero JS runtime errors and zero horizontal overflow before tagging a release.

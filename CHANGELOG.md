@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-25
+
+### Added
+- **Aligned LAD Block Rails (`A5.12`):** Added block-uniform LAD SVG sizing and right power-rail alignment for short and long networks, with wrapping support for the pages utility bar and synchronized canonical design guidelines.
+
 ## [0.6.7] - 2026-12-24
 
 ### Added

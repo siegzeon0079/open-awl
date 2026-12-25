@@ -503,7 +503,26 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
     return _LadBox(w=total_w, h=h, pin_y=pin_y, draw=_draw_timer)
 
 
-def render_lad_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
+def _lad_natural_width(net: ParsedNetwork) -> int:
+    if not net.is_graphical or not net.rungs:
+        return 520
+
+    rail_pad = 22.0
+    mid_gap = 28.0
+    max_cond_w = 0.0
+    max_out_w = 0.0
+    for rung in net.rungs:
+        cond_box = _measure_lad_node(rung.condition) if rung.condition is not None else None
+        out_boxes = [_measure_lad_output(o) for o in rung.outputs]
+        max_cond_w = max(max_cond_w, cond_box.w if cond_box else 32.0)
+        max_out_w = max(max_out_w, max((ob.w for ob in out_boxes), default=84.0))
+
+    left_rail_x = float(_MARGIN_X + 8)
+    right_rail_x = left_rail_x + rail_pad + max_cond_w + mid_gap + max_out_w + rail_pad
+    return max(520, round(right_rail_x + _MARGIN_X + 8))
+
+
+def render_lad_svg(net: ParsedNetwork, theme: str = "light", min_width: int = 760) -> str:
     """Render a graphical :class:`ParsedNetwork` as an IEC 61131-3 LAD SVG."""
     if not net.is_graphical or not net.rungs:
         return ""
@@ -528,7 +547,8 @@ def render_lad_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
 
     left_rail_x = float(_MARGIN_X + 8)
     right_rail_x = left_rail_x + rail_pad + max_cond_w + mid_gap + max_out_w + rail_pad
-    svg_w = max(520, int(round(right_rail_x + _MARGIN_X + 8)))
+    natural_width = max(520, round(right_rail_x + _MARGIN_X + 8))
+    svg_w = max(natural_width, min_width)
     right_rail_x = float(svg_w - _MARGIN_X - 8)
 
     y_cursor = float(_HEADER_H + 18)
@@ -1071,11 +1091,19 @@ def render_block_logic_svgs(
     theme: str = "light",
 ) -> list[tuple[ParsedNetwork, str | None]]:
     """Parse AWL text and render each graphical network to LAD or FBD SVG."""
-    renderer = render_fbd_svg if mode.lower() == "fbd" else render_lad_svg
+    nets = parse_awl_networks(awl_text)
+    if mode.lower() != "fbd":
+        block_width = max(
+            760,
+            max((_lad_natural_width(net) for net in nets if net.is_graphical and net.rungs), default=760),
+        )
     result: list[tuple[ParsedNetwork, str | None]] = []
-    for net in parse_awl_networks(awl_text):
+    for net in nets:
         if net.is_graphical and net.rungs:
-            result.append((net, renderer(net, theme=theme)))
+            if mode.lower() == "fbd":
+                result.append((net, render_fbd_svg(net, theme=theme)))
+            else:
+                result.append((net, render_lad_svg(net, theme=theme, min_width=block_width)))
         else:
             result.append((net, None))
     return result

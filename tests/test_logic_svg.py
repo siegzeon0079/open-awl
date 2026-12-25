@@ -107,11 +107,42 @@ TITLE = Simple Coil
     assert lad_res[0][1] is None
     assert lad_res[1][1] is not None
     _assert_valid_standalone_svg(lad_res[1][1])
-
     fbd_res = render_block_logic_svgs(awl, mode="fbd")
     assert fbd_res[0][1] is None
     assert fbd_res[1][1] is not None
     _assert_valid_standalone_svg(fbd_res[1][1])
+
+
+def test_block_lad_networks_share_width_and_right_rails() -> None:
+    awl = """
+NETWORK
+TITLE = Short synthetic rung
+      A      I 0.0
+      =      Q 0.0
+NETWORK
+TITLE = Long synthetic rung
+      A      "Synthetic_Controller.VeryLongSyntheticOperandName"
+      A      "Synthetic_Controller.AnotherSyntheticOperand"
+      AN     "Synthetic_Controller.ReallyLongConditionName"
+      =      "Synthetic_Controller.VeryLongSyntheticOutputName"
+"""
+    results = render_block_logic_svgs(awl, mode="lad")
+    svgs = [svg for _net, svg in results if svg is not None]
+    assert len(svgs) == 2
+
+    roots = [_assert_valid_standalone_svg(svg) for svg in svgs]
+    widths = [root.attrib["width"] for root in roots]
+    assert len(set(widths)) == 1
+
+    rail_xs: list[list[str]] = []
+    for root in roots:
+        rail_xs.append([
+            el.attrib["x1"]
+            for el in root.iter()
+            if el.attrib.get("class") == "rail"
+        ])
+    assert all(len(xs) == 2 for xs in rail_xs)
+    assert all(xs[1] == rail_xs[0][1] for xs in rail_xs)
 
 
 def test_fbd_single_contact_to_coil_continuous_straight_wire() -> None:
