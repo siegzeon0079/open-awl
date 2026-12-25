@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.11] - 2026-12-25
+
+### Fixed
+- **MC7 AND-before-OR Opcode Decode (`A5.13`):** Corrected standalone `0xFB00` to `O`, fixed 0x68xx accumulator/control opcode mappings, and ensured AND-before-OR branches render with explicit Structured Text grouping.
+
 ## [0.6.10] - 2026-12-25
 
 ### Added

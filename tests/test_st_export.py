@@ -35,7 +35,7 @@ TITLE = Interlock Logic
     nw = parse_awl_networks(awl)[0]
     st = render_network_st(nw)
     assert "(* Network 01 — Interlock Logic *)" in st
-    assert "Q 0.0 := I 0.0 AND NOT I 0.1 OR NOT (I 0.2 OR I 0.3);" in st
+    assert "Q 0.0 := (I 0.0 AND NOT I 0.1) OR NOT (I 0.2 OR I 0.3);" in st
     assert "IF M 0.0 THEN" in st
     assert "    Q 0.1 := TRUE;" in st
     assert "IF M 0.1 THEN" in st

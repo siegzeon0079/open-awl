@@ -212,7 +212,7 @@ def _render_expr(
         parts: list[str] = []
         for ch in node.children:
             rendered = _render_expr(ch, pre_stmts, seen_edges)
-            if _prec(ch) < my_prec:
+            if (isinstance(node, Or) and isinstance(ch, And)) or _prec(ch) < my_prec:
                 parts.append(f"({rendered})")
             else:
                 parts.append(rendered)

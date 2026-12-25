@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from open_awl.mc7 import disassemble, format_s5time
+from open_awl.logic_ast import And, Or, parse_awl_networks
+from open_awl.logic_ast import Not as NotNode
+from open_awl.st_export import render_network_st
 from open_awl.symbols import SymbolEntry, SymbolTable
 
 from conftest import sample_mc7_program
@@ -81,7 +84,7 @@ def test_real_s7_mc7_opcodes_and_local_temps() -> None:
         0x3D, 0x01,                          # CALL FC 1
         0x10, 0x03,                          # BLD 3
         0x41, 0x60, 0x00, 0x14,              # = L 20.0
-        0x68, 0x1C,                          # SAVE
+        0x68, 0x1C,                          # CLR
         0xFF, 0xFF,                          # NOP 1
     ])
     result = disassemble(bytecode)
@@ -106,7 +109,7 @@ def test_real_s7_mc7_opcodes_and_local_temps() -> None:
         "CALL   FC 1",
         "BLD    3",
         "=      L 20.0",
-        "SAVE",
+        "CLR",
         "NOP    1",
     ]
 
@@ -132,8 +135,8 @@ def test_fb_db_math_counters_and_extended_bits() -> None:
         0x60, 0x10,              # ITD
         0x60, 0x11,              # DTR
         0x60, 0x13,              # SQRT
-        0x68, 0x2E,              # NEGR
-        0x68, 0x2C,              # CLR
+        0x68, 0x2E,                          # PUSH
+        0x68, 0x2C,                          # SAVE
         0x00, 0x14, 0x02, 0x5D,  # A I 605.4
         0x60, 0x04,              # *I
         0x13, 0x16,              # T MW 22
@@ -161,8 +164,8 @@ def test_fb_db_math_counters_and_extended_bits() -> None:
         "ITD",
         "DTR",
         "SQRT",
-        "NEGR",
-        "CLR",
+        "PUSH",
+        "SAVE",
         "A      I 605.4",
         "*I",
         "T      MW 22",
@@ -189,6 +192,36 @@ def test_instance_db_load_transfer_opcodes() -> None:
         "T      DIW 12",
         "T      DID 512",
     ]
+
+
+def test_standalone_or_and_accumulator_control_opcodes() -> None:
+    bytecode = bytes([
+        0x83, 0x03,              # A M 3.3
+        0xE7, 0x3B,              # AN I 59.7
+        0x82, 0x28,              # A M 40.2
+        0xFB, 0x00,              # O
+        0x83, 0x03,              # A M 3.3
+        0xC7, 0x3B,              # A I 59.7
+        0x99, 0xBB,              # = M 187.1
+        0x68, 0x1C,              # CLR
+        0x68, 0x2C,              # SAVE
+        0x68, 0x2D,              # NOT
+        0x68, 0x2E,              # PUSH
+    ])
+    result = disassemble(bytecode)
+    lines = result.to_awl_lines()
+    assert lines[3] == "O"
+    assert lines[7:] == ["CLR", "SAVE", "NOT", "PUSH"]
+
+    awl = "NETWORK\n" + "\n".join(f"      {line}" for line in lines[:7])
+    network = parse_awl_networks(awl)[0]
+    condition = network.rungs[0].condition
+    assert isinstance(condition, Or)
+    assert all(isinstance(branch, And) for branch in condition.children)
+    assert not any(isinstance(node, NotNode) for node in condition.children)
+
+    st = render_network_st(network)
+    assert "(M 3.3 AND NOT I 59.7 AND M 40.2) OR (M 3.3 AND I 59.7)" in st
 
 
 def test_iec_time_load_and_dint_comparisons() -> None:
