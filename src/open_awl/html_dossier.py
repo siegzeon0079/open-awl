@@ -659,7 +659,8 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
 </head>
 <body>
 <script>
-  try {{ if (window.self !== window.top) document.documentElement.classList.add('embedded', 'in-iframe'); }} catch (_) {{ document.documentElement.classList.add('embedded', 'in-iframe'); }}
+  try {{ if (window.self !== window.top) {{ document.documentElement.classList.add('in-iframe'); }} }} catch (e) {{ document.documentElement.classList.add('in-iframe'); }}
+  try {{ if (window.self !== window.top) document.documentElement.classList.add('embedded'); }} catch (_) {{ document.documentElement.classList.add('embedded'); }}
   try {{
     const savedTheme = localStorage.getItem('open-awl-theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {{
@@ -947,7 +948,7 @@ const I18N = {{
     bulkAllFbdTip: "Show all graphical networks as FBD (STL-only falls back to AWL)",
     bulkAllStTip: "Show all blocks as IEC 61131-3 Structured Text",
     bulkAllAwlTip: "Show all blocks as AWL",
-    footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen."
+    footer: "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio, and PLCopen are trademarks of their respective owners."
   }},
   es: {{
     subtitle: "Informe ISA-101 open-awl",
@@ -1025,7 +1026,7 @@ const I18N = {{
     bulkAllFbdTip: "Mostrar todas las redes gráficas en FBD (solo STL vuelve a AWL)",
     bulkAllStTip: "Mostrar todos los bloques en Texto Estructurado IEC 61131-3",
     bulkAllAwlTip: "Mostrar todos los bloques en AWL",
-    footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen."
+    footer: "open-awl es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio y PLCopen son marcas comerciales de sus respectivos propietarios."
   }}
 }};
 

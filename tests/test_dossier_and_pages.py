@@ -27,8 +27,8 @@ def test_render_html_dossier_self_contained_and_bilingual(synthetic_s7p_zip: Pat
     assert "open-awl-ready" in html_en
     assert ".in-iframe footer" in html_en
     assert "window.self !== window.top" in html_en
-    assert "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen." in html_en
-    assert "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen." in html_en
+    assert "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio, and PLCopen are trademarks of their respective owners." in html_en
+    assert "open-awl es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio y PLCopen son marcas comerciales de sus respectivos propietarios." in html_en
     assert "Blocks & Sources" in html_en
     assert "Bloques y Fuentes" in html_en
     assert "global-search" in html_en
@@ -52,6 +52,35 @@ def test_render_html_dossier_self_contained_and_bilingual(synthetic_s7p_zip: Pat
 
     html_es = render_html_dossier(project, lang="es")
     assert 'lang="es"' in html_es
+
+
+def test_disclaimer_footer_and_iframe_dedup(synthetic_s7p_zip: Path, tmp_path: Path) -> None:
+    project = load_project(synthetic_s7p_zip)
+    dossier_en = render_html_dossier(project, lang="en")
+    dossier_es = render_html_dossier(project, lang="es")
+
+    for dossier_html in (dossier_en, dossier_es):
+        assert "Siemens AG" in dossier_html
+        assert "OMRON Corporation" in dossier_html
+        assert "Sysmac Studio" in dossier_html
+        assert "PLCopen" in dossier_html
+        assert ".in-iframe footer" in dossier_html
+        assert "display: none" in dossier_html
+        assert "window.self !== window.top" in dossier_html
+
+    en_footer = "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio, and PLCopen are trademarks of their respective owners."
+    es_footer = "open-awl es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio y PLCopen son marcas comerciales de sus respectivos propietarios."
+    assert en_footer in dossier_en
+    assert es_footer in dossier_es
+
+    build_pages_source = (REPO_ROOT / "scripts" / "build_pages.py").read_text(encoding="utf-8")
+    assert en_footer in build_pages_source
+    assert es_footer in build_pages_source
+
+    site = build_site(tmp_path / "_site")
+    index_html = (site / "index.html").read_text(encoding="utf-8")
+    assert en_footer in index_html
+    assert es_footer in index_html
 
 
 def test_cli_dossier_and_export_html_flag(synthetic_s7p_zip: Path, tmp_path: Path) -> None:

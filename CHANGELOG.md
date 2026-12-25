@@ -7,8 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-- **Iframe Footer Deduplication & Unified Clean-Room Disclaimer (`A5.9.4`):** Hid the inner dossier `<footer>` when embedded inside an iframe (`.in-iframe footer { display: none; }`) while keeping it visible in standalone `dossier.html`, and updated bilingual EN/ES disclaimer footers across `open_awl.html_dossier` and `scripts/build_pages.py` to cover Siemens AG, OMRON Corporation / Sysmac Studio, and PLCopen trademarks.
+### Changed
+- **Bilingual Siemens/OMRON/PLCopen Disclaimer Footer & Iframe Dedup (`A5.9.4`):** Unified the clean-room trademark disclaimer across the GitHub Pages shell and standalone dossiers, including bilingual Siemens AG, OMRON Corporation / Sysmac Studio, and PLCopen wording, and hid the inner dossier `<footer>` when embedded in the Pages iframe.
 
 ### Added
 - **Dedicated `Sysmac Migration` & `PLCopen XML` Dossier Tabs + `sysmac_migration.zip` (`A5.9.3`):** Added top-level bilingual **`Sysmac Migration`** / **`Migración Sysmac`** (sub-tabs for `sysmac_program.st`, `variables.csv`, and `migration_checklist.md` with Copy/Download) and **`PLCopen XML`** (scrollable `plcopen.xml` preview with Copy/Download) tabs to `open_awl.html_dossier`, plus a `#dl-sysmac-zip` (`sysmac_migration.zip`) download button in `scripts/build_pages.py`.
