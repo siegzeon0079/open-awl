@@ -11,6 +11,7 @@ from .diff import diff_projects, format_diff_markdown
 from .emitter import export_project
 from .html_dossier import render_html_dossier
 from .linter import format_lint_markdown, format_lint_sarif, lint_project, summarize_lint
+from .plcopen import export_plcopen_xml
 from .project import load_project
 from .st_export import export_sysmac_bundle
 from .web_ui import serve_ui
@@ -91,6 +92,11 @@ def _cmd_export(args: argparse.Namespace) -> int:
             f"  Sysmac bundle: {bundle['out_dir']} "
             f"({len(bundle['st_files'])} .st files, {bundle['variables_csv'].name})"
         )
+    if args.plcopen:
+        plcopen_path = Path(args.plcopen)
+        plcopen_path.parent.mkdir(parents=True, exist_ok=True)
+        plcopen_path.write_text(export_plcopen_xml(project), encoding="utf-8")
+        print(f"  PLCopen XML: {plcopen_path}")
     return 0
 
 
@@ -303,6 +309,11 @@ def build_parser() -> argparse.ArgumentParser:
         dest="sysmac_dir",
         default="",
         help="Also export Sysmac Studio bundle (variables.csv + st/*.st).",
+    )
+    p_export.add_argument(
+        "--plcopen",
+        default="",
+        help="Also export PLCopen TC6 XML file to the specified path.",
     )
     p_export.set_defaults(func=_cmd_export)
 

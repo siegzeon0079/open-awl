@@ -466,6 +466,7 @@ _INDEX_HTML = """<!DOCTYPE html>
     <button type="button" class="btn" id="dl-html" disabled>dossier.html</button>
     <button type="button" class="btn" id="dl-graph-svg" disabled>graph_all.svg</button>
     <button type="button" class="btn" id="dl-sarif" disabled>lint.sarif</button>
+    <button type="button" class="btn" id="dl-plcopen" disabled>plcopen.xml</button>
     <button type="button" class="btn" id="btn-bundle" disabled>export.zip</button>
   </div>
 </div>
@@ -621,6 +622,7 @@ from open_awl.emitter import export_project
 from open_awl.graph import render_graph_sheet_svg
 from open_awl.html_dossier import render_html_dossier
 from open_awl.linter import format_lint_sarif, lint_project
+from open_awl.plcopen import export_plcopen_xml
 
 out_dir = Path("/out_export")
 if out_dir.exists():
@@ -633,6 +635,7 @@ dossier_html = render_html_dossier(project, lang=UI_LANG)
 has_graph = any(b.s7_graph is not None for b in project.blocks)
 graph_svg = render_graph_sheet_svg(project) if has_graph else ""
 sarif_txt = json.dumps(format_lint_sarif(lint_project(project), source_uri=project.name), indent=2)
+plcopen_xml = export_plcopen_xml(project)
 
 bundle_path = Path("/bundle.zip")
 with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -646,6 +649,7 @@ json.dumps({
     "hasGraph": has_graph,
     "graphSvg": graph_svg,
     "sarif": sarif_txt,
+    "plcopenXml": plcopen_xml,
     "bundleB64": base64.b64encode(bundle_path.read_bytes()).decode("ascii"),
 })
 `);
@@ -655,6 +659,7 @@ json.dumps({
   document.getElementById("btn-bundle").disabled = false;
   document.getElementById("dl-html").disabled = false;
   document.getElementById("dl-sarif").disabled = false;
+  document.getElementById("dl-plcopen").disabled = false;
   document.getElementById("dl-graph-svg").disabled = !res.hasGraph;
   document.querySelectorAll("[data-demo]").forEach(b => b.classList.remove("active"));
   document.getElementById("viewer").removeAttribute("src");
@@ -680,7 +685,7 @@ document.querySelectorAll("[data-demo]").forEach(btn => {
     const frame = document.getElementById("viewer");
     frame.removeAttribute("srcdoc");
     frame.src = btn.getAttribute("data-demo");
-    ["dl-html", "dl-graph-svg", "dl-sarif", "btn-bundle"].forEach(id => {
+    ["dl-html", "dl-graph-svg", "dl-sarif", "dl-plcopen", "btn-bundle"].forEach(id => {
       document.getElementById(id).disabled = true;
     });
     const statusEl = document.getElementById("status");
@@ -696,6 +701,9 @@ document.getElementById("dl-graph-svg").addEventListener("click", () => {
 });
 document.getElementById("dl-sarif").addEventListener("click", () => {
   if (lastExports?.sarif) downloadText("lint.sarif", lastExports.sarif, "application/sarif+json;charset=utf-8");
+});
+document.getElementById("dl-plcopen").addEventListener("click", () => {
+  if (lastExports?.plcopenXml) downloadText(lastProjectName + "_plcopen.xml", lastExports.plcopenXml, "application/xml;charset=utf-8");
 });
 document.getElementById("btn-bundle").addEventListener("click", () => {
   if (!lastExports?.bundleB64) return;
