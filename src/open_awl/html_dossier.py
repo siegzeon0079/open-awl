@@ -494,6 +494,12 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   .seg-btn:last-child {{ border-right: none; }}
   .seg-btn.active {{ background: var(--accent); color: #fff; }}
   .seg-btn:disabled {{ opacity: 0.45; cursor: not-allowed; }}
+  .bulk-view-toggle {{
+    margin-left: auto;
+    align-self: center;
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }}
   .logic-card {{
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -591,6 +597,12 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   <button class="tab" data-tab="symbols" type="button" data-i18n="tabSymbols"></button>
   <button class="tab" data-tab="xref" type="button" data-i18n="tabXref"></button>
   <button class="tab" data-tab="lint" type="button" data-i18n="tabLint"></button>
+  <div class="seg-toggle bulk-view-toggle" id="bulk-view-toggle" role="group" aria-label="View all networks as">
+    <button class="seg-btn active" id="bulk-view-default" data-bulk-view="default" type="button">Default</button>
+    <button class="seg-btn" id="bulk-view-lad" data-bulk-view="lad" type="button">All LAD</button>
+    <button class="seg-btn" id="bulk-view-fbd" data-bulk-view="fbd" type="button">All FBD</button>
+    <button class="seg-btn" id="bulk-view-awl" data-bulk-view="awl" type="button">All AWL</button>
+  </div>
 </nav>
 
 <main>
@@ -783,6 +795,14 @@ const I18N = {{
     viewLad: "LAD",
     viewFbd: "FBD",
     viewAwl: "AWL",
+    bulkDefault: "Default",
+    bulkAllLad: "All LAD",
+    bulkAllFbd: "All FBD",
+    bulkAllAwl: "All AWL",
+    bulkDefaultTip: "Restore each block's default view",
+    bulkAllLadTip: "Show all graphical networks as LAD (STL-only falls back to AWL)",
+    bulkAllFbdTip: "Show all graphical networks as FBD (STL-only falls back to AWL)",
+    bulkAllAwlTip: "Show all blocks as AWL",
     footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
   }},
   es: {{
@@ -844,6 +864,14 @@ const I18N = {{
     viewLad: "LAD",
     viewFbd: "FBD",
     viewAwl: "AWL",
+    bulkDefault: "Por defecto",
+    bulkAllLad: "Todo LAD",
+    bulkAllFbd: "Todo FBD",
+    bulkAllAwl: "Todo AWL",
+    bulkDefaultTip: "Restaurar la vista por defecto de cada bloque",
+    bulkAllLadTip: "Mostrar todas las redes gráficas en LAD (solo STL vuelve a AWL)",
+    bulkAllFbdTip: "Mostrar todas las redes gráficas en FBD (solo STL vuelve a AWL)",
+    bulkAllAwlTip: "Mostrar todos los bloques en AWL",
     footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG."
   }}
 }};
@@ -856,8 +884,41 @@ try {{
 let activeBlockIdx = 0;
 let lastBlockIdx = -1;
 let activeLogicView = "awl";
+let bulkViewMode = "default";
+const blockViewOverrides = {{}};
 let activeLintSev = "ALL";
 let activeTab = DATA.defaultTab || "blocks";
+
+function resolveLogicView(blk, idx) {{
+  const hasLogic = !blk.isSystemRuntime && Array.isArray(blk.logicNetworks) && blk.logicNetworks.length > 0;
+  if (!hasLogic) return "awl";
+  const canGraph = Boolean(blk.hasGraphicalLogic);
+  const override = blockViewOverrides[idx];
+  const candidate = override || (bulkViewMode !== "default" ? bulkViewMode : (blk.defaultView || "awl"));
+  if (!canGraph && (candidate === "lad" || candidate === "fbd")) return "awl";
+  return candidate;
+}}
+
+function syncBulkToggle() {{
+  const wrap = document.getElementById("bulk-view-toggle");
+  if (!wrap) return;
+  const d = I18N[lang];
+  const meta = {{
+    default: [d.bulkDefault, d.bulkDefaultTip],
+    lad: [d.bulkAllLad, d.bulkAllLadTip],
+    fbd: [d.bulkAllFbd, d.bulkAllFbdTip],
+    awl: [d.bulkAllAwl, d.bulkAllAwlTip],
+  }};
+  wrap.querySelectorAll(".seg-btn").forEach(btn => {{
+    const mode = btn.dataset.bulkView;
+    const entry = meta[mode];
+    if (entry) {{
+      btn.textContent = entry[0];
+      btn.title = entry[1];
+    }}
+    btn.classList.toggle("active", mode === bulkViewMode);
+  }});
+}}
 
 function getGlobalQuery() {{
   return (document.getElementById("global-search")?.value || "").trim().toLowerCase();
@@ -1028,8 +1089,10 @@ function renderBlocks() {{
   const hasLogicNets = !active.isSystemRuntime && Array.isArray(active.logicNetworks) && active.logicNetworks.length > 0;
 
   if (lastBlockIdx !== activeBlockIdx) {{
-    activeLogicView = hasLogicNets ? (active.defaultView || "awl") : "awl";
+    activeLogicView = resolveLogicView(active, activeBlockIdx);
     lastBlockIdx = activeBlockIdx;
+  }} else {{
+    activeLogicView = resolveLogicView(active, activeBlockIdx);
   }}
 
   if (hasLogicNets) {{
@@ -1052,6 +1115,7 @@ function renderBlocks() {{
     toggleEl.querySelectorAll(".seg-btn").forEach(btn => {{
       btn.onclick = () => {{
         if (btn.disabled) return;
+        blockViewOverrides[activeBlockIdx] = btn.dataset.view;
         activeLogicView = btn.dataset.view;
         renderBlocks();
       }};
@@ -1310,6 +1374,7 @@ function applyLanguage() {{
   document.getElementById("btn-theme").textContent = isDark ? dict.light : dict.dark;
   renderKpis();
   renderTabCounts();
+  syncBulkToggle();
   renderBlocks();
   renderGraphTab();
   renderSymbols();
@@ -1332,6 +1397,14 @@ document.getElementById("btn-theme").addEventListener("click", () => {{
 document.querySelectorAll(".tab").forEach(tab => {{
   tab.addEventListener("click", () => {{
     switchTab(tab.dataset.tab);
+  }});
+}});
+document.querySelectorAll("#bulk-view-toggle .seg-btn").forEach(btn => {{
+  btn.addEventListener("click", () => {{
+    bulkViewMode = btn.dataset.bulkView || "default";
+    for (const k of Object.keys(blockViewOverrides)) delete blockViewOverrides[k];
+    syncBulkToggle();
+    renderBlocks();
   }});
 }});
 document.getElementById("global-search").addEventListener("input", applyGlobalSearch);

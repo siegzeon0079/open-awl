@@ -454,9 +454,9 @@ _INDEX_HTML = """<!DOCTYPE html>
 <div class="subbar">
   <div class="demo-group">
     <span data-i18n="demosLabel">Instant Demos:</span>
-    <button type="button" class="btn active" id="demo-traffic" data-demo="demos/traffic_light_demo.html" data-i18n="demoTraffic">Traffic Light</button>
-    <button type="button" class="btn" id="demo-conveyor" data-demo="demos/conveyor_fb_demo.html" data-i18n="demoConveyor">Conveyor FB</button>
-    <button type="button" class="btn" id="demo-graph" data-demo="demos/s7graph_sequencer_demo.html" data-i18n="demoGraph">S7-GRAPH SFC</button>
+    <button type="button" class="btn active" id="demo-traffic" data-demo="demos/traffic_light_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoTraffic">Traffic Light</button>
+    <button type="button" class="btn" id="demo-conveyor" data-demo="demos/conveyor_fb_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoConveyor">Conveyor FB</button>
+    <button type="button" class="btn" id="demo-graph" data-demo="demos/s7graph_sequencer_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoGraph">S7-GRAPH SFC</button>
   </div>
   <div class="drop-zone" id="dropzone">
     <input type="file" id="file-input" accept=".zip" hidden />
@@ -484,7 +484,7 @@ _INDEX_HTML = """<!DOCTYPE html>
   <pre class="diff-out" id="diff-output" data-i18n="diffPlaceholder">Select two .zip archives and click Run Diff.</pre>
 </section>
 
-<iframe id="viewer" src="demos/traffic_light_demo.html" title="open-awl dossier viewer"></iframe>
+<iframe id="viewer" src="demos/traffic_light_demo.html?v=__DEMO_BUILD_HASH__" title="open-awl dossier viewer"></iframe>
 
 <footer data-i18n="footer"></footer>
 
@@ -787,21 +787,22 @@ def build_site(out_dir: str | Path = REPO_ROOT / "_site") -> Path:
 
     zip_path = site / "open_awl.zip"
     _package_open_awl_zip(zip_path)
-    zip_hash = hashlib.sha256(zip_path.read_bytes()).hexdigest()[:8]
+    zip_bytes = zip_path.read_bytes()
+    zip_hash = hashlib.sha256(zip_bytes).hexdigest()[:8]
+
+    demo_files = [
+        ("traffic_light_demo.html", render_html_dossier(_build_traffic_light_demo(), lang="en")),
+        ("conveyor_fb_demo.html", render_html_dossier(_build_conveyor_fb_demo(), lang="en")),
+        ("s7graph_sequencer_demo.html", render_html_dossier(_build_s7graph_sequencer_demo(), lang="en")),
+    ]
+    h = hashlib.sha256(zip_bytes)
+    for fname, content in demo_files:
+        (demos / fname).write_text(content, encoding="utf-8")
+        h.update(content.encode("utf-8"))
+    demo_hash = h.hexdigest()[:8]
+
     (site / "index.html").write_text(
-        _INDEX_HTML.replace("__OPEN_AWL_ZIP_HASH__", zip_hash),
-        encoding="utf-8",
-    )
-    (demos / "traffic_light_demo.html").write_text(
-        render_html_dossier(_build_traffic_light_demo(), lang="en"),
-        encoding="utf-8",
-    )
-    (demos / "conveyor_fb_demo.html").write_text(
-        render_html_dossier(_build_conveyor_fb_demo(), lang="en"),
-        encoding="utf-8",
-    )
-    (demos / "s7graph_sequencer_demo.html").write_text(
-        render_html_dossier(_build_s7graph_sequencer_demo(), lang="en"),
+        _INDEX_HTML.replace("__OPEN_AWL_ZIP_HASH__", zip_hash).replace("__DEMO_BUILD_HASH__", demo_hash),
         encoding="utf-8",
     )
     return site

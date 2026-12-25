@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-24
+
 ### Added
+- **Counter, Edge Contact & Comparator AST Nodes (`A5.7.1`):** Extended `open_awl.logic_ast` with frozen `CounterBox` (`CU`/`CD`, `L C#...` + `S`), `EdgeContact` (`FP`/`FN`), and `CompareBox` (`==I`, `<>I`, `>I`, `<I`, `>=I`, `<=I`, plus `D`/`R` variants) while keeping unsupported STL instructions honestly flagged as non-graphical.
 - **LAD/FBD SVG Rendering for Counters, Edge Contacts & Comparators (`A5.7.2`):** Updated `render_lad_svg()` and `render_fbd_svg()` in `open_awl.logic_svg` to render `EdgeContact` (`| P |` / `| N |` in LAD, compact `P`/`N` block in FBD), `CompareBox` (row-0 inline comparator with `IN1`/`IN2` operands in LAD, `in_x_offset`-aligned comparator box in FBD), and `CounterBox` (`CU`/`CD`/`S` header, `counter` label, optional `PV` preset pin with `in_x_offset` in FBD) across light and dark themes, preserving zero wire gaps and numeric `width`/`height`/`viewBox`.
+- **Dossier Bulk View Switcher & Demo Iframe Cache-Busting (`A5.7.3`):** Added the bilingual **`Default | All LAD | All FBD | All AWL`** `.bulk-view-toggle` segmented control to `open_awl.html_dossier` (with per-block overrides and honest STL fallback), appended `?v=<hash>` cache-busting query strings to instant demo URLs and `<iframe id="viewer">` in `scripts/build_pages.py`, recaptured clean-room `docs/assets/isa101_web_ui.png` and `docs/assets/isa101_dossier.png` screenshots, and synced bilingual docs.
 
 ## [0.6.1] - 2026-12-24
 

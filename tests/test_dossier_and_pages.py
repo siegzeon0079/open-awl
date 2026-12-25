@@ -80,6 +80,10 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert re.search(r"open_awl\.zip\?v=[0-9a-f]{8}", index_txt)
     assert "open-awl-ready" in index_txt
     assert "s7graph_sequencer_demo.html" in index_txt
+    assert re.search(r'data-demo="demos/traffic_light_demo\.html\?v=[0-9a-f]{8}"', index_txt)
+    assert re.search(r'data-demo="demos/conveyor_fb_demo\.html\?v=[0-9a-f]{8}"', index_txt)
+    assert re.search(r'data-demo="demos/s7graph_sequencer_demo\.html\?v=[0-9a-f]{8}"', index_txt)
+    assert re.search(r'<iframe id="viewer" src="demos/traffic_light_demo\.html\?v=[0-9a-f]{8}"', index_txt)
     assert "btn-toggle-diff" in index_txt
     assert "diff-panel" in index_txt
     assert "diff_projects" in index_txt
@@ -144,6 +148,21 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     assert "btn-view-lad" in doc
     assert "btn-view-fbd" in doc
     assert "btn-view-awl" in doc
+    assert "bulk-view-toggle" in doc
+    assert "data-bulk-view=\"default\"" in doc
+    assert "data-bulk-view=\"lad\"" in doc
+    assert "data-bulk-view=\"fbd\"" in doc
+    assert "data-bulk-view=\"awl\"" in doc
+    assert "All LAD" in doc
+    assert "All FBD" in doc
+    assert "All AWL" in doc
+    assert "Todo LAD" in doc
+    assert "Todo FBD" in doc
+    assert "Todo AWL" in doc
+    assert "Por defecto" in doc
+    assert "resolveLogicView" in doc
+    assert "syncBulkToggle" in doc
+    assert "blockViewOverrides" in doc
     assert "Solo STL" in doc
 
     m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)
