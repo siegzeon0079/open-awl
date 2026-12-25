@@ -13,7 +13,7 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 
 **Live Browser Inspector (100% client-side, Pyodide WASM):** https://siegzeon0079.github.io/open-awl/
 
-> **Non-Affiliation Notice:** `open-awl` is an independent, clean-room open-source project and is **not** affiliated with, sponsored by, or endorsed by Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH, and TIA Portal are trademarks or registered trademarks of Siemens AG.
+> **Non-Affiliation Notice:** `open-awl` is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio, and PLCopen are trademarks of their respective owners.
 
 ![open-awl Client-Side Browser Inspector (Pyodide WASM)](docs/assets/isa101_web_ui.png)
 *Client-side Pyodide WASM inspector shell (`open-awl ui` / GitHub Pages) running synthetic clean-room STEP 7 demos.*
@@ -51,7 +51,7 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 - **Unified Tag Cross-Reference (`open_awl.xref`)** — correlates `.awl`, verbatim `.scl`, and S7-GRAPH tag reads/writes into a unified cross-reference table (Markdown or JSON).
 - **Semantic Diff & Static PLC Linter (`open_awl.diff`, `open_awl.linter`)** — computes block-level semantic diffs between two projects and runs six static analysis rules (`OA001`–`OA006`) with Markdown, JSON, and SARIF 2.1.0 export.
 - **IEC 61131-3 ST, Sysmac & PLCopen TC6 XML Export (`open_awl.st_export`, `open_awl.plcopen`)** — translates parsed graphical networks into IEC 61131-3 Structured Text (`render_network_st`, `render_block_st`, honest commented STL fallback for non-graphical networks), exports Sysmac Studio variable CSV + `.st` bundles (`--sysmac-dir`), and emits valid PLCopen TC6 XML (`tc6_0201`) via `--plcopen` and the Pages `plcopen.xml` button.
-- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers with toggleable per-block **`LAD | FBD | ST | AWL`** and responsive dossier-level **`Default | All LAD | All FBD | All ST | All AWL`** views, dark-mode-aware LAD/FBD SVG rendering with straight `Or`-branch coil rails (`open_awl.logic_ast`, `open_awl.logic_svg` covering bit logic, timers, `CounterBox`, `EdgeContact`, and `CompareBox`, with honest `STL-only` fallback for pointer/jump networks), serves a zero-dependency localhost inspector (`open-awl ui`), and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `export.zip` downloads.
+- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers with toggleable per-block **`LAD | FBD | ST | AWL`**, responsive dossier-level **`Default | All LAD | All FBD | All ST | All AWL`** views, dedicated **`Sysmac Migration`** (ST, variables CSV, and migration checklist sub-tabs) and **`PLCopen XML`** tabs, and dark-mode-aware LAD/FBD SVG rendering with straight `Or`-branch coil rails (`open_awl.logic_ast`, `open_awl.logic_svg` covering bit logic, timers, `CounterBox`, `EdgeContact`, and `CompareBox`, with honest `STL-only` fallback for pointer/jump networks). It serves a zero-dependency localhost inspector (`open-awl ui`) and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `sysmac_migration.zip` / `export.zip` downloads (including the Pages `#dl-sysmac-zip` toolbar button). The unified bilingual Siemens/OMRON/PLCopen disclaimer is shared by Pages and standalone dossiers, while the inner dossier footer is deduplicated when displayed in the Pages iframe.
 
 ## Installation
 
@@ -114,6 +114,8 @@ open-awl batch path/to/projects -o out/batch
 ```bash
 pytest
 ```
+
+Current suite: 76 passing tests.
 
 ## Documentation & Contributing
 

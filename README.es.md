@@ -13,7 +13,7 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 
 **Inspector en el Navegador (100% en cliente, Pyodide WASM):** https://siegzeon0079.github.io/open-awl/
 
-> **Aviso de No Afiliación:** `open-awl` es un proyecto independiente de código abierto (*clean-room*) y **no** está afiliado, patrocinado ni respaldado por Siemens AG. Siemens, SIMATIC, STEP 7, S7-300, S7-400, S7-GRAPH y TIA Portal son marcas comerciales o marcas registradas de Siemens AG.
+> **Aviso de No Afiliación:** `open-awl` es un proyecto independiente de código abierto (*clean-room*) y no está afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio y PLCopen son marcas comerciales de sus respectivos propietarios.
 
 ![Inspector web de open-awl en el navegador (Pyodide WASM)](docs/assets/isa101_web_ui.png)
 *Inspector web cliente en Pyodide WASM (`open-awl ui` / GitHub Pages) ejecutando demos sintéticos clean-room de STEP 7.*
@@ -51,7 +51,7 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 - **Referencias Cruzadas Unificadas (`open_awl.xref`)** — correlaciona lecturas/escrituras de etiquetas entre `.awl`, `.scl` originales y S7-GRAPH en una tabla unificada (Markdown o JSON).
 - **Diff Semántico y Analizador Estático PLC (`open_awl.diff`, `open_awl.linter`)** — calcula diferencias semánticas entre dos proyectos y ejecuta seis reglas de análisis estático (`OA001`–`OA006`) con exportación a Markdown, JSON y SARIF 2.1.0.
 - **Exportación ST IEC 61131-3, Sysmac y PLCopen TC6 XML (`open_awl.st_export`, `open_awl.plcopen`)** — traduce redes gráficas a Structured Text IEC 61131-3 (`render_network_st`, `render_block_st`, respaldo honesto STL comentado para redes no gráficas), exporta paquetes Sysmac Studio con CSV de variables + `.st` (`--sysmac-dir`), y genera PLCopen TC6 XML válido (`tc6_0201`) vía `--plcopen` y el botón `plcopen.xml` en Pages.
-- **Informe HTML Bilingüe e Inspectores Web (`open_awl.html_dossier`, `open_awl.web_ui`)** — genera informes HTML ISA-101 `EN / ES` independientes con visualización intercambiable por bloque **`LAD | FBD | ST | AWL`** y selector global adaptable **`Por defecto | Todo LAD | Todo FBD | Todo ST | Todo AWL`**, renderizado SVG LAD/FBD adaptado a modo oscuro con rieles de bobina rectos en ramas `Or` (`open_awl.logic_ast`, `open_awl.logic_svg` con soporte para lógica de bits, temporizadores, `CounterBox`, `EdgeContact` y `CompareBox`, y respaldo honesto `Solo STL` para redes con punteros/saltos), ofrece un inspector local sin dependencias (`open-awl ui`) y alimenta el inspector 100% cliente en GitHub Pages (Pyodide WASM) con Diff Semántico de 2 archivos y descargas de `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `export.zip`.
+- **Informe HTML Bilingüe e Inspectores Web (`open_awl.html_dossier`, `open_awl.web_ui`)** — genera informes HTML ISA-101 `EN / ES` independientes con visualización intercambiable por bloque **`LAD | FBD | ST | AWL`**, selector global adaptable **`Por defecto | Todo LAD | Todo FBD | Todo ST | Todo AWL`**, pestañas dedicadas **`Sysmac Migration`** (subpestañas de ST, CSV de variables y lista de migración) y **`PLCopen XML`**, y renderizado SVG LAD/FBD adaptado a modo oscuro con rieles de bobina rectos en ramas `Or` (`open_awl.logic_ast`, `open_awl.logic_svg` con soporte para lógica de bits, temporizadores, `CounterBox`, `EdgeContact` y `CompareBox`, y respaldo honesto `Solo STL` para redes con punteros/saltos). Ofrece un inspector local sin dependencias (`open-awl ui`) y alimenta el inspector 100% cliente en GitHub Pages (Pyodide WASM) con Diff Semántico de 2 archivos y descargas de `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `sysmac_migration.zip` / `export.zip` (incluido el botón de la barra Pages `#dl-sysmac-zip`). El aviso bilingüe unificado de Siemens/OMRON/PLCopen se comparte entre Pages y los informes independientes, mientras que el pie interno del informe se omite cuando se muestra dentro del iframe de Pages.
 
 ## Instalación
 
@@ -114,6 +114,8 @@ open-awl batch ruta/a/proyectos -o out/lote
 ```bash
 pytest
 ```
+
+Suite actual: 76 pruebas aprobadas.
 
 ## Documentación y Contribuciones
 
