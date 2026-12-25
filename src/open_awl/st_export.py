@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from .db_decoder import decode_db_layout
 from .emitter import render_block_awl
 from .logic_ast import (
     And,
@@ -372,7 +373,7 @@ def export_sysmac_variables_csv(symbols: SymbolTable) -> str:
 
 
 def export_sysmac_bundle(project: S7Project, out_dir: str | Path) -> dict[str, Any]:
-    """Export IEC 61131-3 ``.st`` files and Sysmac ``variables.csv`` for a project."""
+    """Export IEC 61131-3 ``.st`` files, Sysmac ``variables.csv``, and optional ``db_values.csv``."""
     dest = Path(out_dir)
     st_dir = dest / "st"
     st_dir.mkdir(parents=True, exist_ok=True)
@@ -387,8 +388,29 @@ def export_sysmac_bundle(project: S7Project, out_dir: str | Path) -> dict[str, A
             out_path.write_text(render_block_st(blk, project.symbols), encoding="utf-8")
             st_files.append(out_path)
 
+    fb_by_num = {b.block_number: b for b in project.blocks if b.block_type == "FB"}
+    db_rows: list[list[str]] = []
+    for blk in project.blocks:
+        if blk.block_type != "DB":
+            continue
+        parent_fb = fb_by_num.get(blk.parent_fb) if blk.parent_fb is not None else None
+        for f in decode_db_layout(blk, parent_fb=parent_fb):
+            db_rows.append(
+                [blk.label, f.address, f.section, f.name, f.data_type, f.initial_value, f.actual_value]
+            )
+
+    db_values_csv: Path | None = None
+    if db_rows:
+        buf = io.StringIO()
+        writer = csv.writer(buf, lineterminator="\n")
+        writer.writerow(["Block", "Address", "Section", "Name", "Type", "Initial", "Actual"])
+        writer.writerows(db_rows)
+        db_values_csv = dest / "db_values.csv"
+        db_values_csv.write_text(buf.getvalue(), encoding="utf-8")
+
     return {
         "out_dir": dest,
         "variables_csv": variables_csv,
         "st_files": st_files,
+        "db_values_csv": db_values_csv,
     }

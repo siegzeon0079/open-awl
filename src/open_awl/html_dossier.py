@@ -9,6 +9,7 @@ import json
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from .db_decoder import decode_db_layout
 from .emitter import render_block_awl
 from .linter import lint_project, summarize_lint
 from .logic_ast import parse_awl_networks
@@ -116,11 +117,16 @@ def _build_sysmac_checklist_md(project: S7Project, blocks_data: list[dict[str, A
 def _build_payload(project: S7Project) -> dict[str, Any]:
     blocks_data: list[dict[str, Any]] = []
     sysmac_st_parts: list[str] = []
+    fb_by_num = {b.block_number: b for b in project.blocks if b.block_type == "FB"}
     for blk in project.blocks:
         code = render_block_awl(blk, project.symbols)
         logic_networks: list[dict[str, Any]] = []
         st_code = ""
-        if blk.block_type in ("OB", "FC", "FB") and blk.s7_graph is None and not blk.is_system_runtime:
+        db_fields_data: list[dict[str, Any]] = []
+        if blk.block_type == "DB":
+            parent_fb = fb_by_num.get(blk.parent_fb) if blk.parent_fb is not None else None
+            db_fields_data = [f.to_dict() for f in decode_db_layout(blk, parent_fb=parent_fb)]
+        elif blk.block_type in ("OB", "FC", "FB") and blk.s7_graph is None and not blk.is_system_runtime:
             for net in parse_awl_networks(code):
                 is_g = bool(net.is_graphical and net.rungs)
                 logic_networks.append(
@@ -168,6 +174,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                 "logicNetworks": logic_networks,
                 "hasGraphicalLogic": has_graphical_logic,
                 "defaultView": default_view,
+                "dbFields": db_fields_data,
                 "s7Graph": blk.s7_graph.to_dict() if blk.s7_graph is not None else None,
                 "s7GraphSvg": blk.s7_graph.to_svg() if blk.s7_graph is not None else "",
             }
@@ -741,6 +748,10 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
           <div style="overflow-x:auto;margin-top:8px" id="graph-table-wrap"></div>
         </details>
       </div>
+      <div id="db-panel" class="hidden" style="border-bottom:1px solid var(--border);padding:12px;background:var(--surface)">
+        <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px" data-i18n="dbValuesTitle"></div>
+        <div style="overflow-x:auto;max-height:420px;overflow-y:auto" id="db-table-wrap"></div>
+      </div>
       <div id="logic-view-panel" class="hidden" style="padding:12px;background:var(--surface);overflow:auto;max-height:680px"></div>
       <pre class="code" id="code-view"></pre>
     </section>
@@ -936,6 +947,12 @@ const I18N = {{
     viewAwl: "AWL",
     viewStTip: "IEC 61131-3 Structured Text",
     viewAwlTip: "Classic STEP 7 STL/AWL",
+    dbValuesTitle: "Decoded Data Block Values (Initial & Actual)",
+    colDbAddr: "Address",
+    colDbName: "Name",
+    colDbType: "Type",
+    colDbInit: "Initial",
+    colDbActual: "Actual",
     copySt: "Copy ST",
     dlSt: "Download .st",
     bulkDefault: "Default",
@@ -1014,6 +1031,12 @@ const I18N = {{
     viewAwl: "AWL",
     viewStTip: "Texto Estructurado IEC 61131-3",
     viewAwlTip: "STL/AWL de STEP 7 Clásico",
+    dbValuesTitle: "Valores Decodificados del Bloque de Datos (Inicial y Actual)",
+    colDbAddr: "Dirección",
+    colDbName: "Nombre",
+    colDbType: "Tipo",
+    colDbInit: "Inicial",
+    colDbActual: "Actual",
     copySt: "Copiar ST",
     dlSt: "Descargar .st",
     bulkDefault: "Por defecto",
@@ -1260,6 +1283,38 @@ function renderBlocks() {{
     graphPanel.classList.add("hidden");
     document.getElementById("graph-svg-wrap").innerHTML = "";
     document.getElementById("graph-table-wrap").innerHTML = "";
+  }}
+  const dbPanel = document.getElementById("db-panel");
+  const dbTableWrap = document.getElementById("db-table-wrap");
+  if (dbPanel && dbTableWrap) {{
+    if (Array.isArray(active.dbFields) && active.dbFields.length > 0) {{
+      dbPanel.classList.remove("hidden");
+      let dtbl = '<table><thead><tr>' +
+        '<th>' + esc(dMeta.colDbAddr) + '</th>' +
+        '<th>' + esc(dMeta.colDbName) + '</th>' +
+        '<th>' + esc(dMeta.colDbType) + '</th>' +
+        '<th>' + esc(dMeta.colDbInit) + '</th>' +
+        '<th>' + esc(dMeta.colDbActual) + '</th>' +
+        '</tr></thead><tbody>';
+      dtbl += active.dbFields.map(f => {{
+        const initV = f.initialValue || "";
+        const actV = f.actualValue || "";
+        const diff = initV !== "" && actV !== "" && initV !== actV;
+        const rowStyle = diff ? ' style="background:rgba(245,158,11,0.12)"' : "";
+        return '<tr' + rowStyle + '>' +
+          '<td><code>' + esc(f.address) + '</code></td>' +
+          '<td><code>' + esc(f.name) + '</code></td>' +
+          '<td><code>' + esc(f.dataType) + '</code></td>' +
+          '<td><code>' + esc(initV || "—") + '</code></td>' +
+          '<td><code>' + esc(actV || "—") + '</code></td>' +
+          '</tr>';
+      }}).join("");
+      dtbl += '</tbody></table>';
+      dbTableWrap.innerHTML = dtbl;
+    }} else {{
+      dbPanel.classList.add("hidden");
+      dbTableWrap.innerHTML = "";
+    }}
   }}
   const runtimePanel = document.getElementById("runtime-panel");
   const codeViewEl = document.getElementById("code-view");
