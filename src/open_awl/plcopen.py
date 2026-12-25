@@ -6,6 +6,7 @@ to IEC 61131-3 ST) into well-formed, stdlib-only PLCopen TC6 XML.
 
 from __future__ import annotations
 
+import re
 from xml.etree import ElementTree as ET
 
 from . import __version__
@@ -72,6 +73,15 @@ def _append_doc(parent: ET.Element, text: str) -> None:
     p_el.text = text
 
 
+def _sanitize_scl_pou_name(filename: str) -> str:
+    stem = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+    stem = re.sub(r"\.[Ss][Cc][Ll]$", "", stem)
+    stem = re.sub(r"[^A-Za-z0-9_.-]", "_", stem)
+    if not stem or not re.match(r"[A-Za-z_]", stem):
+        stem = f"POU_{stem}" if stem else "POU_SCL"
+    return f"SCL_{stem}"
+
+
 def export_plcopen_xml(project: S7Project) -> str:
     """Export an :class:`S7Project` to well-formed PLCopen TC6 XML (``tc6_0201``)."""
     root = ET.Element(_tc6("project"))
@@ -123,6 +133,32 @@ def export_plcopen_xml(project: S7Project) -> str:
         doc_parts = [part.strip() for part in (blk.title, blk.comment) if part and part.strip()]
         if doc_parts:
             _append_doc(pou_el, " — ".join(doc_parts))
+
+    used_scl_names: set[str] = set()
+    for source in project.verbatim_sources:
+        if source.extension.lower() != ".scl":
+            continue
+        pou_name = _sanitize_scl_pou_name(source.filename)
+        base_name = pou_name
+        suffix = 2
+        while pou_name in used_scl_names:
+            pou_name = f"{base_name}_{suffix}"
+            suffix += 1
+        used_scl_names.add(pou_name)
+
+        pou_el = ET.SubElement(
+            pous_el,
+            _tc6("pou"),
+            {"name": pou_name, "pouType": "program"},
+        )
+        ET.SubElement(pou_el, _tc6("interface"))
+        body_el = ET.SubElement(pou_el, _tc6("body"))
+        st_el = ET.SubElement(body_el, _tc6("ST"))
+        p_el = ET.SubElement(st_el, _xhtml("p"))
+        p_el.text = (
+            f"(* Verbatim STEP 7 SCL Source: {source.filename} *)\n"
+            f"{source.content}"
+        )
 
     instances_el = ET.SubElement(root, _tc6("instances"))
     configs_el = ET.SubElement(instances_el, _tc6("configurations"))

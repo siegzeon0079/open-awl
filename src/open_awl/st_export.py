@@ -41,6 +41,7 @@ from .symbols import SymbolTable
 __all__ = [
     "render_network_st",
     "render_block_st",
+    "render_project_st",
     "export_sysmac_variables_csv",
     "export_sysmac_bundle",
 ]
@@ -372,6 +373,23 @@ def export_sysmac_variables_csv(symbols: SymbolTable) -> str:
     return buf.getvalue()
 
 
+def render_project_st(project: S7Project) -> str:
+    """Render executable project blocks and verbatim STEP 7 SCL sources."""
+    parts: list[str] = []
+    for blk in project.blocks:
+        if blk.block_type in ("OB", "FC", "FB") and blk.s7_graph is None and not blk.is_system_runtime:
+            rendered = render_block_st(blk, project.symbols).rstrip()
+            if rendered:
+                parts.append(rendered)
+    for source in project.verbatim_sources:
+        if source.extension.lower() != ".scl":
+            continue
+        parts.append(
+            f"(* Verbatim STEP 7 SCL Source: {source.filename} *)\n{source.content.rstrip()}"
+        )
+    return "\n\n".join(parts) + ("\n" if parts else "")
+
+
 def export_sysmac_bundle(project: S7Project, out_dir: str | Path) -> dict[str, Any]:
     """Export IEC 61131-3 ``.st`` files, Sysmac ``variables.csv``, and optional ``db_values.csv``."""
     dest = Path(out_dir)
@@ -387,6 +405,29 @@ def export_sysmac_bundle(project: S7Project, out_dir: str | Path) -> dict[str, A
             out_path = st_dir / f"{blk.filename_stem}.st"
             out_path.write_text(render_block_st(blk, project.symbols), encoding="utf-8")
             st_files.append(out_path)
+
+    scl_sources = [source for source in project.verbatim_sources if source.extension.lower() == ".scl"]
+    scl_dir: Path | None = None
+    scl_files: list[Path] = []
+    sysmac_program_st: Path | None = None
+    if scl_sources:
+        sysmac_program_st = dest / "sysmac_program.st"
+        sysmac_program_st.write_text(render_project_st(project), encoding="utf-8")
+        scl_dir = dest / "scl"
+        scl_dir.mkdir(parents=True, exist_ok=True)
+        used_names: set[str] = set()
+        for source in scl_sources:
+            filename = Path(source.filename).name or "source.scl"
+            candidate = filename
+            suffix = 2
+            while candidate.lower() in used_names:
+                stem = Path(filename).stem
+                candidate = f"{stem}_{suffix}{Path(filename).suffix}"
+                suffix += 1
+            used_names.add(candidate.lower())
+            out_path = scl_dir / candidate
+            out_path.write_text(source.content, encoding="utf-8")
+            scl_files.append(out_path)
 
     fb_by_num = {b.block_number: b for b in project.blocks if b.block_type == "FB"}
     db_rows: list[list[str]] = []
@@ -408,9 +449,13 @@ def export_sysmac_bundle(project: S7Project, out_dir: str | Path) -> dict[str, A
         db_values_csv = dest / "db_values.csv"
         db_values_csv.write_text(buf.getvalue(), encoding="utf-8")
 
-    return {
+    result: dict[str, Any] = {
         "out_dir": dest,
         "variables_csv": variables_csv,
         "st_files": st_files,
         "db_values_csv": db_values_csv,
     }
+    if scl_sources:
+        result["sysmac_program_st"] = sysmac_program_st
+        result["scl_files"] = scl_files
+    return result

@@ -180,6 +180,12 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
             }
         )
 
+    for source in project.verbatim_sources:
+        if source.extension.lower() == ".scl":
+            sysmac_st_parts.append(
+                f"(* Verbatim STEP 7 SCL Source: {source.filename} *)\n{source.content.rstrip()}"
+            )
+
     for idx, src in enumerate(project.verbatim_sources):
         blocks_data.append(
             {
