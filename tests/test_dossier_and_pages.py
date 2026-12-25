@@ -293,6 +293,40 @@ def test_dossier_block_lad_width_ignores_extreme_outlier() -> None:
     assert widths[2] > 1400
 
 
+def test_dossier_svg_classes_and_wide_layout_css() -> None:
+    from open_awl.logic_ast import parse_awl_networks
+    from open_awl.logic_svg import render_fbd_svg, render_lad_svg
+    from open_awl.project import S7Project
+    from open_awl.symbols import SymbolTable
+
+    normal = parse_awl_networks(
+        "NETWORK\nTITLE = Normal\n      A      I 0.0\n      =      Q 0.0\n"
+    )[0]
+    wide = parse_awl_networks(
+        "NETWORK\nTITLE = Wide\n"
+        + "".join(f'      A      "Synthetic_Wide_{idx}"\n' for idx in range(30))
+        + "      =      Q 0.0\n"
+    )[0]
+
+    normal_svg = render_lad_svg(normal)
+    wide_svg = render_lad_svg(wide)
+    fbd_svg = render_fbd_svg(normal)
+    assert 'class="logic-svg lad-svg"' in normal_svg
+    assert 'class="logic-svg lad-svg wide-svg"' in wide_svg
+    assert 'class="logic-svg fbd-svg"' in fbd_svg
+
+    project = S7Project(
+        name="SyntheticLayoutDemo",
+        source_path="synthetic://layout",
+        symbols=SymbolTable(),
+        blocks=[],
+    )
+    doc = render_html_dossier(project, lang="en")
+    assert ".logic-svg-wrap svg.lad-svg { display: block; width: 100%; height: auto; }" in doc
+    assert ".logic-svg-wrap svg.lad-svg.wide-svg" in doc
+    assert "max-width: none" in doc
+
+
 def test_cli_export_sysmac_dir_flag(synthetic_s7p_zip: Path, tmp_path: Path) -> None:
     export_dir = tmp_path / "exp"
     sysmac_dir = tmp_path / "sysmac_bundle"

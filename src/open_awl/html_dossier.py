@@ -613,6 +613,9 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     padding: 10px;
     background: var(--code-bg);
   }}
+  .logic-svg-wrap svg.lad-svg {{ display: block; width: 100%; height: auto; }}
+  .logic-svg-wrap svg.lad-svg.wide-svg {{ display: block; width: auto; min-width: 100%; max-width: none; height: auto; }}
+  .logic-svg-wrap svg.fbd-svg {{ display: block; max-width: 100%; height: auto; }}
   [data-theme="dark"] .logic-svg-wrap svg .bg {{ fill: var(--svg-bg); }}
   [data-theme="dark"] .logic-svg-wrap svg .hdr-bg {{ fill: var(--svg-hdr-bg); }}
   [data-theme="dark"] .logic-svg-wrap svg .hdr-line {{ stroke: var(--svg-hdr-line); }}

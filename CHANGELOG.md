@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.10] - 2026-12-25
+
+### Added
+- **Wide LAD Dossier Layout (`A5.12c`):** Added semantic LAD/FBD SVG classes and responsive dossier CSS so normal LAD networks fill their cards and ultra-wide LAD networks scroll horizontally.
+
 ## [0.6.9] - 2026-12-25
 
 ### Added

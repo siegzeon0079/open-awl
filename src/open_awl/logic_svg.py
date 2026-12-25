@@ -96,9 +96,13 @@ def _theme_css(theme: str) -> str:
 def _svg_open(width: int, height: int, css: str, title: str, badge: str) -> list[str]:
     badge_w = max(36, int(len(badge) * 7.5 + 14))
     badge_x = max(_MARGIN_X, width - _MARGIN_X - badge_w)
+    if badge == "LAD":
+        svg_class = "logic-svg lad-svg wide-svg" if width > 1600 else "logic-svg lad-svg"
+    else:
+        svg_class = "logic-svg fbd-svg"
     return [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" style="max-width:100%;height:auto">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" class="{svg_class}" '
+        f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         f"<defs><style><![CDATA[{css}]]></style></defs>",
         f'<rect class="bg" x="0" y="0" width="{width}" height="{height}" />',
         f'<rect class="hdr-bg" x="0" y="0" width="{width}" height="{_HEADER_H}" />',
