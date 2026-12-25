@@ -9,4 +9,4 @@
 - [x] **A5.8.1** — Add `src/open_awl/st_export.py` (`render_network_st`, `render_block_st`, `export_sysmac_variables_csv`, `export_sysmac_bundle`) converting graphical AST nodes into IEC 61131-3 ST with honest commented STL fallbacks and Sysmac variable CSV export, plus unit tests in `tests/test_st_export.py`.
 - [x] **A5.8.2** — Wire the `ST` view tab and download hooks into `src/open_awl/html_dossier.py` and `scripts/build_pages.py`.
 - [x] **A5.9.1** — Add CLI `open-awl st` / Sysmac bundle export subcommand and tests.
-- [ ] **A5.9.2** — Bilingual docs sync, screenshots, and release cut.
+- [x] **A5.9.2** — Bilingual docs sync, screenshots, and release cut.

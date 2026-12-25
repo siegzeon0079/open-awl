@@ -34,6 +34,8 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
   - `sources/*` — verbatim `.SCL` / `.AWL` source files recovered from `s7asrcom/`
   - `symbols.csv` — normalized IEC tag table exported from `SYMLIST.DBF`
   - `tags_tia.xml` — SimaticML PLC Tag Table importable into TIA Portal
+  - `plcopen.xml` — PLCopen TC6 XML (`tc6_0201`) project export with IEC 61131-3 ST bodies and `<globalVars>` (via `--plcopen` or Pages toolbar download)
+  - `variables.csv` & `st/*.st` — Sysmac Studio-compatible UTF-8 variable CSV and IEC 61131-3 Structured Text files (via `--sysmac-dir`)
   - `graph/*.svg`, `graph/*.md`, `graph/graph_all.svg` — per-block and combined clean-room S7-GRAPH SFC diagrams
   - `dossier.html` — standalone bilingual (`EN / ES`) ISA-101 HTML dossier (when `--html` or `open-awl dossier` is used)
   - `migration_report.json` & `README_EXPORT.md` — per-block decode coverage and flagged-block summary
@@ -48,7 +50,8 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 - **Clean-room S7-GRAPH SFC Reconstructor (`open_awl.graph`)** — reconstructs Sequential Function Charts (steps, transitions, branches, loops, names/comments, and decoded `JL` transition conditions + step actions) with stripped `DIX` boilerplate summaries, combined `graph/graph_all.svg`, and `RUNTIME` classification for Siemens library blocks (`FC 72` / `FC 73` `SFMULTI`).
 - **Unified Tag Cross-Reference (`open_awl.xref`)** — correlates `.awl`, verbatim `.scl`, and S7-GRAPH tag reads/writes into a unified cross-reference table (Markdown or JSON).
 - **Semantic Diff & Static PLC Linter (`open_awl.diff`, `open_awl.linter`)** — computes block-level semantic diffs between two projects and runs six static analysis rules (`OA001`–`OA006`) with Markdown, JSON, and SARIF 2.1.0 export.
-- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers with toggleable per-block **`LAD | FBD | AWL`** and dossier-level **`Default | All LAD | All FBD | All AWL`** SVG network visualization (`open_awl.logic_ast`, `open_awl.logic_svg` covering bit logic, timers, `CounterBox`, `EdgeContact`, and `CompareBox`, with honest `STL-only` fallback for pointer/jump networks), serves a zero-dependency localhost inspector (`open-awl ui`), and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `export.zip` downloads.
+- **IEC 61131-3 ST, Sysmac & PLCopen TC6 XML Export (`open_awl.st_export`, `open_awl.plcopen`)** — translates parsed graphical networks into IEC 61131-3 Structured Text (`render_network_st`, `render_block_st`, honest commented STL fallback for non-graphical networks), exports Sysmac Studio variable CSV + `.st` bundles (`--sysmac-dir`), and emits valid PLCopen TC6 XML (`tc6_0201`) via `--plcopen` and the Pages `plcopen.xml` button.
+- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers with toggleable per-block **`LAD | FBD | ST | AWL`** and responsive dossier-level **`Default | All LAD | All FBD | All ST | All AWL`** views, dark-mode-aware LAD/FBD SVG rendering with straight `Or`-branch coil rails (`open_awl.logic_ast`, `open_awl.logic_svg` covering bit logic, timers, `CounterBox`, `EdgeContact`, and `CompareBox`, with honest `STL-only` fallback for pointer/jump networks), serves a zero-dependency localhost inspector (`open-awl ui`), and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `export.zip` downloads.
 
 ## Installation
 
@@ -62,8 +65,8 @@ pip install -e ".[dev]"
 # Inspect a single .s7p directory or .zip archive
 open-awl inspect path/to/project.zip
 
-# Export a single project to .awl, .scl, symbols.csv, tags_tia.xml, and report (optional --html dossier)
-open-awl export path/to/project.zip -o out/project --html
+# Export a single project to .awl, .scl, symbols.csv, tags_tia.xml, and report (optional --html, --sysmac-dir, --plcopen)
+open-awl export path/to/project.zip -o out/project --html --sysmac-dir out/sysmac --plcopen out/plcopen.xml
 
 # Render a standalone bilingual EN/ES ISA-101 HTML dossier
 open-awl dossier path/to/project.zip -o out/dossier.html --lang en

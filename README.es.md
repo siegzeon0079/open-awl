@@ -34,6 +34,8 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
   - `sources/*` — archivos fuente `.SCL` / `.AWL` copiados textualmente desde `s7asrcom/`
   - `symbols.csv` — tabla de símbolos IEC normalizada exportada desde `SYMLIST.DBF`
   - `tags_tia.xml` — tabla de variables SimaticML importable en TIA Portal
+  - `plcopen.xml` — exportación PLCopen TC6 XML (`tc6_0201`) con cuerpos ST IEC 61131-3 y `<globalVars>` (vía `--plcopen` o botón de Pages)
+  - `variables.csv` y `st/*.st` — CSV de variables UTF-8 compatible con Sysmac Studio y archivos ST IEC 61131-3 (vía `--sysmac-dir`)
   - `graph/*.svg`, `graph/*.md`, `graph/graph_all.svg` — diagramas SFC S7-GRAPH individuales y hoja combinada *clean-room*
   - `dossier.html` — informe HTML ISA-101 bilingüe (`EN / ES`) autocontenido (al usar `--html` u `open-awl dossier`)
   - `migration_report.json` y `README_EXPORT.md` — resumen de cobertura de decodificación por bloque y bloques marcados
@@ -48,7 +50,8 @@ Herramienta *clean-room* en Python 3.11+ sin dependencias externas en tiempo de 
 - **Reconstructor SFC S7-GRAPH *clean-room* (`open_awl.graph`)** — reconstruye diagramas Sequential Function Chart (pasos, transiciones, bifurcaciones, bucles, nombres/comentarios y condiciones `JL` + acciones de paso decodificadas) con resúmenes limpios sin *boilerplate* `DIX`, hoja combinada `graph/graph_all.svg` y clasificación `RUNTIME` para bloques de biblioteca Siemens (`FC 72` / `FC 73` `SFMULTI`).
 - **Referencias Cruzadas Unificadas (`open_awl.xref`)** — correlaciona lecturas/escrituras de etiquetas entre `.awl`, `.scl` originales y S7-GRAPH en una tabla unificada (Markdown o JSON).
 - **Diff Semántico y Analizador Estático PLC (`open_awl.diff`, `open_awl.linter`)** — calcula diferencias semánticas entre dos proyectos y ejecuta seis reglas de análisis estático (`OA001`–`OA006`) con exportación a Markdown, JSON y SARIF 2.1.0.
-- **Informe HTML Bilingüe e Inspectores Web (`open_awl.html_dossier`, `open_awl.web_ui`)** — genera informes HTML ISA-101 `EN / ES` independientes con visualización gráfica intercambiable por bloque **`LAD | FBD | AWL`** y selector global **`Por defecto | Todo LAD | Todo FBD | Todo AWL`** en SVG (`open_awl.logic_ast`, `open_awl.logic_svg` con soporte para lógica de bits, temporizadores, `CounterBox`, `EdgeContact` y `CompareBox`, y respaldo honesto `Solo STL` para redes con punteros/saltos), ofrece un inspector local sin dependencias (`open-awl ui`) y alimenta el inspector 100% cliente en GitHub Pages (Pyodide WASM) con Diff Semántico de 2 archivos y descargas de `dossier.html` / `graph_all.svg` / `lint.sarif` / `export.zip`.
+- **Exportación ST IEC 61131-3, Sysmac y PLCopen TC6 XML (`open_awl.st_export`, `open_awl.plcopen`)** — traduce redes gráficas a Structured Text IEC 61131-3 (`render_network_st`, `render_block_st`, respaldo honesto STL comentado para redes no gráficas), exporta paquetes Sysmac Studio con CSV de variables + `.st` (`--sysmac-dir`), y genera PLCopen TC6 XML válido (`tc6_0201`) vía `--plcopen` y el botón `plcopen.xml` en Pages.
+- **Informe HTML Bilingüe e Inspectores Web (`open_awl.html_dossier`, `open_awl.web_ui`)** — genera informes HTML ISA-101 `EN / ES` independientes con visualización intercambiable por bloque **`LAD | FBD | ST | AWL`** y selector global adaptable **`Por defecto | Todo LAD | Todo FBD | Todo ST | Todo AWL`**, renderizado SVG LAD/FBD adaptado a modo oscuro con rieles de bobina rectos en ramas `Or` (`open_awl.logic_ast`, `open_awl.logic_svg` con soporte para lógica de bits, temporizadores, `CounterBox`, `EdgeContact` y `CompareBox`, y respaldo honesto `Solo STL` para redes con punteros/saltos), ofrece un inspector local sin dependencias (`open-awl ui`) y alimenta el inspector 100% cliente en GitHub Pages (Pyodide WASM) con Diff Semántico de 2 archivos y descargas de `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `export.zip`.
 
 ## Instalación
 
@@ -62,8 +65,8 @@ pip install -e ".[dev]"
 # Inspeccionar un directorio .s7p o archivo .zip
 open-awl inspect ruta/al/proyecto.zip
 
-# Exportar un proyecto a .awl, .scl, symbols.csv, tags_tia.xml e informe (--html opcional)
-open-awl export ruta/al/proyecto.zip -o out/proyecto --html
+# Exportar un proyecto a .awl, .scl, symbols.csv, tags_tia.xml e informe (--html, --sysmac-dir, --plcopen opcionales)
+open-awl export ruta/al/proyecto.zip -o out/proyecto --html --sysmac-dir out/sysmac --plcopen out/plcopen.xml
 
 # Generar un informe HTML ISA-101 bilingüe EN/ES independiente
 open-awl dossier ruta/al/proyecto.zip -o out/informe.html --lang es
