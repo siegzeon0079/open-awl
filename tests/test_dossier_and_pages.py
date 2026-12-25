@@ -163,6 +163,11 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     assert "resolveLogicView" in doc
     assert "syncBulkToggle" in doc
     assert "blockViewOverrides" in doc
+    assert "--svg-bg: #1C2026;" in doc
+    assert '[data-theme="dark"] .logic-svg-wrap svg .bg' in doc
+    assert '[data-theme="dark"] .logic-svg-wrap svg .wire' in doc
+    assert "flex-wrap: wrap;" in doc
+    assert ".bulk-view-toggle .seg-btn" in doc
     assert "Solo STL" in doc
 
     m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)

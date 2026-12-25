@@ -334,3 +334,39 @@ TITLE = Counter Preset
     assert abs(conn[2] - box_x) < 1e-6
     assert abs(conn[1] - conn[3]) < 1e-6
 
+
+def test_lad_or_branch_coil_aligns_straight_on_main_rail() -> None:
+    awl = """
+NETWORK
+TITLE = Parallel Latch
+      O      I 0.0
+      O      I 0.1
+      O      I 0.2
+      =      M 177.0
+"""
+    nw = parse_awl_networks(awl)[0]
+    svg = render_lad_svg(nw, theme="light")
+    root = _assert_valid_standalone_svg(svg)
+
+    # Light theme uses CSS custom properties with light fallbacks
+    assert "var(--svg-bg,#f8fafc)" in svg
+    assert "var(--svg-wire,#334155)" in svg
+
+    # No vertical jog polyline between the OR block and the output coil
+    assert not any(el.tag.endswith("}polyline") for el in root.iter())
+
+    # Top horizontal wire from left rail and right rail share the exact same y
+    h_wires = [
+        (float(el.attrib["x1"]), float(el.attrib["y1"]), float(el.attrib["x2"]), float(el.attrib["y2"]))
+        for el in root.iter()
+        if el.tag.endswith("}line")
+        and el.attrib.get("class") == "wire"
+        and abs(float(el.attrib["y1"]) - float(el.attrib["y2"])) < 1e-6
+    ]
+    left_rail = min(float(el.attrib["x1"]) for el in root.iter() if el.tag.endswith("}line") and el.attrib.get("class") == "rail")
+    right_rail = max(float(el.attrib["x1"]) for el in root.iter() if el.tag.endswith("}line") and el.attrib.get("class") == "rail")
+    left_stub = next(w for w in h_wires if abs(w[0] - left_rail) < 1e-6)
+    right_stub = next(w for w in h_wires if abs(w[2] - right_rail) < 1e-6)
+    assert abs(left_stub[1] - right_stub[1]) < 1e-6
+
+

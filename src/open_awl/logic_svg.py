@@ -68,24 +68,24 @@ def _theme_css(theme: str) -> str:
             ".rung-lbl{fill:#94a3b8;font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
         )
     return (
-        ".bg{fill:#f8fafc}"
-        ".hdr-bg{fill:#e8edf3}"
-        ".hdr-line{stroke:#cbd5e1;stroke-width:1}"
-        ".hdr-title{fill:#0f172a;font:700 13px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".badge-bg{fill:#1d4ed8}"
-        ".badge-txt{fill:#ffffff;font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".wire{stroke:#334155;stroke-width:1.6;fill:none}"
-        ".rail{stroke:#0f172a;stroke-width:3}"
-        ".sym{stroke:#0f172a;stroke-width:2;fill:none}"
-        ".sym-accent{fill:#1d4ed8;font:700 12px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".var-lbl{fill:#0f172a;font:600 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".pin-lbl{fill:#334155;font:500 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".box{fill:#ffffff;stroke:#475569;stroke-width:1.5}"
-        ".box-hdr{fill:#e2e8f0}"
-        ".box-title{fill:#0f172a;font:700 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".neg-dot{fill:#ffffff;stroke:#0f172a;stroke-width:1.6}"
-        ".sep{stroke:#94a3b8;stroke-width:1;stroke-dasharray:5,5}"
-        ".rung-lbl{fill:#64748b;font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".bg{fill:var(--svg-bg,#f8fafc)}"
+        ".hdr-bg{fill:var(--svg-hdr-bg,#e8edf3)}"
+        ".hdr-line{stroke:var(--svg-hdr-line,#cbd5e1);stroke-width:1}"
+        ".hdr-title{fill:var(--svg-hdr-title,#0f172a);font:700 13px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".badge-bg{fill:var(--svg-badge-bg,#1d4ed8)}"
+        ".badge-txt{fill:var(--svg-badge-txt,#ffffff);font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".wire{stroke:var(--svg-wire,#334155);stroke-width:1.6;fill:none}"
+        ".rail{stroke:var(--svg-rail,#0f172a);stroke-width:3}"
+        ".sym{stroke:var(--svg-sym,#0f172a);stroke-width:2;fill:none}"
+        ".sym-accent{fill:var(--svg-sym-accent,#1d4ed8);font:700 12px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".var-lbl{fill:var(--svg-var-lbl,#0f172a);font:600 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".pin-lbl{fill:var(--svg-pin-lbl,#334155);font:500 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".box{fill:var(--svg-box,#ffffff);stroke:var(--svg-box-stroke,#475569);stroke-width:1.5}"
+        ".box-hdr{fill:var(--svg-box-hdr,#e2e8f0)}"
+        ".box-title{fill:var(--svg-box-title,#0f172a);font:700 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".neg-dot{fill:var(--svg-neg-dot,#ffffff);stroke:var(--svg-sym,#0f172a);stroke-width:1.6}"
+        ".sep{stroke:var(--svg-sep,#94a3b8);stroke-width:1;stroke-dasharray:5,5}"
+        ".rung-lbl{fill:var(--svg-rung-lbl,#64748b);font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
     )
 
 
@@ -401,10 +401,16 @@ def render_lad_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
     right_rail_x = float(svg_w - _MARGIN_X - 8)
 
     y_cursor = float(_HEADER_H + 18)
-    band_positions: list[tuple[float, float]] = []
-    for _cb, _obs, ch, oh in rung_layouts:
-        bh = max(ch, oh, 46.0)
-        band_positions.append((y_cursor, bh))
+    band_positions: list[tuple[float, float, float, float]] = []
+    for cond_box, out_boxes, ch, oh in rung_layouts:
+        cond_above = cond_box.pin_y if cond_box is not None else 12.0
+        cond_below = (cond_box.h - cond_box.pin_y) if cond_box is not None else 12.0
+        out_above = out_boxes[0].pin_y if out_boxes else 12.0
+        out_below = (oh - out_boxes[0].pin_y) if out_boxes else 12.0
+        rail_above = max(cond_above, out_above)
+        rail_below = max(cond_below, out_below)
+        bh = max(rail_above + rail_below, 46.0)
+        band_positions.append((y_cursor, bh, rail_above, rail_below))
         y_cursor += bh + _BAND_GAP
 
     svg_h = max(140, int(round(y_cursor - _BAND_GAP + 22)))
@@ -419,7 +425,7 @@ def render_lad_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
     out_col_x = right_rail_x - rail_pad - max_out_w
     split_x = out_col_x - 14.0
 
-    for idx, ((cond_box, out_boxes, ch, oh), (band_y, band_h)) in enumerate(zip(rung_layouts, band_positions)):
+    for idx, ((cond_box, out_boxes, ch, oh), (band_y, band_h, rail_above, rail_below)) in enumerate(zip(rung_layouts, band_positions)):
         if idx > 0:
             sep_y = band_y - _BAND_GAP * 0.5
             parts.append(
@@ -427,7 +433,8 @@ def render_lad_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
                 f'x2="{right_rail_x - 6:.1f}" y2="{sep_y:.1f}" />'
             )
 
-        out_start_y = band_y + (band_h - oh) * 0.5
+        main_y = band_y + rail_above + max(0.0, (band_h - (rail_above + rail_below)) * 0.5)
+        out_start_y = (main_y - out_boxes[0].pin_y) if out_boxes else (main_y - 12.0)
         out_ys: list[float] = []
         oy = out_start_y
         for ob in out_boxes:
@@ -439,12 +446,11 @@ def render_lad_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
             parts.append(f'  <line class="wire" x1="{split_x:.1f}" y1="{py:.1f}" x2="{ox:.1f}" y2="{py:.1f}" />')
             oy += ob.h + 12.0
 
-        main_y = out_ys[0] if out_ys else (band_y + band_h * 0.5)
         if len(out_ys) >= 2:
             parts.append(f'  <line class="wire" x1="{split_x:.1f}" y1="{out_ys[0]:.1f}" x2="{split_x:.1f}" y2="{out_ys[-1]:.1f}" />')
 
         if cond_box is not None:
-            cond_top_y = band_y + (band_h - cond_box.h) * 0.5
+            cond_top_y = main_y - cond_box.pin_y
             cond_x = left_rail_x + rail_pad
             cond_box.draw(cond_x, cond_top_y, parts)
             cond_py = cond_top_y + cond_box.pin_y

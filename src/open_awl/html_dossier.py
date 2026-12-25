@@ -273,6 +273,25 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --cmt: #8b949e;
     --net: #79c0ff;
     --net-bg: #1d2d3e;
+    --svg-bg: #1C2026;
+    --svg-hdr-bg: #252B33;
+    --svg-hdr-line: #38414D;
+    --svg-hdr-title: #E2E6EC;
+    --svg-badge-bg: #2563EB;
+    --svg-badge-txt: #FFFFFF;
+    --svg-wire: #98A2B3;
+    --svg-rail: #CBD5E1;
+    --svg-sym: #E2E6EC;
+    --svg-sym-accent: #60A5FA;
+    --svg-var-lbl: #F8FAFC;
+    --svg-pin-lbl: #CBD5E1;
+    --svg-box: #2D3540;
+    --svg-box-stroke: #64748B;
+    --svg-box-hdr: #38414D;
+    --svg-box-title: #F8FAFC;
+    --svg-neg-dot: #1C2026;
+    --svg-sep: #475569;
+    --svg-rung-lbl: #98A2B3;
   }}
   * {{ box-sizing: border-box; }}
   body {{
@@ -373,6 +392,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   .tabs {{
     display: flex;
     flex-wrap: wrap;
+    max-width: 100%;
     gap: 2px;
     padding: 0 18px;
     background: var(--bg-surface);
@@ -499,6 +519,11 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     align-self: center;
     margin-top: 4px;
     margin-bottom: 4px;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }}
+  .bulk-view-toggle .seg-btn {{
+    padding: 4px 8px;
   }}
   .logic-card {{
     border: 1px solid var(--border);
@@ -523,6 +548,24 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     padding: 10px;
     background: var(--code-bg);
   }}
+  [data-theme="dark"] .logic-svg-wrap svg .bg {{ fill: var(--svg-bg); }}
+  [data-theme="dark"] .logic-svg-wrap svg .hdr-bg {{ fill: var(--svg-hdr-bg); }}
+  [data-theme="dark"] .logic-svg-wrap svg .hdr-line {{ stroke: var(--svg-hdr-line); }}
+  [data-theme="dark"] .logic-svg-wrap svg .hdr-title {{ fill: var(--svg-hdr-title); }}
+  [data-theme="dark"] .logic-svg-wrap svg .badge-bg {{ fill: var(--svg-badge-bg); }}
+  [data-theme="dark"] .logic-svg-wrap svg .badge-txt {{ fill: var(--svg-badge-txt); }}
+  [data-theme="dark"] .logic-svg-wrap svg .wire {{ stroke: var(--svg-wire); }}
+  [data-theme="dark"] .logic-svg-wrap svg .rail {{ stroke: var(--svg-rail); }}
+  [data-theme="dark"] .logic-svg-wrap svg .sym {{ stroke: var(--svg-sym); }}
+  [data-theme="dark"] .logic-svg-wrap svg .sym-accent {{ fill: var(--svg-sym-accent); }}
+  [data-theme="dark"] .logic-svg-wrap svg .var-lbl {{ fill: var(--svg-var-lbl); }}
+  [data-theme="dark"] .logic-svg-wrap svg .pin-lbl {{ fill: var(--svg-pin-lbl); }}
+  [data-theme="dark"] .logic-svg-wrap svg .box {{ fill: var(--svg-box); stroke: var(--svg-box-stroke); }}
+  [data-theme="dark"] .logic-svg-wrap svg .box-hdr {{ fill: var(--svg-box-hdr); }}
+  [data-theme="dark"] .logic-svg-wrap svg .box-title {{ fill: var(--svg-box-title); }}
+  [data-theme="dark"] .logic-svg-wrap svg .neg-dot {{ fill: var(--svg-neg-dot); stroke: var(--svg-sym); }}
+  [data-theme="dark"] .logic-svg-wrap svg .sep {{ stroke: var(--svg-sep); }}
+  [data-theme="dark"] .logic-svg-wrap svg .rung-lbl {{ fill: var(--svg-rung-lbl); }}
   .logic-stl-badge {{
     display: inline-block;
     font-size: 11px;
