@@ -73,6 +73,39 @@ _TIMER_MAP: dict[str, tuple[str, str]] = {
     "SP": ("TP", ""),
 }
 
+_MATH_OP_MAP: dict[str, str] = {
+    "+I": "+",
+    "-I": "-",
+    "*I": "*",
+    "/I": "/",
+    "+D": "+",
+    "-D": "-",
+    "*D": "*",
+    "/D": "/",
+    "+R": "+",
+    "-R": "-",
+    "*R": "*",
+    "/R": "/",
+    "MOD": "MOD",
+}
+
+_CONVERT_FN_MAP: dict[str, tuple[str, str]] = {
+    "ITD": ("INT_TO_DINT(", ")"),
+    "DTR": ("DINT_TO_REAL(", ")"),
+    "RND": ("REAL_TO_DINT(", ")"),
+    "TRUNC": ("TRUNC(", ")"),
+    "BTI": ("BCD_TO_INT(", ")"),
+    "ITB": ("INT_TO_BCD(", ")"),
+    "BTD": ("BCD_TO_DINT(", ")"),
+    "DTB": ("DINT_TO_BCD(", ")"),
+    "INVI": ("NOT (", ")"),
+    "INVD": ("NOT (", ")"),
+    "NEGI": ("-(", ")"),
+    "NEGD": ("-(", ")"),
+    "NEGR": ("-(", ")"),
+    "ABS": ("ABS(", ")"),
+}
+
 _SYSMAC_TYPE_MAP: dict[str, str] = {
     "BOOL": "BOOL",
     "BYTE": "BYTE",
@@ -186,6 +219,18 @@ def _render_expr(
     return "TRUE"
 
 
+def _wrap_en_gated(stmt: str, cond_expr: str, en_gated: bool, eno_target: str) -> list[str]:
+    if not en_gated:
+        return [stmt]
+    out = [f"IF {cond_expr} THEN", f"    {stmt}"]
+    if eno_target:
+        out.append(f"    {_fmt_var(eno_target)} := TRUE;")
+        out.append("ELSE")
+        out.append(f"    {_fmt_var(eno_target)} := FALSE;")
+    out.append("END_IF;")
+    return out
+
+
 def _render_output(out_node: OutputNode, cond_expr: str) -> list[str]:
     if isinstance(out_node, Coil):
         target = _fmt_var(out_node.operand)
@@ -207,28 +252,28 @@ def _render_output(out_node: OutputNode, cond_expr: str) -> list[str]:
         fb_type, note = _TIMER_MAP.get(out_node.kind.upper(), ("TON", f"Review S7 timer kind '{out_node.kind}'"))
         inst = f"{fb_type}_{_clean_id(out_node.timer)}"
         pt = _s5t_to_iec_time(out_node.preset)
-        call = f"{inst}(IN := {cond_expr}, PT := {pt});"
+        in_expr = f"({cond_expr}) AND NOT {_fmt_var(out_node.reset)}" if out_node.reset else cond_expr
+        if out_node.q_out:
+            call = f"{inst}(IN := {in_expr}, PT := {pt}, Q => {_fmt_var(out_node.q_out)});"
+        else:
+            call = f"{inst}(IN := {in_expr}, PT := {pt});"
         if note:
             return [f"(* NOTE: {note} *)", call]
         return [call]
 
     if isinstance(out_node, MoveBox):
         stmt = f"{_fmt_var(out_node.dst)} := {_fmt_var(out_node.src)};"
-        if out_node.en_gated:
-            lines = [f"IF {cond_expr} THEN", f"    {stmt}", "END_IF;"]
-            if out_node.eno_target:
-                lines.append(f"{_fmt_var(out_node.eno_target)} := {cond_expr};")
-            return lines
-        return [stmt]
+        return _wrap_en_gated(stmt, cond_expr, out_node.en_gated, out_node.eno_target)
 
-    if isinstance(out_node, (MathBox, ConvertBox)):
-        # Minimal safe placeholder until Wave 3 Pass 2 full ST/PLCopen export.
-        label = out_node.op
-        if isinstance(out_node, MathBox):
-            desc = f"{_fmt_var(out_node.out)} := {_fmt_var(out_node.left)} {label} {_fmt_var(out_node.right)}"
-        else:
-            desc = f"{_fmt_var(out_node.dst)} := {label}({_fmt_var(out_node.src)})"
-        return [f"(* TODO (A5.11.2): {desc} *)"]
+    if isinstance(out_node, MathBox):
+        iec_op = _MATH_OP_MAP.get(out_node.op.upper(), out_node.op)
+        stmt = f"{_fmt_var(out_node.out)} := {_fmt_var(out_node.left)} {iec_op} {_fmt_var(out_node.right)};"
+        return _wrap_en_gated(stmt, cond_expr, out_node.en_gated, out_node.eno_target)
+
+    if isinstance(out_node, ConvertBox):
+        prefix, suffix = _CONVERT_FN_MAP.get(out_node.op.upper(), (f"{out_node.op}(", ")"))
+        stmt = f"{_fmt_var(out_node.dst)} := {prefix}{_fmt_var(out_node.src)}{suffix};"
+        return _wrap_en_gated(stmt, cond_expr, out_node.en_gated, out_node.eno_target)
 
     # CounterBox
     kind = out_node.kind.upper()

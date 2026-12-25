@@ -177,3 +177,142 @@ def test_negative_stl_jumps_and_pointers_stay_non_graphical() -> None:
         nw = parse_awl_networks(awl)[0]
         assert nw.is_graphical is False, f"Expected non-graphical for case {idx}: {body!r}"
         assert nw.rungs == []
+
+
+def test_native_st_export_for_move_math_convert_and_timer() -> None:
+    from open_awl.logic_ast import ParsedNetwork
+
+    # Unconditional + EN-gated (with ENO) Move/Math/Convert
+    awl = """
+NETWORK
+TITLE = Move
+      L      MW 10
+      T      MW 20
+NETWORK
+TITLE = EN Move
+      A      I 0.0
+      JNB    _001
+      L      MW 10
+      T      MW 20
+      SET
+      SAVE
+      CLR
+_001: A      BR
+      =      M 0.0
+NETWORK
+TITLE = Math Suite
+      L      MW 1
+      L      MW 2
+      +I
+      T      MW 3
+      L      MD 10
+      L      MD 14
+      -D
+      T      MD 18
+      L      MD 20
+      L      2.0
+      /R
+      T      MD 24
+      L      MW 4
+      L      MW 5
+      MOD
+      T      MW 6
+NETWORK
+TITLE = Convert Suite
+      L      MW 10
+      ITD
+      T      MD 20
+      L      MD 20
+      DTR
+      T      MD 24
+      L      MD 24
+      RND
+      T      MD 28
+      L      MD 24
+      TRUNC
+      T      MD 32
+      L      MW 12
+      BTI
+      T      MW 14
+      L      MD 40
+      ABS
+      T      MD 44
+      L      MD 48
+      NEGR
+      T      MD 52
+      L      MW 16
+      INVI
+      T      MW 18
+"""
+    sts = [render_network_st(n) for n in parse_awl_networks(awl)]
+    combined = "\n".join(sts)
+    assert "TODO (A5.11.2)" not in combined
+
+    assert "MW 20 := MW 10;" in sts[0]
+    assert "IF I 0.0 THEN\n    MW 20 := MW 10;\n    M 0.0 := TRUE;\nELSE\n    M 0.0 := FALSE;\nEND_IF;" in sts[1]
+    assert "MW 3 := MW 1 + MW 2;" in sts[2]
+    assert "MD 18 := MD 10 - MD 14;" in sts[2]
+    assert "MD 24 := MD 20 / 2.0;" in sts[2]
+    assert "MW 6 := MW 4 MOD MW 5;" in sts[2]
+    assert "MD 20 := INT_TO_DINT(MW 10);" in sts[3]
+    assert "MD 24 := DINT_TO_REAL(MD 20);" in sts[3]
+    assert "MD 28 := REAL_TO_DINT(MD 24);" in sts[3]
+    assert "MD 32 := TRUNC(MD 24);" in sts[3]
+    assert "MW 14 := BCD_TO_INT(MW 12);" in sts[3]
+    assert "MD 44 := ABS(MD 40);" in sts[3]
+    assert "MD 52 := -(MD 48);" in sts[3]
+    assert "MW 18 := NOT (MW 16);" in sts[3]
+
+    # TimerBox with reset + q_out
+    tnet = ParsedNetwork(
+        index=1,
+        title="Timer",
+        rungs=[
+            Rung(
+                condition=Contact("I 0.0"),
+                outputs=(TimerBox("SD", "T 1", "S5T#3S", reset="I 0.1", q_out="Q 0.0"),),
+            )
+        ],
+        is_graphical=True,
+    )
+    tst = render_network_st(tnet)
+    assert "TON_T_1(IN := (I 0.0) AND NOT I 0.1, PT := T#3S, Q => Q 0.0);" in tst
+
+
+def test_plcopen_xml_export_with_new_boxes() -> None:
+    from open_awl.mc7 import DisassemblyResult, Instruction
+    from open_awl.plcopen import TC6_NS, XHTML_NS, export_plcopen_xml
+    from open_awl.project import CompiledBlock, S7Project
+    from open_awl.symbols import SymbolTable
+
+    insts = [
+        Instruction(offset=0, raw=b"\x00\x00", mnemonic="A", operand="I 0.0"),
+        Instruction(offset=2, raw=b"\x00\x00", mnemonic="JNB", operand="_001"),
+        Instruction(offset=4, raw=b"\x00\x00", mnemonic="L", operand="MW 10"),
+        Instruction(offset=6, raw=b"\x00\x00", mnemonic="L", operand="MW 12"),
+        Instruction(offset=8, raw=b"\x00\x00", mnemonic="+I", operand=""),
+        Instruction(offset=10, raw=b"\x00\x00", mnemonic="T", operand="MW 14"),
+        Instruction(offset=12, raw=b"\x00\x00", mnemonic="_001: NOP", operand="0"),
+        Instruction(offset=14, raw=b"\x00\x00", mnemonic="L", operand="MW 14"),
+        Instruction(offset=16, raw=b"\x00\x00", mnemonic="ITD", operand=""),
+        Instruction(offset=18, raw=b"\x00\x00", mnemonic="T", operand="MD 20"),
+    ]
+    blk = CompiledBlock(
+        block_type="FC",
+        block_number=1,
+        title="Box Math",
+        language="LAD",
+        disassembly=DisassemblyResult(instructions=insts, decoded_count=len(insts), unknown_count=0),
+        network_lengths=[20],
+    )
+    proj = S7Project(name="BoxDemo", source_path="synthetic.s7p", symbols=SymbolTable(), blocks=[blk])
+    xml_text = export_plcopen_xml(proj)
+    assert "TODO (A5.11.2)" not in xml_text
+    root = ET.fromstring(xml_text)
+    p_els = root.findall(f".//{{{TC6_NS}}}ST/{{{XHTML_NS}}}p")
+    assert len(p_els) == 1
+    st_body = p_els[0].text or ""
+    assert "IF I 0.0 THEN" in st_body
+    assert "MW 14 := MW 10 + MW 12;" in st_body
+    assert "MD 20 := INT_TO_DINT(MW 14);" in st_body
+

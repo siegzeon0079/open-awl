@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-24
+
+### Added
+- **Unconditional & EN-Gated `MoveBox`, `MathBox`, `ConvertBox` & Enhanced `TimerBox` (`A5.11.1`):** Extended `open_awl.logic_ast` to parse unconditional and STEP 7 `JNB _lbl ... _lbl: NOP 0` (plus optional `SET; SAVE; CLR; _lbl: A BR; = <eno>`) EN-gated `MOVE` (`L`/`LC` + `T`), math (`+I/-I/*I//I/+D/-D/*D//D/+R/-R/*R//R/MOD`), convert (`ITD/DTR/RND/TRUNC/BTI/ITB/BTD/DTB/INVI/INVD/NEGI/NEGD/NEGR/ABS`), and enhanced S5 `TimerBox` (`reset`/`q_out`), while keeping jump/pointer STL honestly non-graphical. Updated `open_awl.logic_svg` to render all four box types with `EN`/`ENO`, `IN`/`OUT`, `IN1`/`IN2`/`OUT`, and `S`/`TV`/`R`/`Q` pins in both LAD and FBD light/dark SVGs.
+- **Native IEC 61131-3 ST & PLCopen TC6 XML Export for New Boxes (`A5.11.2`):** Updated `open_awl.st_export` to emit idiomatic ST (with `IF <en> THEN ... END_IF;` and `ENO` assignments when EN-gated) for `MoveBox`, `MathBox`, `ConvertBox`, and enhanced `TimerBox` (`R`/`Q`), removing the `TODO (A5.11.2)` placeholder and flowing directly into `open_awl.plcopen` TC6 XML export.
+
 ## [0.6.4] - 2026-12-24
 
 ### Added

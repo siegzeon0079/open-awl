@@ -11,3 +11,7 @@
 - [x] **A5.9.1** — Add CLI `open-awl st` / Sysmac bundle export subcommand and tests.
 - [x] **A5.9.2** — Bilingual docs sync, screenshots, and release cut.
 - [x] **A5.9.3** — Add dedicated `Sysmac Migration` and `PLCopen XML` top-level dossier tabs (with `sysmac_program.st`, `variables.csv`, `migration_checklist.md`, and `plcopen.xml` Copy/Download) plus `sysmac_migration.zip` Pages download button.
+
+## Wave 3 — Move/Math/Convert/Timer Boxes & `v0.6.5` (`A5.11.1 -> A5.11.2`)
+- [x] **A5.11.1** — Parse and render unconditional and EN-gated (`JNB _lbl ... _lbl: NOP 0`) `MoveBox`, `MathBox`, `ConvertBox`, and enhanced `TimerBox` (`R`/`Q` pins) in `logic_ast.py` and `logic_svg.py` (LAD & FBD).
+- [x] **A5.11.2** — Complete native IEC 61131-3 ST and PLCopen TC6 XML export for `MoveBox`, `MathBox`, `ConvertBox`, and enhanced `TimerBox`, sync bilingual docs, and cut annotated tag `v0.6.5`.
