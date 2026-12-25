@@ -25,6 +25,10 @@ def test_render_html_dossier_self_contained_and_bilingual(synthetic_s7p_zip: Pat
     assert "open-awl-lang" in html_en
     assert "html.embedded" in html_en
     assert "open-awl-ready" in html_en
+    assert ".in-iframe footer" in html_en
+    assert "window.self !== window.top" in html_en
+    assert "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen." in html_en
+    assert "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen." in html_en
     assert "Blocks & Sources" in html_en
     assert "Bloques y Fuentes" in html_en
     assert "global-search" in html_en
@@ -99,6 +103,8 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "sysmac_migration.zip" in index_txt
     assert "export_sysmac_bundle" in index_txt
     assert "UPLOADED_FILENAME" in index_txt
+    assert "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio, and PLCopen are trademarks of their respective owners." in index_txt
+    assert "open-awl es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio y PLCopen son marcas comerciales de sus respectivos propietarios." in index_txt
 
     graph_demo = (site / "demos" / "s7graph_sequencer_demo.html").read_text(encoding="utf-8")
     assert '"defaultTab": "graph"' in graph_demo

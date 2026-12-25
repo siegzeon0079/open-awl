@@ -513,7 +513,7 @@ const I18N = {
     loadingPy: "Loading Pyodide WASM runtime...",
     parsing: "Parsing project archive locally...",
     ready: "Ready",
-    footer: "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG. Siemens, SIMATIC, STEP 7, and TIA Portal are trademarks of Siemens AG."
+    footer: "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio, and PLCopen are trademarks of their respective owners."
   },
   es: {
     privacy: "100% Local en tu Navegador (WebAssembly) — Tus Archivos Nunca Salen de tu Dispositivo",
@@ -536,7 +536,7 @@ const I18N = {
     loadingPy: "Cargando entorno Pyodide WASM...",
     parsing: "Analizando archivo localmente...",
     ready: "Listo",
-    footer: "open-awl es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por Siemens AG. Siemens, SIMATIC, STEP 7 y TIA Portal son marcas comerciales de Siemens AG."
+    footer: "open-awl es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio y PLCopen son marcas comerciales de sus respectivos propietarios."
   }
 };
 

@@ -654,13 +654,12 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     border-top: 1px solid var(--border);
     margin-top: 16px;
   }}
+  .in-iframe footer {{ display: none; }}
 </style>
 </head>
 <body>
 <script>
-  if (window.self !== window.top) {{
-    document.documentElement.classList.add('embedded');
-  }}
+  try {{ if (window.self !== window.top) document.documentElement.classList.add('embedded', 'in-iframe'); }} catch (_) {{ document.documentElement.classList.add('embedded', 'in-iframe'); }}
   try {{
     const savedTheme = localStorage.getItem('open-awl-theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {{
@@ -948,7 +947,7 @@ const I18N = {{
     bulkAllFbdTip: "Show all graphical networks as FBD (STL-only falls back to AWL)",
     bulkAllStTip: "Show all blocks as IEC 61131-3 Structured Text",
     bulkAllAwlTip: "Show all blocks as AWL",
-    footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
+    footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen."
   }},
   es: {{
     subtitle: "Informe ISA-101 open-awl",
@@ -1026,7 +1025,7 @@ const I18N = {{
     bulkAllFbdTip: "Mostrar todas las redes gráficas en FBD (solo STL vuelve a AWL)",
     bulkAllStTip: "Mostrar todos los bloques en Texto Estructurado IEC 61131-3",
     bulkAllAwlTip: "Mostrar todos los bloques en AWL",
-    footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG."
+    footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen."
   }}
 }};
 
