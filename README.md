@@ -50,8 +50,9 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 - **Clean-room S7-GRAPH SFC Reconstructor (`open_awl.graph`)** — reconstructs Sequential Function Charts (steps, transitions, branches, loops, names/comments, and decoded `JL` transition conditions + step actions) with stripped `DIX` boilerplate summaries, combined `graph/graph_all.svg`, and `RUNTIME` classification for Siemens library blocks (`FC 72` / `FC 73` `SFMULTI`).
 - **Unified Tag Cross-Reference (`open_awl.xref`)** — correlates `.awl`, verbatim `.scl`, and S7-GRAPH tag reads/writes into a unified cross-reference table (Markdown or JSON).
 - **Semantic Diff & Static PLC Linter (`open_awl.diff`, `open_awl.linter`)** — computes block-level semantic diffs between two projects and runs six static analysis rules (`OA001`–`OA006`) with Markdown, JSON, and SARIF 2.1.0 export.
+- **STEP 7 DB Initial/Actual Value Decoder (`open_awl.db_decoder`)** — recursively decodes big-endian DB layouts with per-section even-byte alignment, nested `STRUCT`/`ARRAY`, scalar types (`BOOL`, `BYTE`, `CHAR`, `WORD`, `INT`, `DWORD`, `DINT`, `REAL`, `TIME`, `S5TIME`, `DATE`, `TOD`, `DT`, `STRING[n]`), and parent-FB interface fallback for instance DBs.
 - **IEC 61131-3 ST, Sysmac & PLCopen TC6 XML Export (`open_awl.st_export`, `open_awl.plcopen`)** — translates parsed graphical networks into IEC 61131-3 Structured Text (`render_network_st`, `render_block_st`, honest commented STL fallback for non-graphical networks), exports Sysmac Studio variable CSV + `.st` bundles (`--sysmac-dir`), and emits valid PLCopen TC6 XML (`tc6_0201`) via `--plcopen` and the Pages `plcopen.xml` button.
-- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers with toggleable per-block **`LAD | FBD | ST | AWL`**, responsive dossier-level **`Default | All LAD | All FBD | All ST | All AWL`** views, dedicated **`Sysmac Migration`** (ST, variables CSV, and migration checklist sub-tabs) and **`PLCopen XML`** tabs, and dark-mode-aware LAD/FBD SVG rendering with straight `Or`-branch coil rails (`open_awl.logic_ast`, `open_awl.logic_svg` covering bit logic, timers with optional `R`/`Q` pins, `CounterBox`, `EdgeContact`, `CompareBox`, and unconditional/EN-gated `MoveBox`, `MathBox`, and `ConvertBox` with native IEC ST & PLCopen TC6 XML export and honest `STL-only` fallback for pointer/jump networks). It serves a zero-dependency localhost inspector (`open-awl ui`) and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `sysmac_migration.zip` / `export.zip` downloads (including the Pages `#dl-sysmac-zip` toolbar button). The unified bilingual Siemens/OMRON/PLCopen disclaimer is shared by Pages and standalone dossiers, while the inner dossier footer is deduplicated when displayed in the Pages iframe.
+- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers with toggleable per-block **`LAD | FBD | ST | AWL`**, responsive dossier-level **`Default | All LAD | All FBD | All ST | All AWL`** views, dedicated **`Sysmac Migration`** (ST, variables CSV, and migration checklist sub-tabs) and **`PLCopen XML`** tabs, decoded DB tables with **`Address | Name | Type | Initial | Actual`** headers (and Spanish equivalents) highlighting actual-vs-initial differences, and optional `db_values.csv` export. It includes dark-mode-aware LAD/FBD SVG rendering with straight `Or`-branch coil rails (`open_awl.logic_ast`, `open_awl.logic_svg` covering bit logic, timers with optional `R`/`Q` pins, `CounterBox`, `EdgeContact`, `CompareBox`, and unconditional/EN-gated `MoveBox`, `MathBox`, and `ConvertBox` with native IEC ST & PLCopen TC6 XML export and honest `STL-only` fallback for pointer/jump networks). It serves a zero-dependency localhost inspector (`open-awl ui`) and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `sysmac_migration.zip` / `export.zip` downloads (including the Pages `#dl-sysmac-zip` toolbar button). The unified bilingual Siemens/OMRON/PLCopen disclaimer is shared by Pages and standalone dossiers, while the inner dossier footer is deduplicated when displayed in the Pages iframe.
 
 ## Installation
 
@@ -107,7 +108,7 @@ open-awl batch path/to/projects -o out/batch
 
 - **S7-GRAPH blocks:** `S7-GRAPH` sequence blocks (`BLKLANG` in `{6, 7, 70}`) are reconstructed into clean-room SFC diagrams (steps, transitions, branches, loops, names/comments, and decoded `JL` transition conditions + step actions); only Siemens runtime blocks such as `FC 72` are excluded from user-code MC7 coverage metrics.
 - **MC7 coverage:** `v0.5.1` decodes instance-DB `L`/`T DIB`/`DIW`/`DID`, `LAR1 P#`, `L T#<ms>ms`, and 32-bit `DINT` comparisons; uncommon or unmapped MC7 opcodes emit safe `// UNKNOWN_MC7: <hex>` comments so disassembly never crashes.
-- **Data blocks (`DB`):** Emitted as structural `DATA_BLOCK` stubs noting raw byte length rather than full UDT/field reconstruction.
+- **Data blocks (`DB`):** Interfaces are recursively decoded for initial/actual values and bilingual dossier/CSV reporting; emitted AWL remains a structural `DATA_BLOCK` stub rather than a full UDT reconstruction.
 
 ## Running Tests
 
@@ -115,7 +116,7 @@ open-awl batch path/to/projects -o out/batch
 pytest
 ```
 
-Current suite: 76 passing tests.
+Current suite: 87 passing tests.
 
 ## Documentation & Contributing
 

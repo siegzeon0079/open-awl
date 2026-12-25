@@ -15,3 +15,8 @@
 ## Wave 3 — Move/Math/Convert/Timer Boxes & `v0.6.5` (`A5.11.1 -> A5.11.2`)
 - [x] **A5.11.1** — Parse and render unconditional and EN-gated (`JNB _lbl ... _lbl: NOP 0`) `MoveBox`, `MathBox`, `ConvertBox`, and enhanced `TimerBox` (`R`/`Q` pins) in `logic_ast.py` and `logic_svg.py` (LAD & FBD).
 - [x] **A5.11.2** — Complete native IEC 61131-3 ST and PLCopen TC6 XML export for `MoveBox`, `MathBox`, `ConvertBox`, and enhanced `TimerBox`, sync bilingual docs, and cut annotated tag `v0.6.5`.
+
+## Wave 4 — STEP 7 DB Decoder & `v0.6.6` (`A5.12.1 -> A5.12.2 -> A5.12.3`)
+- [x] **A5.12.1** — Add recursive STEP 7 big-endian DB initial/actual value decoding in `db_decoder.py`, including per-section even-byte alignment, nested `STRUCT`/`ARRAY`, supported scalar types, and parent-FB interface fallback.
+- [x] **A5.12.2** — Add the bilingual DB value table to HTML dossiers with actual-vs-initial difference highlighting and optional `db_values.csv` export.
+- [x] **A5.12.3** — Sync bilingual documentation, changelog, test-count references (`87`), and cut annotated tag `v0.6.6`.

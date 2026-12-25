@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-24
+
+### Added
+- **STEP 7 DB Initial/Actual Value Decoder (`A5.12.1`):** Added recursive big-endian DB decoding in `open_awl.db_decoder` with per-section even-byte alignment, nested `STRUCT`/`ARRAY`, scalar types (`BOOL`, `BYTE`, `CHAR`, `WORD`, `INT`, `DWORD`, `DINT`, `REAL`, `TIME`, `S5TIME`, `DATE`, `TOD`, `DT`, `STRING[n]`), and parent-FB interface fallback for instance DBs.
+- **Bilingual DB Value Reporting (`A5.12.2`):** Added DB initial/actual tables to HTML dossiers using `Address | Name | Type | Initial | Actual` / `Dirección | Nombre | Tipo | Inicial | Actual`, with actual-vs-initial difference highlighting, plus optional `db_values.csv` export through `open_awl.st_export`.
+- **Bilingual Documentation Sync & Release (`A5.12.3`):** Synced architecture and bilingual README/TODO documentation for the DB decoder and updated test-count references to 87 passing tests.
+
 ## [0.6.5] - 2026-12-24
 
 ### Added
