@@ -13,8 +13,9 @@ from .emitter import render_block_awl
 from .linter import lint_project, summarize_lint
 from .logic_ast import parse_awl_networks
 from .logic_svg import render_fbd_svg, render_lad_svg
+from .plcopen import export_plcopen_xml
 from .project import S7Project
-from .st_export import render_block_st, render_network_st
+from .st_export import export_sysmac_variables_csv, render_block_st, render_network_st
 from .symbols import SymbolTable
 from .xref import build_xref
 
@@ -75,8 +76,46 @@ def _symbols_to_tia_xml_string(symbols: SymbolTable, table_name: str) -> str:
     return ET.tostring(doc, encoding="unicode", xml_declaration=True)
 
 
+def _build_sysmac_checklist_md(project: S7Project, blocks_data: list[dict[str, Any]]) -> str:
+    rows: list[str] = []
+    total_g = 0
+    total_ng = 0
+    for b in blocks_data:
+        if b.get("isSource") or b.get("isSystemRuntime") or b.get("s7Graph"):
+            continue
+        nets = b.get("logicNetworks") or []
+        if not nets:
+            continue
+        g_cnt = sum(1 for n in nets if n.get("isGraphical"))
+        ng_cnt = len(nets) - g_cnt
+        total_g += g_cnt
+        total_ng += ng_cnt
+        reasons = sorted({str(n.get("unsupportedReason", "")).strip() for n in nets if not n.get("isGraphical") and n.get("unsupportedReason")})
+        note = "; ".join(reasons[:3]) if reasons else ("OK" if ng_cnt == 0 else "Manual review")
+        rows.append(f"| {b['label']} | {b['language']} | {g_cnt} | {ng_cnt} | {note} |")
+
+    lines = [
+        f"# Sysmac Migration Checklist — {project.name}",
+        "",
+        f"- Executable blocks analyzed: {len(rows)}",
+        f"- Graphical networks (auto-translated to ST): {total_g}",
+        f"- Non-graphical STL networks (manual review required): {total_ng}",
+        "",
+    ]
+    if rows:
+        lines.extend([
+            "| Block | Language | Graphical | Manual Review | Notes |",
+            "| --- | --- | ---: | ---: | --- |",
+            *rows,
+        ])
+    else:
+        lines.append("No executable OB/FC/FB logic networks found.")
+    return "\n".join(lines) + "\n"
+
+
 def _build_payload(project: S7Project) -> dict[str, Any]:
     blocks_data: list[dict[str, Any]] = []
+    sysmac_st_parts: list[str] = []
     for blk in project.blocks:
         code = render_block_awl(blk, project.symbols)
         logic_networks: list[dict[str, Any]] = []
@@ -97,6 +136,8 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                     }
                 )
             st_code = render_block_st(blk, project.symbols)
+            if st_code.strip():
+                sysmac_st_parts.append(st_code.rstrip())
         has_graphical_logic = any(n["isGraphical"] for n in logic_networks)
         if blk.language == "LAD" and has_graphical_logic:
             default_view = "lad"
@@ -197,6 +238,10 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
         },
         "csvText": _symbols_to_csv_string(project.symbols),
         "tiaXmlText": _symbols_to_tia_xml_string(project.symbols, project.name),
+        "sysmacProgramSt": "\n\n".join(sysmac_st_parts) if sysmac_st_parts else "(* No executable OB/FC/FB blocks found for Sysmac ST export *)\n",
+        "sysmacVariablesCsv": export_sysmac_variables_csv(project.symbols),
+        "sysmacChecklistMd": _build_sysmac_checklist_md(project, blocks_data),
+        "plcopenXml": export_plcopen_xml(project),
     }
 
 
@@ -645,6 +690,8 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   <button class="tab" data-tab="symbols" type="button" data-i18n="tabSymbols"></button>
   <button class="tab" data-tab="xref" type="button" data-i18n="tabXref"></button>
   <button class="tab" data-tab="lint" type="button" data-i18n="tabLint"></button>
+  <button class="tab" data-tab="sysmac" type="button" data-i18n="tabSysmac"></button>
+  <button class="tab" data-tab="plcopen" type="button" data-i18n="tabPlcopen"></button>
   <div class="seg-toggle bulk-view-toggle" id="bulk-view-toggle" role="group" aria-label="View all networks as">
     <button class="seg-btn active" id="bulk-view-default" data-bulk-view="default" type="button">Default</button>
     <button class="seg-btn" id="bulk-view-lad" data-bulk-view="lad" type="button">All LAD</button>
@@ -779,6 +826,45 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
       </table>
     </div>
   </div>
+
+  <div id="view-sysmac" class="panel hidden">
+    <div class="toolbar">
+      <div class="seg-toggle" id="sysmac-subtabs" role="group" aria-label="Sysmac migration files">
+        <button type="button" class="seg-btn active" data-sysmac="program">sysmac_program.st</button>
+        <button type="button" class="seg-btn" data-sysmac="csv">variables.csv</button>
+        <button type="button" class="seg-btn" data-sysmac="checklist">migration_checklist.md</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="btn-sysmac-copy" type="button" data-i18n="copy"></button>
+        <button class="btn primary" id="btn-sysmac-dl" type="button" data-i18n="download"></button>
+      </div>
+    </div>
+    <div class="codepane">
+      <div class="code-head">
+        <div>
+          <strong id="sysmac-active-file">sysmac_program.st</strong>
+          <span class="badge" style="margin-left:6px">Sysmac Studio</span>
+        </div>
+      </div>
+      <pre class="code" id="sysmac-code-view"></pre>
+    </div>
+  </div>
+
+  <div id="view-plcopen" class="panel hidden">
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;align-items:center">
+        <strong>plcopen.xml</strong>
+        <span class="badge">TC6 XML (tc6_0201)</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="btn-plcopen-copy" type="button" data-i18n="copy"></button>
+        <button class="btn primary" id="btn-plcopen-dl" type="button" data-i18n="download"></button>
+      </div>
+    </div>
+    <div class="codepane">
+      <pre class="code" id="plcopen-code-view"></pre>
+    </div>
+  </div>
 </main>
 
 <footer data-i18n="footer"></footer>
@@ -795,6 +881,8 @@ const I18N = {{
     tabSymbols: "Symbol Table",
     tabXref: "Cross-Reference",
     tabLint: "Lint",
+    tabSysmac: "Sysmac Migration",
+    tabPlcopen: "PLCopen XML",
     globalSearchPlaceholder: "Filter blocks, tags, rules...",
     copySvg: "Copy SVG",
     dlSvg: "Download SVG",
@@ -871,6 +959,8 @@ const I18N = {{
     tabSymbols: "Tabla de Símbolos",
     tabXref: "Referencias Cruzadas",
     tabLint: "Diagnóstico",
+    tabSysmac: "Migración Sysmac",
+    tabPlcopen: "PLCopen XML",
     globalSearchPlaceholder: "Filtrar bloques, tags, reglas...",
     copySvg: "Copiar SVG",
     dlSvg: "Descargar SVG",
@@ -951,6 +1041,7 @@ let activeLogicView = "awl";
 let bulkViewMode = "default";
 const blockViewOverrides = {{}};
 let activeLintSev = "ALL";
+let activeSysmacTab = "program";
 let activeTab = DATA.defaultTab || "blocks";
 
 function resolveLogicView(blk, idx) {{
@@ -997,6 +1088,8 @@ function switchTab(target) {{
   document.getElementById("view-symbols").classList.toggle("hidden", target !== "symbols");
   document.getElementById("view-xref").classList.toggle("hidden", target !== "xref");
   document.getElementById("view-lint").classList.toggle("hidden", target !== "lint");
+  document.getElementById("view-sysmac").classList.toggle("hidden", target !== "sysmac");
+  document.getElementById("view-plcopen").classList.toggle("hidden", target !== "plcopen");
   applyGlobalSearch();
 }}
 
@@ -1006,6 +1099,8 @@ function applyGlobalSearch() {{
   else if (activeTab === "symbols") renderSymbols();
   else if (activeTab === "xref") renderXref();
   else if (activeTab === "lint") renderLint();
+  else if (activeTab === "sysmac") renderSysmac();
+  else if (activeTab === "plcopen") renderPlcopen();
 }}
 
 function esc(str) {{
@@ -1085,12 +1180,18 @@ function renderTabCounts() {{
     graph: "tabGraph",
     symbols: "tabSymbols",
     xref: "tabXref",
-    lint: "tabLint"
+    lint: "tabLint",
+    sysmac: "tabSysmac",
+    plcopen: "tabPlcopen"
   }};
   document.querySelectorAll("nav.tabs .tab").forEach(btn => {{
     const t = btn.dataset.tab;
     const label = d[keys[t]] || btn.textContent;
-    btn.textContent = label + " (" + (counts[t] ?? 0) + ")";
+    if (t === "sysmac" || t === "plcopen") {{
+      btn.textContent = label;
+    }} else {{
+      btn.textContent = label + " (" + (counts[t] ?? 0) + ")";
+    }}
   }});
 }}
 
@@ -1480,6 +1581,31 @@ function renderLint() {{
   }});
 }}
 
+function getSysmacArtifact() {{
+  if (activeSysmacTab === "csv") {{
+    return {{ filename: "variables.csv", text: DATA.sysmacVariablesCsv || "", mime: "text/csv;charset=utf-8", isSt: false }};
+  }}
+  if (activeSysmacTab === "checklist") {{
+    return {{ filename: "migration_checklist.md", text: DATA.sysmacChecklistMd || "", mime: "text/markdown;charset=utf-8", isSt: false }};
+  }}
+  return {{ filename: "sysmac_program.st", text: DATA.sysmacProgramSt || "", mime: "text/plain;charset=utf-8", isSt: true }};
+}}
+
+function renderSysmac() {{
+  const art = getSysmacArtifact();
+  document.getElementById("sysmac-active-file").textContent = art.filename;
+  document.querySelectorAll("#sysmac-subtabs .seg-btn").forEach(btn => {{
+    btn.classList.toggle("active", btn.dataset.sysmac === activeSysmacTab);
+  }});
+  const pre = document.getElementById("sysmac-code-view");
+  pre.innerHTML = art.isSt ? highlightSt(art.text) : esc(art.text);
+}}
+
+function renderPlcopen() {{
+  const pre = document.getElementById("plcopen-code-view");
+  pre.textContent = DATA.plcopenXml || "";
+}}
+
 function applyLanguage() {{
   document.documentElement.lang = lang;
   const dict = I18N[lang];
@@ -1502,6 +1628,8 @@ function applyLanguage() {{
   renderSymbols();
   renderXref();
   renderLint();
+  renderSysmac();
+  renderPlcopen();
 }}
 
 document.getElementById("project-title").textContent = DATA.projectName;
@@ -1563,6 +1691,32 @@ document.getElementById("btn-dl-csv").addEventListener("click", () => {{
 }});
 document.getElementById("btn-dl-xml").addEventListener("click", () => {{
   downloadText("tags_tia.xml", DATA.tiaXmlText, "application/xml;charset=utf-8");
+}});
+document.querySelectorAll("#sysmac-subtabs .seg-btn").forEach(btn => {{
+  btn.addEventListener("click", () => {{
+    activeSysmacTab = btn.dataset.sysmac || "program";
+    renderSysmac();
+  }});
+}});
+document.getElementById("btn-sysmac-copy").addEventListener("click", () => {{
+  const art = getSysmacArtifact();
+  navigator.clipboard?.writeText(art.text);
+  const btn = document.getElementById("btn-sysmac-copy");
+  btn.textContent = I18N[lang].copied;
+  setTimeout(() => {{ btn.textContent = I18N[lang].copy; }}, 1200);
+}});
+document.getElementById("btn-sysmac-dl").addEventListener("click", () => {{
+  const art = getSysmacArtifact();
+  downloadText(art.filename, art.text, art.mime);
+}});
+document.getElementById("btn-plcopen-copy").addEventListener("click", () => {{
+  navigator.clipboard?.writeText(DATA.plcopenXml || "");
+  const btn = document.getElementById("btn-plcopen-copy");
+  btn.textContent = I18N[lang].copied;
+  setTimeout(() => {{ btn.textContent = I18N[lang].copy; }}, 1200);
+}});
+document.getElementById("btn-plcopen-dl").addEventListener("click", () => {{
+  downloadText("plcopen.xml", DATA.plcopenXml || "", "application/xml;charset=utf-8");
 }});
 
 // Embedded iframe theme/language sync protocol

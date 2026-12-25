@@ -39,7 +39,12 @@ def test_render_html_dossier_self_contained_and_bilingual(synthetic_s7p_zip: Pat
     assert "sev-info" in html_en
     assert "renderTabCounts" in html_en
     assert "https://cdn." not in html_en
-    assert "http://" not in html_en.replace("http://www.w3.org/2000/svg", "")
+    assert "http://" not in (
+        html_en
+        .replace("http://www.w3.org/2000/svg", "")
+        .replace("http://www.plcopen.org/xml/tc6_0201", "")
+        .replace("http://www.w3.org/1999/xhtml", "")
+    )
 
     html_es = render_html_dossier(project, lang="es")
     assert 'lang="es"' in html_es
@@ -89,6 +94,10 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "diff_projects" in index_txt
     assert "dl-graph-svg" in index_txt
     assert "dl-sarif" in index_txt
+    assert "dl-plcopen" in index_txt
+    assert "dl-sysmac-zip" in index_txt
+    assert "sysmac_migration.zip" in index_txt
+    assert "export_sysmac_bundle" in index_txt
     assert "UPLOADED_FILENAME" in index_txt
 
     graph_demo = (site / "demos" / "s7graph_sequencer_demo.html").read_text(encoding="utf-8")
@@ -221,4 +230,42 @@ def test_cli_export_sysmac_dir_flag(synthetic_s7p_zip: Path, tmp_path: Path) -> 
     assert len(st_files) >= 1
     csv_txt = (sysmac_dir / "variables.csv").read_text(encoding="utf-8")
     assert csv_txt.startswith("Name,DataType,AT,Retain,Comment")
+
+
+def test_dossier_sysmac_and_plcopen_tabs(synthetic_s7p_zip: Path) -> None:
+    import json
+    import re
+
+    project = load_project(synthetic_s7p_zip)
+    doc = render_html_dossier(project, lang="en")
+
+    # Tab buttons and bilingual EN/ES labels
+    assert 'data-tab="sysmac"' in doc
+    assert 'data-tab="plcopen"' in doc
+    assert "Sysmac Migration" in doc
+    assert "Migración Sysmac" in doc
+    assert "PLCopen XML" in doc
+
+    # Sub-tabs and Copy/Download buttons
+    assert "sysmac-subtabs" in doc
+    assert "sysmac_program.st" in doc
+    assert "variables.csv" in doc
+    assert "migration_checklist.md" in doc
+    assert "btn-sysmac-copy" in doc
+    assert "btn-sysmac-dl" in doc
+    assert "btn-plcopen-copy" in doc
+    assert "btn-plcopen-dl" in doc
+    assert "view-sysmac" in doc
+    assert "view-plcopen" in doc
+
+    # Embedded payload artifacts
+    m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)
+    assert m is not None
+    payload = json.loads(m.group(1))
+    assert payload["sysmacVariablesCsv"].startswith("Name,DataType,AT,Retain,Comment")
+    assert payload["sysmacProgramSt"].strip() != ""
+    assert "# Sysmac Migration Checklist" in payload["sysmacChecklistMd"]
+    assert payload["plcopenXml"].startswith("<?xml")
+    assert "http://www.plcopen.org/xml/tc6_0201" in payload["plcopenXml"]
+
 

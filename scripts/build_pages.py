@@ -467,6 +467,7 @@ _INDEX_HTML = """<!DOCTYPE html>
     <button type="button" class="btn" id="dl-graph-svg" disabled>graph_all.svg</button>
     <button type="button" class="btn" id="dl-sarif" disabled>lint.sarif</button>
     <button type="button" class="btn" id="dl-plcopen" disabled>plcopen.xml</button>
+    <button type="button" class="btn" id="dl-sysmac-zip" disabled>sysmac_migration.zip</button>
     <button type="button" class="btn" id="btn-bundle" disabled>export.zip</button>
   </div>
 </div>
@@ -623,14 +624,19 @@ from open_awl.graph import render_graph_sheet_svg
 from open_awl.html_dossier import render_html_dossier
 from open_awl.linter import format_lint_sarif, lint_project
 from open_awl.plcopen import export_plcopen_xml
+from open_awl.st_export import export_sysmac_bundle
 
 out_dir = Path("/out_export")
 if out_dir.exists():
     shutil.rmtree(out_dir)
+sysmac_dir = Path("/out_sysmac")
+if sysmac_dir.exists():
+    shutil.rmtree(sysmac_dir)
 project = load_project("/input.zip")
 if UPLOADED_FILENAME:
     project.name = Path(UPLOADED_FILENAME).stem or project.name
 export_project(project, out_dir)
+export_sysmac_bundle(project, sysmac_dir)
 dossier_html = render_html_dossier(project, lang=UI_LANG)
 has_graph = any(b.s7_graph is not None for b in project.blocks)
 graph_svg = render_graph_sheet_svg(project) if has_graph else ""
@@ -643,6 +649,12 @@ with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         if p.is_file():
             zf.write(p, arcname=p.relative_to(out_dir).as_posix())
 
+sysmac_zip_path = Path("/sysmac_migration.zip")
+with zipfile.ZipFile(sysmac_zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    for p in sorted(sysmac_dir.rglob("*")):
+        if p.is_file():
+            zf.write(p, arcname=p.relative_to(sysmac_dir).as_posix())
+
 json.dumps({
     "name": project.name,
     "html": dossier_html,
@@ -650,6 +662,7 @@ json.dumps({
     "graphSvg": graph_svg,
     "sarif": sarif_txt,
     "plcopenXml": plcopen_xml,
+    "sysmacZipB64": base64.b64encode(sysmac_zip_path.read_bytes()).decode("ascii"),
     "bundleB64": base64.b64encode(bundle_path.read_bytes()).decode("ascii"),
 })
 `);
@@ -660,6 +673,7 @@ json.dumps({
   document.getElementById("dl-html").disabled = false;
   document.getElementById("dl-sarif").disabled = false;
   document.getElementById("dl-plcopen").disabled = false;
+  document.getElementById("dl-sysmac-zip").disabled = false;
   document.getElementById("dl-graph-svg").disabled = !res.hasGraph;
   document.querySelectorAll("[data-demo]").forEach(b => b.classList.remove("active"));
   document.getElementById("viewer").removeAttribute("src");
@@ -685,7 +699,7 @@ document.querySelectorAll("[data-demo]").forEach(btn => {
     const frame = document.getElementById("viewer");
     frame.removeAttribute("srcdoc");
     frame.src = btn.getAttribute("data-demo");
-    ["dl-html", "dl-graph-svg", "dl-sarif", "dl-plcopen", "btn-bundle"].forEach(id => {
+    ["dl-html", "dl-graph-svg", "dl-sarif", "dl-plcopen", "dl-sysmac-zip", "btn-bundle"].forEach(id => {
       document.getElementById(id).disabled = true;
     });
     const statusEl = document.getElementById("status");
@@ -704,6 +718,20 @@ document.getElementById("dl-sarif").addEventListener("click", () => {
 });
 document.getElementById("dl-plcopen").addEventListener("click", () => {
   if (lastExports?.plcopenXml) downloadText(lastProjectName + "_plcopen.xml", lastExports.plcopenXml, "application/xml;charset=utf-8");
+});
+document.getElementById("dl-sysmac-zip").addEventListener("click", () => {
+  if (!lastExports?.sysmacZipB64) return;
+  const bin = atob(lastExports.sysmacZipB64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = lastProjectName + "_sysmac_migration.zip";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 });
 document.getElementById("btn-bundle").addEventListener("click", () => {
   if (!lastExports?.bundleB64) return;

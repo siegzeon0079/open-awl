@@ -10,3 +10,4 @@
 - [x] **A5.8.2** — Wire the `ST` view tab and download hooks into `src/open_awl/html_dossier.py` and `scripts/build_pages.py`.
 - [x] **A5.9.1** — Add CLI `open-awl st` / Sysmac bundle export subcommand and tests.
 - [x] **A5.9.2** — Bilingual docs sync, screenshots, and release cut.
+- [x] **A5.9.3** — Add dedicated `Sysmac Migration` and `PLCopen XML` top-level dossier tabs (with `sysmac_program.st`, `variables.csv`, `migration_checklist.md`, and `plcopen.xml` Copy/Download) plus `sysmac_migration.zip` Pages download button.
