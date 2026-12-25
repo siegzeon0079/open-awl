@@ -147,19 +147,26 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     assert "logic-view-toggle" in doc
     assert "btn-view-lad" in doc
     assert "btn-view-fbd" in doc
+    assert "btn-view-st" in doc
     assert "btn-view-awl" in doc
     assert "bulk-view-toggle" in doc
     assert "data-bulk-view=\"default\"" in doc
     assert "data-bulk-view=\"lad\"" in doc
     assert "data-bulk-view=\"fbd\"" in doc
+    assert "data-bulk-view=\"st\"" in doc
     assert "data-bulk-view=\"awl\"" in doc
     assert "All LAD" in doc
     assert "All FBD" in doc
+    assert "All ST" in doc
     assert "All AWL" in doc
     assert "Todo LAD" in doc
     assert "Todo FBD" in doc
+    assert "Todo ST" in doc
     assert "Todo AWL" in doc
     assert "Por defecto" in doc
+    assert "logic-copy-st" in doc
+    assert "logic-dl-st" in doc
+    assert "highlightSt" in doc
     assert "resolveLogicView" in doc
     assert "syncBulkToggle" in doc
     assert "blockViewOverrides" in doc
@@ -182,6 +189,8 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     assert nw_lad["isGraphical"] is True
     assert "<svg" in nw_lad["ladSvg"]
     assert "<svg" in nw_lad["fbdSvg"]
+    assert "MotorQ := StartPB;" in nw_lad["stCode"]
+    assert "MotorQ := StartPB;" in b_lad["stCode"]
 
     assert b_stl["hasGraphicalLogic"] is False
     assert b_stl["defaultView"] == "awl"
@@ -189,3 +198,27 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     nw_stl = b_stl["logicNetworks"][0]
     assert nw_stl["isGraphical"] is False
     assert "LAR1" in nw_stl["unsupportedReason"]
+    assert "Non-graphical STL network" in nw_stl["stCode"]
+    assert "Non-graphical STL network" in b_stl["stCode"]
+
+
+def test_cli_export_sysmac_dir_flag(synthetic_s7p_zip: Path, tmp_path: Path) -> None:
+    export_dir = tmp_path / "exp"
+    sysmac_dir = tmp_path / "sysmac_bundle"
+    rc = cli_main([
+        "export",
+        str(synthetic_s7p_zip),
+        "-o",
+        str(export_dir),
+        "--sysmac-dir",
+        str(sysmac_dir),
+    ])
+    assert rc == 0
+    assert (sysmac_dir / "variables.csv").exists()
+    st_dir = sysmac_dir / "st"
+    assert st_dir.exists()
+    st_files = list(st_dir.glob("*.st"))
+    assert len(st_files) >= 1
+    csv_txt = (sysmac_dir / "variables.csv").read_text(encoding="utf-8")
+    assert csv_txt.startswith("Name,DataType,AT,Retain,Comment")
+

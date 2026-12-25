@@ -14,6 +14,7 @@ from .linter import lint_project, summarize_lint
 from .logic_ast import parse_awl_networks
 from .logic_svg import render_fbd_svg, render_lad_svg
 from .project import S7Project
+from .st_export import render_block_st, render_network_st
 from .symbols import SymbolTable
 from .xref import build_xref
 
@@ -79,6 +80,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
     for blk in project.blocks:
         code = render_block_awl(blk, project.symbols)
         logic_networks: list[dict[str, Any]] = []
+        st_code = ""
         if blk.block_type in ("OB", "FC", "FB") and blk.s7_graph is None and not blk.is_system_runtime:
             for net in parse_awl_networks(code):
                 is_g = bool(net.is_graphical and net.rungs)
@@ -91,8 +93,10 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                         "rawAwl": net.raw_awl,
                         "ladSvg": render_lad_svg(net) if is_g else "",
                         "fbdSvg": render_fbd_svg(net) if is_g else "",
+                        "stCode": render_network_st(net),
                     }
                 )
+            st_code = render_block_st(blk, project.symbols)
         has_graphical_logic = any(n["isGraphical"] for n in logic_networks)
         if blk.language == "LAD" and has_graphical_logic:
             default_view = "lad"
@@ -119,6 +123,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
                 "coveragePct": round(blk.coverage * 100.0, 1),
                 "isSource": False,
                 "code": code,
+                "stCode": st_code,
                 "logicNetworks": logic_networks,
                 "hasGraphicalLogic": has_graphical_logic,
                 "defaultView": default_view,
@@ -644,6 +649,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     <button class="seg-btn active" id="bulk-view-default" data-bulk-view="default" type="button">Default</button>
     <button class="seg-btn" id="bulk-view-lad" data-bulk-view="lad" type="button">All LAD</button>
     <button class="seg-btn" id="bulk-view-fbd" data-bulk-view="fbd" type="button">All FBD</button>
+    <button class="seg-btn" id="bulk-view-st" data-bulk-view="st" type="button">All ST</button>
     <button class="seg-btn" id="bulk-view-awl" data-bulk-view="awl" type="button">All AWL</button>
   </div>
 </nav>
@@ -664,6 +670,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
           <div id="logic-view-toggle" class="seg-toggle hidden" role="group" aria-label="View mode">
             <button class="seg-btn" id="btn-view-lad" data-view="lad" type="button">LAD</button>
             <button class="seg-btn" id="btn-view-fbd" data-view="fbd" type="button">FBD</button>
+            <button class="seg-btn" id="btn-view-st" data-view="st" type="button">ST</button>
             <button class="seg-btn" id="btn-view-awl" data-view="awl" type="button">AWL</button>
           </div>
           <button class="btn" id="btn-copy" type="button" data-i18n="copy"></button>
@@ -837,14 +844,21 @@ const I18N = {{
     noGraphicalTip: "No graphical LAD/FBD networks in this block (STL-only)",
     viewLad: "LAD",
     viewFbd: "FBD",
+    viewSt: "ST",
     viewAwl: "AWL",
+    viewStTip: "IEC 61131-3 Structured Text",
+    viewAwlTip: "Classic STEP 7 STL/AWL",
+    copySt: "Copy ST",
+    dlSt: "Download .st",
     bulkDefault: "Default",
     bulkAllLad: "All LAD",
     bulkAllFbd: "All FBD",
+    bulkAllSt: "All ST",
     bulkAllAwl: "All AWL",
     bulkDefaultTip: "Restore each block's default view",
     bulkAllLadTip: "Show all graphical networks as LAD (STL-only falls back to AWL)",
     bulkAllFbdTip: "Show all graphical networks as FBD (STL-only falls back to AWL)",
+    bulkAllStTip: "Show all blocks as IEC 61131-3 Structured Text",
     bulkAllAwlTip: "Show all blocks as AWL",
     footer: "Generated locally by open-awl. Not affiliated with or endorsed by Siemens AG."
   }},
@@ -906,14 +920,21 @@ const I18N = {{
     noGraphicalTip: "Este bloque no contiene redes gráficas LAD/FBD (solo STL)",
     viewLad: "LAD",
     viewFbd: "FBD",
+    viewSt: "ST",
     viewAwl: "AWL",
+    viewStTip: "Texto Estructurado IEC 61131-3",
+    viewAwlTip: "STL/AWL de STEP 7 Clásico",
+    copySt: "Copiar ST",
+    dlSt: "Descargar .st",
     bulkDefault: "Por defecto",
     bulkAllLad: "Todo LAD",
     bulkAllFbd: "Todo FBD",
+    bulkAllSt: "Todo ST",
     bulkAllAwl: "Todo AWL",
     bulkDefaultTip: "Restaurar la vista por defecto de cada bloque",
     bulkAllLadTip: "Mostrar todas las redes gráficas en LAD (solo STL vuelve a AWL)",
     bulkAllFbdTip: "Mostrar todas las redes gráficas en FBD (solo STL vuelve a AWL)",
+    bulkAllStTip: "Mostrar todos los bloques en Texto Estructurado IEC 61131-3",
     bulkAllAwlTip: "Mostrar todos los bloques en AWL",
     footer: "Generado localmente por open-awl. No afiliado ni respaldado por Siemens AG."
   }}
@@ -950,6 +971,7 @@ function syncBulkToggle() {{
     default: [d.bulkDefault, d.bulkDefaultTip],
     lad: [d.bulkAllLad, d.bulkAllLadTip],
     fbd: [d.bulkAllFbd, d.bulkAllFbdTip],
+    st: [d.bulkAllSt, d.bulkAllStTip],
     awl: [d.bulkAllAwl, d.bulkAllAwlTip],
   }};
   wrap.querySelectorAll(".seg-btn").forEach(btn => {{
@@ -999,6 +1021,19 @@ function highlightCode(text) {{
     out = out.replace(/(&quot;[^&]*&quot;)/g, '<span class="hl-sym">$1</span>');
     out = out.replace(/\\b(ORGANIZATION_BLOCK|END_ORGANIZATION_BLOCK|FUNCTION_BLOCK|END_FUNCTION_BLOCK|FUNCTION|END_FUNCTION|DATA_BLOCK|END_DATA_BLOCK|VAR_INPUT|VAR_OUTPUT|VAR_IN_OUT|VAR_TEMP|VAR|END_VAR|STRUCT|END_STRUCT|BEGIN|TITLE|VERSION|AUTHOR|FAMILY|IF|THEN|ELSE|END_IF|FOR|TO|DO|END_FOR|RETURN|EXIT)\\b/g, '<span class="hl-kw">$1</span>');
     out = out.replace(/(^|\\s)(AN|ON|XN|SD|SE|SS|SF|SP|FR|CU|CD|JU|JC|JCN|CALL|UC|CC|BE|BEU|BEC|NOP|OPN|TAR2|LAR2|LAR1|SAVE|SET|CLR|NOT|TAK|MOD|ITD|DTR|RND|SQRT|NEGR|BLD|A|O|X|S|R|L|T|=)(?=\\s|$)/g, '$1<span class="hl-op">$2</span>');
+    return out;
+  }}).join("\\n");
+}}
+
+function highlightSt(text) {{
+  return text.split(/\\r?\\n/).map(line => {{
+    const t = line.trimStart();
+    if (t.startsWith("(*")) return '<span class="hl-cmt">' + esc(line) + '</span>';
+    let out = esc(line);
+    out = out.replace(/(\\(\\*.*?\\*\\))/g, '<span class="hl-cmt">$1</span>');
+    out = out.replace(/\\b(IF|THEN|ELSE|ELSIF|END_IF|CASE|OF|END_CASE|FOR|TO|DO|END_FOR|WHILE|END_WHILE|REPEAT|UNTIL|END_REPEAT|RETURN|EXIT|TRUE|FALSE)\\b/g, '<span class="hl-kw">$1</span>');
+    out = out.replace(/\\b(AND|OR|XOR|NOT|TON|TOF|TP|CTU|CTD|R_TRIG|F_TRIG)\\b/g, '<span class="hl-op">$1</span>');
+    out = out.replace(/(:=)/g, '<span class="hl-op">$1</span>');
     return out;
   }}).join("\\n");
 }}
@@ -1142,18 +1177,24 @@ function renderBlocks() {{
     toggleEl.classList.remove("hidden");
     const btnLad = document.getElementById("btn-view-lad");
     const btnFbd = document.getElementById("btn-view-fbd");
+    const btnSt = document.getElementById("btn-view-st");
     const btnAwl = document.getElementById("btn-view-awl");
     btnLad.textContent = dMeta.viewLad;
     btnFbd.textContent = dMeta.viewFbd;
+    btnSt.textContent = dMeta.viewSt;
     btnAwl.textContent = dMeta.viewAwl;
     const canGraph = Boolean(active.hasGraphicalLogic);
     btnLad.disabled = !canGraph;
     btnFbd.disabled = !canGraph;
+    btnSt.disabled = false;
     btnLad.title = canGraph ? "IEC 61131-3 Ladder" : dMeta.noGraphicalTip;
     btnFbd.title = canGraph ? "IEC 61131-3 FBD" : dMeta.noGraphicalTip;
-    if (!canGraph && activeLogicView !== "awl") activeLogicView = "awl";
+    btnSt.title = dMeta.viewStTip;
+    btnAwl.title = dMeta.viewAwlTip;
+    if (!canGraph && (activeLogicView === "lad" || activeLogicView === "fbd")) activeLogicView = "awl";
     btnLad.classList.toggle("active", activeLogicView === "lad");
     btnFbd.classList.toggle("active", activeLogicView === "fbd");
+    btnSt.classList.toggle("active", activeLogicView === "st");
     btnAwl.classList.toggle("active", activeLogicView === "awl");
     toggleEl.querySelectorAll(".seg-btn").forEach(btn => {{
       btn.onclick = () => {{
@@ -1176,6 +1217,44 @@ function renderBlocks() {{
     document.getElementById("runtime-details").open = false;
     document.getElementById("runtime-code-view").innerHTML = highlightCode(active.code);
     codeViewEl.innerHTML = "";
+  }} else if (hasLogicNets && activeLogicView === "st") {{
+    runtimePanel.classList.add("hidden");
+    codeViewEl.classList.add("hidden");
+    logicPanel.classList.remove("hidden");
+    document.getElementById("runtime-code-view").innerHTML = "";
+    const stem = active.stem || active.id;
+    logicPanel.innerHTML = active.logicNetworks.map((net, nIdx) => {{
+      const nwLabel = "NW " + String(net.index).padStart(2, "0") + (net.title ? " — " + net.title : "");
+      const stTxt = net.stCode || "";
+      const badge = net.isGraphical ? "" : ('<span class="logic-stl-badge">' + esc(dMeta.stlOnly) + '</span>');
+      return '<div class="logic-card">' +
+        '<div class="logic-card-head">' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>' + esc(nwLabel) + '</strong>' + badge + '</div>' +
+          '<div style="display:flex;gap:6px">' +
+            '<button type="button" class="btn logic-copy-st" data-nidx="' + nIdx + '">' + esc(dMeta.copySt) + '</button>' +
+            '<button type="button" class="btn primary logic-dl-st" data-nidx="' + nIdx + '">' + esc(dMeta.dlSt) + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<pre class="code" style="max-height:320px">' + highlightSt(stTxt) + '</pre>' +
+      '</div>';
+    }}).join("");
+    logicPanel.querySelectorAll(".logic-copy-st").forEach(btn => {{
+      btn.addEventListener("click", () => {{
+        const net = active.logicNetworks[Number(btn.dataset.nidx)];
+        if (!net) return;
+        navigator.clipboard?.writeText(net.stCode || "");
+        btn.textContent = dMeta.copied;
+        setTimeout(() => {{ btn.textContent = dMeta.copySt; }}, 1200);
+      }});
+    }});
+    logicPanel.querySelectorAll(".logic-dl-st").forEach(btn => {{
+      btn.addEventListener("click", () => {{
+        const net = active.logicNetworks[Number(btn.dataset.nidx)];
+        if (!net) return;
+        const fname = stem + "_nw" + String(net.index).padStart(2, "0") + ".st";
+        downloadText(fname, net.stCode || "", "text/plain;charset=utf-8");
+      }});
+    }});
   }} else if (hasLogicNets && (activeLogicView === "lad" || activeLogicView === "fbd")) {{
     runtimePanel.classList.add("hidden");
     codeViewEl.classList.add("hidden");
@@ -1464,14 +1543,20 @@ document.getElementById("xref-access").addEventListener("change", renderXref);
 document.getElementById("btn-copy").addEventListener("click", () => {{
   const active = DATA.blocks[activeBlockIdx];
   if (!active) return;
-  navigator.clipboard?.writeText(active.code);
+  const text = (activeLogicView === "st" && active.stCode) ? active.stCode : active.code;
+  navigator.clipboard?.writeText(text);
   const btn = document.getElementById("btn-copy");
   btn.textContent = I18N[lang].copied;
   setTimeout(() => {{ btn.textContent = I18N[lang].copy; }}, 1200);
 }});
 document.getElementById("btn-dl-block").addEventListener("click", () => {{
   const active = DATA.blocks[activeBlockIdx];
-  if (active) downloadText(active.filename, active.code, "text/plain;charset=utf-8");
+  if (!active) return;
+  if (activeLogicView === "st" && active.stCode) {{
+    downloadText((active.stem || active.id) + ".st", active.stCode, "text/plain;charset=utf-8");
+  }} else {{
+    downloadText(active.filename, active.code, "text/plain;charset=utf-8");
+  }}
 }});
 document.getElementById("btn-dl-csv").addEventListener("click", () => {{
   downloadText("symbols.csv", DATA.csvText, "text/csv;charset=utf-8");

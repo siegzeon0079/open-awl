@@ -12,6 +12,7 @@ from .emitter import export_project
 from .html_dossier import render_html_dossier
 from .linter import format_lint_markdown, format_lint_sarif, lint_project, summarize_lint
 from .project import load_project
+from .st_export import export_sysmac_bundle
 from .web_ui import serve_ui
 from .xref import build_xref
 
@@ -84,6 +85,12 @@ def _cmd_export(args: argparse.Namespace) -> int:
         html_path = Path(args.output) / "dossier.html"
         html_path.write_text(render_html_dossier(project, lang=args.lang), encoding="utf-8")
         print(f"  HTML dossier: {html_path.name}")
+    if args.sysmac_dir:
+        bundle = export_sysmac_bundle(project, args.sysmac_dir)
+        print(
+            f"  Sysmac bundle: {bundle['out_dir']} "
+            f"({len(bundle['st_files'])} .st files, {bundle['variables_csv'].name})"
+        )
     return 0
 
 
@@ -290,6 +297,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_export.add_argument("-o", "--output", required=True, help="Output directory.")
     p_export.add_argument("--html", action="store_true", help="Also emit self-contained dossier.html.")
     p_export.add_argument("--lang", choices=("en", "es"), default="en", help="Initial HTML dossier language.")
+    p_export.add_argument(
+        "--sysmac-dir",
+        "--export-sysmac",
+        dest="sysmac_dir",
+        default="",
+        help="Also export Sysmac Studio bundle (variables.csv + st/*.st).",
+    )
     p_export.set_defaults(func=_cmd_export)
 
     p_dossier = sub.add_parser("dossier", help="Render a self-contained EN/ES ISA-101 HTML dossier.")
