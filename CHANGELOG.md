@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-12-24
+
+### Added
+- **Verbatim `s7asrcom/*.scl` Export (`A5.13.1`):** Included `.scl` entries from `project.verbatim_sources` in combined Sysmac ST and individual bundle SCL copies, HTML dossier `sysmac_program.st`, and clean PLCopen TC6 XML POU entries with sanitized names and escaped XML content.
+- **Bilingual Documentation Sync & Release (`A5.13.2`):** Synced architecture and bilingual README/TODO documentation for verbatim SCL export and updated test-count references to 90 passing tests.
+
 ## [0.6.6] - 2026-12-24
 
 ### Added

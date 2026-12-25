@@ -20,3 +20,7 @@
 - [x] **A5.12.1** — Add recursive STEP 7 big-endian DB initial/actual value decoding in `db_decoder.py`, including per-section even-byte alignment, nested `STRUCT`/`ARRAY`, supported scalar types, and parent-FB interface fallback.
 - [x] **A5.12.2** — Add the bilingual DB value table to HTML dossiers with actual-vs-initial difference highlighting and optional `db_values.csv` export.
 - [x] **A5.12.3** — Sync bilingual documentation, changelog, test-count references (`87`), and cut annotated tag `v0.6.6`.
+
+## Wave 5 — Verbatim SCL Export & `v0.6.7` (`A5.13.1 -> A5.13.2`)
+- [x] **A5.13.1** — Include verbatim `s7asrcom/*.scl` sources in Sysmac combined ST and bundle SCL copies, HTML dossier `sysmac_program.st`, and sanitized PLCopen TC6 XML POU bodies.
+- [x] **A5.13.2** — Sync bilingual documentation, changelog, test-count references (`90`), and cut annotated tag `v0.6.7`.
