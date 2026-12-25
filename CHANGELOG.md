@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **IEC 61131-3 ST Translator & Sysmac Variable CSV Exporter (`A5.8.1`):** Added `open_awl.st_export` (`render_network_st`, `render_block_st`, `export_sysmac_variables_csv`, `export_sysmac_bundle`) converting parsed graphical AST nodes (`Contact`, `EdgeContact`, `CompareBox`, `And`/`Or`/`Xor`/`Not`, `Coil`, `TimerBox` with `S5T#` → `T#`, `CounterBox`) into clean IEC 61131-3 Structured Text with honest commented STL fallbacks, plus Sysmac Studio-compatible UTF-8 variable CSV export and unit tests.
+
 ## [0.6.2] - 2026-12-24
 
 ### Added
