@@ -23,6 +23,9 @@ __all__ = [
     "Coil",
     "TimerBox",
     "CounterBox",
+    "MoveBox",
+    "MathBox",
+    "ConvertBox",
     "OutputNode",
     "Rung",
     "ParsedNetwork",
@@ -83,6 +86,8 @@ class TimerBox:
     kind: str  # "SD", "SE", "SF", "SS", "SP"
     timer: str
     preset: str
+    reset: str = ""
+    q_out: str = ""
 
 
 @dataclass(frozen=True)
@@ -92,7 +97,34 @@ class CounterBox:
     preset: str = ""
 
 
-OutputNode = Union[Coil, TimerBox, CounterBox]
+@dataclass(frozen=True)
+class MoveBox:
+    src: str
+    dst: str
+    en_gated: bool = False
+    eno_target: str = ""
+
+
+@dataclass(frozen=True)
+class MathBox:
+    op: str  # "+I", "-I", "*I", "/I", "+D", "-D", "*D", "/D", "+R", "-R", "*R", "/R", "MOD"
+    left: str
+    right: str
+    out: str
+    en_gated: bool = False
+    eno_target: str = ""
+
+
+@dataclass(frozen=True)
+class ConvertBox:
+    op: str  # "ITD", "DTR", "RND", "TRUNC", "BTI", "ITB", "BTD", "DTB", "INVI", "INVD", "NEGI", "NEGD", "NEGR", "ABS"
+    src: str
+    dst: str
+    en_gated: bool = False
+    eno_target: str = ""
+
+
+OutputNode = Union[Coil, TimerBox, CounterBox, MoveBox, MathBox, ConvertBox]
 
 
 @dataclass(frozen=True)
@@ -119,6 +151,18 @@ _COMPARE_OPS = frozenset({
     "==D", "<>D", ">D", "<D", ">=D", "<=D",
     "==R", "<>R", ">R", "<R", ">=R", "<=R",
 })
+_MATH_OPS = frozenset({
+    "+I", "-I", "*I", "/I",
+    "+D", "-D", "*D", "/D",
+    "+R", "-R", "*R", "/R",
+    "MOD",
+})
+_CONVERT_OPS = frozenset({
+    "ITD", "DTR", "RND", "TRUNC",
+    "BTI", "ITB", "BTD", "DTB",
+    "INVI", "INVD", "NEGI", "NEGD", "NEGR",
+    "ABS",
+})
 _PAREN_OPEN_OPS = frozenset({"A(", "AN(", "O(", "ON(", "X(", "XN("})
 _COIL_OPS = frozenset({"=", "S", "R"})
 _TIMER_OPS = frozenset({"SD", "SE", "SF", "SS", "SP"})
@@ -126,6 +170,7 @@ _COUNTER_OPS = frozenset({"CU", "CD"})
 _END_BLOCK_PREFIXES = ("END_FUNCTION", "END_ORGANIZATION_BLOCK", "END_DATA_BLOCK")
 _S5T_RE = re.compile(r"^S5T#", re.IGNORECASE)
 _C_PRESET_RE = re.compile(r"^C#", re.IGNORECASE)
+_LABEL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$")
 
 
 def _combine_and(left: LogicNode | None, right: LogicNode) -> LogicNode:
@@ -253,8 +298,100 @@ def _split_raw_networks(awl_text: str) -> list[tuple[str, list[str]]]:
     return networks
 
 
+def _tokenize_network_lines(body_lines: list[str]) -> list[tuple[str, str, str]]:
+    """Tokenize AWL lines into (label, op_upper, operand) tuples."""
+    tokens: list[tuple[str, str, str]] = []
+    for line in body_lines:
+        code = line.split("//", 1)[0].strip()
+        if not code:
+            continue
+        code = code.rstrip(";").strip()
+        if not code:
+            continue
+        label = ""
+        m = _LABEL_RE.match(code)
+        if m:
+            label = m.group(1)
+            code = m.group(2).strip().rstrip(";").strip()
+            if not code:
+                tokens.append((label, "NOP", "0"))
+                continue
+        parts = code.split(None, 1)
+        op = parts[0].upper()
+        operand = parts[1].strip() if len(parts) > 1 else ""
+        tokens.append((label, op, operand))
+    return tokens
+
+
+def _try_parse_box_sequence(
+    stmts: list[tuple[str, str, str]],
+    *,
+    en_gated: bool,
+    eno_target: str = "",
+) -> list[OutputNode] | None:
+    """Parse one or more MoveBox/MathBox/ConvertBox bodies from a statement slice."""
+    boxes: list[OutputNode] = []
+    k = 0
+    n = len(stmts)
+    while k < n:
+        lbl, op, operand = stmts[k]
+        if lbl:
+            return None
+        if op in _BENIGN_OPS:
+            k += 1
+            continue
+        # MoveBox: L/LC <src>; T <dst>
+        if op in ("L", "LC") and operand and k + 1 < n:
+            lbl1, op1, opr1 = stmts[k + 1]
+            if not lbl1 and op1 == "T" and opr1:
+                boxes.append(MoveBox(src=operand, dst=opr1, en_gated=en_gated, eno_target=eno_target))
+                k += 2
+                continue
+        # ConvertBox: L/LC <src>; <conv>; T <dst>
+        if op in ("L", "LC") and operand and k + 2 < n:
+            lbl1, op1, opr1 = stmts[k + 1]
+            lbl2, op2, opr2 = stmts[k + 2]
+            if not lbl1 and not lbl2 and op1 in _CONVERT_OPS and not opr1 and op2 == "T" and opr2:
+                boxes.append(
+                    ConvertBox(op=op1, src=operand, dst=opr2, en_gated=en_gated, eno_target=eno_target)
+                )
+                k += 3
+                continue
+        # MathBox: L <in1>; L <in2>; <math_op>; T <out>
+        if op == "L" and operand and k + 3 < n:
+            lbl1, op1, opr1 = stmts[k + 1]
+            lbl2, op2, opr2 = stmts[k + 2]
+            lbl3, op3, opr3 = stmts[k + 3]
+            if (
+                not lbl1
+                and not lbl2
+                and not lbl3
+                and op1 == "L"
+                and opr1
+                and op2 in _MATH_OPS
+                and not opr2
+                and op3 == "T"
+                and opr3
+            ):
+                boxes.append(
+                    MathBox(
+                        op=op2,
+                        left=operand,
+                        right=opr1,
+                        out=opr3,
+                        en_gated=en_gated,
+                        eno_target=eno_target,
+                    )
+                )
+                k += 4
+                continue
+        return None
+    return boxes if boxes else None
+
+
 def _parse_single_network(index: int, title: str, body_lines: list[str]) -> ParsedNetwork:
     raw_awl = "\n".join(body_lines).strip("\n")
+    tokens = _tokenize_network_lines(body_lines)
     rungs: list[Rung] = []
 
     # Stack frames for nested parentheses: (group_op, saved_or_terms, saved_current)
@@ -266,6 +403,7 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
     pending_preset: str | None = None
     pending_counter_preset: str | None = None
     pending_loads: list[str] = []
+    pending_box: tuple[str, str] | tuple[str, str, str] | None = None
 
     def _flush_rung() -> None:
         nonlocal or_terms, current, outputs, in_outputs
@@ -287,24 +425,115 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
             unsupported_reason=reason,
         )
 
-    for line in body_lines:
-        code = line.split("//", 1)[0].strip()
-        if not code:
-            continue
-        code = code.rstrip(";").strip()
-        if not code:
-            continue
+    i = 0
+    n_tok = len(tokens)
+    while i < n_tok:
+        label, op, operand = tokens[i]
+        i += 1
 
-        parts = code.split(None, 1)
-        op = parts[0].upper()
-        operand = parts[1].strip() if len(parts) > 1 else ""
+        # Reject unlabeled-unexpected jumps/labels (JNB handled below)
+        if label:
+            return _unsupported(f"STL-only label: {label}:")
 
         # Ignore benign display / unconditional end markers
         if op in _BENIGN_OPS:
             continue
 
-        # Any pending 2-load buffer must be consumed immediately by a comparator
-        if pending_loads and op not in _COMPARE_OPS and not (op == "L" and len(pending_loads) == 1):
+        # Any pending math/convert result must be stored immediately with T <dst>
+        if pending_box is not None:
+            if op != "T" or not operand:
+                return _unsupported(f"Expected T destination after {pending_box[0]}")
+            if len(pending_box) == 2:
+                conv_op, src_op = pending_box
+                outputs.append(ConvertBox(op=conv_op, src=src_op, dst=operand))
+            else:
+                math_op, left_op, right_op = pending_box
+                outputs.append(MathBox(op=math_op, left=left_op, right=right_op, out=operand))
+            pending_box = None
+            in_outputs = True
+            continue
+
+        # EN-gated box block: <bool_expr>; JNB _lbl; <Move|Math|Convert>; [SET; SAVE; CLR;] _lbl: [NOP 0 | A BR [= <eno>]]
+        if op == "JNB":
+            if stack or not operand or pending_loads or pending_preset is not None or pending_counter_preset is not None:
+                return _unsupported("STL-only instruction: JNB")
+            target_lbl = operand
+            lbl_idx = -1
+            for scan in range(i, n_tok):
+                if tokens[scan][0] == target_lbl:
+                    lbl_idx = scan
+                    break
+            if lbl_idx < 0:
+                return _unsupported(f"STL-only instruction: JNB {target_lbl}")
+            lbl_op = tokens[lbl_idx][1]
+            lbl_operand = tokens[lbl_idx][2]
+            if lbl_op not in ("NOP", "A"):
+                return _unsupported(f"STL-only instruction: JNB {target_lbl}")
+            if lbl_op == "A" and lbl_operand.upper() != "BR":
+                return _unsupported(f"STL-only instruction: JNB {target_lbl}")
+
+            inner_slice = [t for t in tokens[i:lbl_idx] if t[1] != "BLD"]
+            # Strip optional STEP 7 ENO boilerplate: SET; SAVE; CLR
+            while len(inner_slice) >= 3 and (
+                inner_slice[-3][1],
+                inner_slice[-2][1],
+                inner_slice[-1][1],
+            ) == ("SET", "SAVE", "CLR") and not inner_slice[-3][0] and not inner_slice[-2][0] and not inner_slice[-1][0]:
+                inner_slice = inner_slice[:-3]
+
+            # Check optional ENO coil target after the label
+            eno_target = ""
+            next_i = lbl_idx + 1
+            if lbl_op == "A" and lbl_operand.upper() == "BR":
+                if next_i < n_tok and not tokens[next_i][0] and tokens[next_i][1] == "=" and tokens[next_i][2]:
+                    eno_target = tokens[next_i][2]
+                    next_i += 1
+            elif next_i + 1 < n_tok and not tokens[next_i][0] and tokens[next_i][1] == "A" and tokens[next_i][2].upper() == "BR":
+                if not tokens[next_i + 1][0] and tokens[next_i + 1][1] == "=" and tokens[next_i + 1][2]:
+                    eno_target = tokens[next_i + 1][2]
+                    next_i += 2
+
+            parsed_boxes = _try_parse_box_sequence(inner_slice, en_gated=True, eno_target=eno_target)
+            if parsed_boxes is None:
+                return _unsupported("STL-only instruction: JNB")
+
+            in_outputs = True
+            outputs.extend(parsed_boxes)
+            i = next_i
+            continue
+
+        # Store instruction for unconditional MoveBox: L/LC <src>; T <dst>
+        if op == "T":
+            if stack or not operand or len(pending_loads) != 1:
+                return _unsupported("STL-only instruction: T")
+            src_op = pending_loads.pop()
+            if pending_preset is not None:
+                return _unsupported("Dangling timer preset load: L " + pending_preset)
+            if pending_counter_preset is not None:
+                return _unsupported("Dangling counter preset load: L " + pending_counter_preset)
+            in_outputs = True
+            outputs.append(MoveBox(src=src_op, dst=operand, en_gated=False))
+            continue
+
+        # Math operations: L <in1>; L <in2>; <math_op>; T <out>
+        if op in _MATH_OPS:
+            if stack or operand or len(pending_loads) != 2:
+                return _unsupported(f"STL-only instruction: {op}")
+            left_op, right_op = pending_loads
+            pending_loads.clear()
+            pending_box = (op, left_op, right_op)
+            continue
+
+        # Conversion operations: L <in>; <conv_op>; T <out>
+        if op in _CONVERT_OPS:
+            if stack or operand or len(pending_loads) != 1:
+                return _unsupported(f"STL-only instruction: {op}")
+            src_op = pending_loads.pop()
+            pending_box = (op, src_op)
+            continue
+
+        # Any pending 2-load buffer must be consumed immediately by a comparator, math, convert, or T
+        if pending_loads and op not in _COMPARE_OPS and op not in _MATH_OPS and op not in _CONVERT_OPS and op != "T" and not (op in ("L", "LC") and len(pending_loads) == 1):
             return _unsupported(f"STL-only instruction: L {pending_loads[0]}")
 
         # Nested group open: A(, AN(, O(, ON(, X(, XN(
@@ -414,17 +643,17 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
             outputs.append(Coil(kind=op, operand=operand))
             continue
 
-        # Load instruction: S5 timer preset (L S5T#...), counter preset (L C#...), or comparator operand
-        if op == "L":
+        # Load instruction: S5 timer preset (L S5T#...), counter preset (L C#...), or box/comparator operand
+        if op in ("L", "LC"):
             if not operand:
-                return _unsupported("Missing operand for instruction: L")
-            if not stack and _S5T_RE.match(operand):
+                return _unsupported(f"Missing operand for instruction: {op}")
+            if op == "L" and not stack and _S5T_RE.match(operand):
                 if pending_preset is not None or pending_counter_preset is not None or pending_loads:
                     return _unsupported("Consecutive timer preset loads: L " + operand)
                 pending_preset = operand
                 in_outputs = True
                 continue
-            if not stack and _C_PRESET_RE.match(operand):
+            if op == "L" and not stack and _C_PRESET_RE.match(operand):
                 if pending_counter_preset is not None or pending_preset is not None or pending_loads:
                     return _unsupported("Consecutive counter preset loads: L " + operand)
                 pending_counter_preset = operand
@@ -467,11 +696,13 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
             outputs.append(TimerBox(kind=op, timer=operand, preset=preset))
             continue
 
-        # Anything else (LAR1, LOOP, JC, JU, JL, CALL, T, +I, etc.) is non-graphical STL
+        # Anything else (LAR1, LOOP, JC, JU, JL, CALL, etc.) is non-graphical STL
         return _unsupported(f"STL-only instruction: {op}")
 
     if stack:
         return _unsupported("Unclosed parenthesis '(' in network")
+    if pending_box is not None:
+        return _unsupported(f"Expected T destination after {pending_box[0]}")
     if pending_preset is not None:
         return _unsupported("Dangling timer preset load: L " + pending_preset)
     if pending_counter_preset is not None:

@@ -16,9 +16,12 @@ from .logic_ast import (
     Coil,
     CompareBox,
     Contact,
+    ConvertBox,
     CounterBox,
     EdgeContact,
     LogicNode,
+    MathBox,
+    MoveBox,
     Not,
     Or,
     OutputNode,
@@ -343,18 +346,138 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
 
         return _LadBox(w=total_w, h=h, pin_y=pin_y, draw=_draw_counter)
 
+    if isinstance(out_node, MoveBox):
+        in_lbl = out_node.src
+        out_lbl = out_node.dst
+        eno_lbl = out_node.eno_target
+        left_w = (len(in_lbl) * _CHAR_W + 16.0) if in_lbl else 0.0
+        right_w = max(len(out_lbl), len(eno_lbl)) * _CHAR_W + 16.0
+        box_w = max(76.0, len("MOVE") * _CHAR_W + 28.0)
+        hdr_h = 18.0
+        bh = 52.0
+        h = 62.0
+        pin_y = 32.0
+        total_w = left_w + box_w + right_w
+
+        def _draw_move(x: float, y: float, out: list[str]) -> None:
+            bx = x + left_w
+            by = y + 4.0
+            py = y + pin_y
+            in_y = by + 40.0
+            out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">MOVE</text>')
+            if out_node.en_gated:
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">EN</text>')
+                out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{py + 3:.1f}" text-anchor="end">ENO</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in_y + 3:.1f}">IN</text>')
+            out.append(f'  <line class="wire" x1="{bx - 12:.1f}" y1="{in_y:.1f}" x2="{bx:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 15:.1f}" y="{in_y + 3.5:.1f}" text-anchor="end">{_esc(in_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{in_y + 3:.1f}" text-anchor="end">OUT</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{in_y:.1f}" x2="{bx + box_w + 12:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 15:.1f}" y="{in_y + 3.5:.1f}">{_esc(out_lbl)}</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{py:.1f}" x2="{x + total_w:.1f}" y2="{py:.1f}" />')
+            if eno_lbl:
+                out.append(f'  <text class="var-lbl" x="{bx + box_w + 15:.1f}" y="{py - 4:.1f}">{_esc(eno_lbl)}</text>')
+
+        return _LadBox(w=total_w, h=h, pin_y=pin_y, draw=_draw_move)
+
+    if isinstance(out_node, ConvertBox):
+        in_lbl = out_node.src
+        out_lbl = out_node.dst
+        eno_lbl = out_node.eno_target
+        left_w = (len(in_lbl) * _CHAR_W + 16.0) if in_lbl else 0.0
+        right_w = max(len(out_lbl), len(eno_lbl)) * _CHAR_W + 16.0
+        box_w = max(76.0, len(out_node.op) * _CHAR_W + 28.0)
+        hdr_h = 18.0
+        bh = 52.0
+        h = 62.0
+        pin_y = 32.0
+        total_w = left_w + box_w + right_w
+
+        def _draw_conv(x: float, y: float, out: list[str]) -> None:
+            bx = x + left_w
+            by = y + 4.0
+            py = y + pin_y
+            in_y = by + 40.0
+            out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
+            if out_node.en_gated:
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">EN</text>')
+                out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{py + 3:.1f}" text-anchor="end">ENO</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in_y + 3:.1f}">IN</text>')
+            out.append(f'  <line class="wire" x1="{bx - 12:.1f}" y1="{in_y:.1f}" x2="{bx:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 15:.1f}" y="{in_y + 3.5:.1f}" text-anchor="end">{_esc(in_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{in_y + 3:.1f}" text-anchor="end">OUT</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{in_y:.1f}" x2="{bx + box_w + 12:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 15:.1f}" y="{in_y + 3.5:.1f}">{_esc(out_lbl)}</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{py:.1f}" x2="{x + total_w:.1f}" y2="{py:.1f}" />')
+            if eno_lbl:
+                out.append(f'  <text class="var-lbl" x="{bx + box_w + 15:.1f}" y="{py - 4:.1f}">{_esc(eno_lbl)}</text>')
+
+        return _LadBox(w=total_w, h=h, pin_y=pin_y, draw=_draw_conv)
+
+    if isinstance(out_node, MathBox):
+        l_lbl = out_node.left
+        r_lbl = out_node.right
+        out_lbl = out_node.out
+        eno_lbl = out_node.eno_target
+        left_w = max(len(l_lbl), len(r_lbl)) * _CHAR_W + 16.0
+        right_w = max(len(out_lbl), len(eno_lbl)) * _CHAR_W + 16.0
+        box_w = max(84.0, len(out_node.op) * _CHAR_W + 28.0)
+        hdr_h = 18.0
+        bh = 68.0
+        h = 78.0
+        pin_y = 32.0
+        total_w = left_w + box_w + right_w
+
+        def _draw_math(x: float, y: float, out: list[str]) -> None:
+            bx = x + left_w
+            by = y + 4.0
+            py = y + pin_y
+            in1_y = by + 40.0
+            in2_y = by + 56.0
+            out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
+            if out_node.en_gated:
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">EN</text>')
+                out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{py + 3:.1f}" text-anchor="end">ENO</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in1_y + 3:.1f}">IN1</text>')
+            out.append(f'  <line class="wire" x1="{bx - 12:.1f}" y1="{in1_y:.1f}" x2="{bx:.1f}" y2="{in1_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 15:.1f}" y="{in1_y + 3.5:.1f}" text-anchor="end">{_esc(l_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in2_y + 3:.1f}">IN2</text>')
+            out.append(f'  <line class="wire" x1="{bx - 12:.1f}" y1="{in2_y:.1f}" x2="{bx:.1f}" y2="{in2_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 15:.1f}" y="{in2_y + 3.5:.1f}" text-anchor="end">{_esc(r_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{in1_y + 3:.1f}" text-anchor="end">OUT</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{in1_y:.1f}" x2="{bx + box_w + 12:.1f}" y2="{in1_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 15:.1f}" y="{in1_y + 3.5:.1f}">{_esc(out_lbl)}</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{py:.1f}" x2="{x + total_w:.1f}" y2="{py:.1f}" />')
+            if eno_lbl:
+                out.append(f'  <text class="var-lbl" x="{bx + box_w + 15:.1f}" y="{py - 4:.1f}">{_esc(eno_lbl)}</text>')
+
+        return _LadBox(w=total_w, h=h, pin_y=pin_y, draw=_draw_math)
+
     # TimerBox
     tv_lbl = out_node.preset or ""
-    tv_w = (len(tv_lbl) * _CHAR_W + 16.0) if tv_lbl else 0.0
+    rst_lbl = out_node.reset or ""
+    q_lbl = out_node.q_out or ""
+    left_len = max(len(tv_lbl), len(rst_lbl))
+    tv_w = (left_len * _CHAR_W + 16.0) if left_len else 0.0
+    right_w = (len(q_lbl) * _CHAR_W + 16.0) if q_lbl else 18.0
     box_w = max(84.0, len(out_node.timer) * _CHAR_W + 24.0)
-    total_w = tv_w + box_w + 18.0
-    h = 74.0
+    total_w = tv_w + box_w + right_w
+    bh = 66.0 if rst_lbl else 50.0
+    h = 90.0 if rst_lbl else 74.0
     pin_y = 40.0
 
     def _draw_timer(x: float, y: float, out: list[str]) -> None:
         bx = x + tv_w
         by = y + 18.0
-        bh = 50.0
         py = y + pin_y
         tv_y = by + 39.0
         out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
@@ -367,6 +490,14 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
         if tv_lbl:
             out.append(f'  <line class="wire" x1="{bx - 12:.1f}" y1="{tv_y:.1f}" x2="{bx:.1f}" y2="{tv_y:.1f}" />')
             out.append(f'  <text class="var-lbl" x="{bx - 15:.1f}" y="{tv_y + 3.5:.1f}" text-anchor="end">{_esc(tv_lbl)}</text>')
+        if rst_lbl:
+            rst_y = tv_y + 16.0
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{rst_y + 3:.1f}">R</text>')
+            out.append(f'  <line class="wire" x1="{bx - 12:.1f}" y1="{rst_y:.1f}" x2="{bx:.1f}" y2="{rst_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 15:.1f}" y="{rst_y + 3.5:.1f}" text-anchor="end">{_esc(rst_lbl)}</text>')
+        if q_lbl:
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{py + 3:.1f}" text-anchor="end">Q</text>')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 15:.1f}" y="{py - 4:.1f}">{_esc(q_lbl)}</text>')
         out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{py:.1f}" x2="{x + total_w:.1f}" y2="{py:.1f}" />')
 
     return _LadBox(w=total_w, h=h, pin_y=pin_y, draw=_draw_timer)
@@ -702,17 +833,128 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
 
         return _FbdTree(w=pv_w + box_w, h=h, out_y=out_y, draw=_draw_counter, in_x_offset=pv_w)
 
+    if isinstance(out_node, MoveBox):
+        in_lbl = out_node.src
+        out_lbl = out_node.dst
+        eno_lbl = out_node.eno_target
+        left_w = (len(in_lbl) * _CHAR_W + 16.0) if in_lbl else 0.0
+        right_w = max(len(out_lbl), len(eno_lbl)) * _CHAR_W + 16.0
+        box_w = max(76.0, len("MOVE") * _CHAR_W + 24.0)
+        bh = 52.0
+        h = 64.0
+        out_y = 36.0
+
+        def _draw_move_fbd(x: float, y: float, out: list[str]) -> None:
+            bx = x + left_w
+            by = y + 8.0
+            en_y = y + out_y
+            in_y = by + 40.0
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">MOVE</text>')
+            if out_node.en_gated:
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{en_y + 3.5:.1f}">EN</text>')
+                out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{en_y + 3.5:.1f}" text-anchor="end">ENO</text>')
+                if eno_lbl:
+                    out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{en_y:.1f}" x2="{bx + box_w + 10:.1f}" y2="{en_y:.1f}" />')
+                    out.append(f'  <text class="var-lbl" x="{bx + box_w + 14:.1f}" y="{en_y + 3.5:.1f}">{_esc(eno_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in_y + 3:.1f}">IN</text>')
+            out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{in_y:.1f}" x2="{bx:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{in_y + 3.5:.1f}" text-anchor="end">{_esc(in_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{in_y + 3:.1f}" text-anchor="end">OUT</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{in_y:.1f}" x2="{bx + box_w + 10:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 14:.1f}" y="{in_y + 3.5:.1f}">{_esc(out_lbl)}</text>')
+
+        return _FbdTree(w=left_w + box_w + right_w, h=h, out_y=out_y, draw=_draw_move_fbd, in_x_offset=left_w)
+
+    if isinstance(out_node, ConvertBox):
+        in_lbl = out_node.src
+        out_lbl = out_node.dst
+        eno_lbl = out_node.eno_target
+        left_w = (len(in_lbl) * _CHAR_W + 16.0) if in_lbl else 0.0
+        right_w = max(len(out_lbl), len(eno_lbl)) * _CHAR_W + 16.0
+        box_w = max(76.0, len(out_node.op) * _CHAR_W + 24.0)
+        bh = 52.0
+        h = 64.0
+        out_y = 36.0
+
+        def _draw_conv_fbd(x: float, y: float, out: list[str]) -> None:
+            bx = x + left_w
+            by = y + 8.0
+            en_y = y + out_y
+            in_y = by + 40.0
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
+            if out_node.en_gated:
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{en_y + 3.5:.1f}">EN</text>')
+                out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{en_y + 3.5:.1f}" text-anchor="end">ENO</text>')
+                if eno_lbl:
+                    out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{en_y:.1f}" x2="{bx + box_w + 10:.1f}" y2="{en_y:.1f}" />')
+                    out.append(f'  <text class="var-lbl" x="{bx + box_w + 14:.1f}" y="{en_y + 3.5:.1f}">{_esc(eno_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in_y + 3:.1f}">IN</text>')
+            out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{in_y:.1f}" x2="{bx:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{in_y + 3.5:.1f}" text-anchor="end">{_esc(in_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{in_y + 3:.1f}" text-anchor="end">OUT</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{in_y:.1f}" x2="{bx + box_w + 10:.1f}" y2="{in_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 14:.1f}" y="{in_y + 3.5:.1f}">{_esc(out_lbl)}</text>')
+
+        return _FbdTree(w=left_w + box_w + right_w, h=h, out_y=out_y, draw=_draw_conv_fbd, in_x_offset=left_w)
+
+    if isinstance(out_node, MathBox):
+        l_lbl = out_node.left
+        r_lbl = out_node.right
+        out_lbl = out_node.out
+        eno_lbl = out_node.eno_target
+        left_w = max(len(l_lbl), len(r_lbl)) * _CHAR_W + 16.0
+        right_w = max(len(out_lbl), len(eno_lbl)) * _CHAR_W + 16.0
+        box_w = max(84.0, len(out_node.op) * _CHAR_W + 24.0)
+        bh = 68.0
+        h = 80.0
+        out_y = 36.0
+
+        def _draw_math_fbd(x: float, y: float, out: list[str]) -> None:
+            bx = x + left_w
+            by = y + 8.0
+            en_y = y + out_y
+            in1_y = by + 40.0
+            in2_y = by + 56.0
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
+            if out_node.en_gated:
+                out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{en_y + 3.5:.1f}">EN</text>')
+                out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{en_y + 3.5:.1f}" text-anchor="end">ENO</text>')
+                if eno_lbl:
+                    out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{en_y:.1f}" x2="{bx + box_w + 10:.1f}" y2="{en_y:.1f}" />')
+                    out.append(f'  <text class="var-lbl" x="{bx + box_w + 14:.1f}" y="{en_y + 3.5:.1f}">{_esc(eno_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in1_y + 3:.1f}">IN1</text>')
+            out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{in1_y:.1f}" x2="{bx:.1f}" y2="{in1_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{in1_y + 3.5:.1f}" text-anchor="end">{_esc(l_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in2_y + 3:.1f}">IN2</text>')
+            out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{in2_y:.1f}" x2="{bx:.1f}" y2="{in2_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{in2_y + 3.5:.1f}" text-anchor="end">{_esc(r_lbl)}</text>')
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{in1_y + 3:.1f}" text-anchor="end">OUT</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{in1_y:.1f}" x2="{bx + box_w + 10:.1f}" y2="{in1_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 14:.1f}" y="{in1_y + 3.5:.1f}">{_esc(out_lbl)}</text>')
+
+        return _FbdTree(w=left_w + box_w + right_w, h=h, out_y=out_y, draw=_draw_math_fbd, in_x_offset=left_w)
+
     # TimerBox
     tv_lbl = out_node.preset or ""
-    tv_w = (len(tv_lbl) * _CHAR_W + 16.0) if tv_lbl else 0.0
+    rst_lbl = out_node.reset or ""
+    q_lbl = out_node.q_out or ""
+    left_len = max(len(tv_lbl), len(rst_lbl))
+    tv_w = (left_len * _CHAR_W + 16.0) if left_len else 0.0
+    right_w = (len(q_lbl) * _CHAR_W + 16.0) if q_lbl else 0.0
     box_w = max(72.0, len(out_node.timer) * _CHAR_W + 20.0)
-    h = 72.0
+    bh = 68.0 if rst_lbl else 52.0
+    h = 88.0 if rst_lbl else 72.0
     out_y = 42.0
 
     def _draw_timer(x: float, y: float, out: list[str]) -> None:
         bx = x + tv_w
         by = y + 16.0
-        bh = 52.0
         tv_y = by + 40.0
         out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
         out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
@@ -723,8 +965,17 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
         if tv_lbl:
             out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{tv_y:.1f}" x2="{bx:.1f}" y2="{tv_y:.1f}" />')
             out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{tv_y + 3.5:.1f}" text-anchor="end">{_esc(tv_lbl)}</text>')
+        if rst_lbl:
+            rst_y = tv_y + 16.0
+            out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{rst_y + 3:.1f}">R</text>')
+            out.append(f'  <line class="wire" x1="{bx - 10:.1f}" y1="{rst_y:.1f}" x2="{bx:.1f}" y2="{rst_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx - 14:.1f}" y="{rst_y + 3.5:.1f}" text-anchor="end">{_esc(rst_lbl)}</text>')
+        if q_lbl:
+            out.append(f'  <text class="pin-lbl" x="{bx + box_w - 5:.1f}" y="{y + out_y + 3.5:.1f}" text-anchor="end">Q</text>')
+            out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{y + out_y:.1f}" x2="{bx + box_w + 10:.1f}" y2="{y + out_y:.1f}" />')
+            out.append(f'  <text class="var-lbl" x="{bx + box_w + 14:.1f}" y="{y + out_y + 3.5:.1f}">{_esc(q_lbl)}</text>')
 
-    return _FbdTree(w=tv_w + box_w, h=h, out_y=out_y, draw=_draw_timer, in_x_offset=tv_w)
+    return _FbdTree(w=tv_w + box_w + right_w, h=h, out_y=out_y, draw=_draw_timer, in_x_offset=tv_w)
 
 
 def render_fbd_svg(net: ParsedNetwork, *, theme: str = "light") -> str:

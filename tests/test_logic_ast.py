@@ -206,7 +206,7 @@ TITLE = Part Counter
 
 def test_unsupported_loads_and_transfers_stay_non_graphical() -> None:
     for snippet in [
-        "      L      MW 10\n      T      MW 20\n",
+        "      L      MW 10\n      OPN    DB 1\n",
         "      L      P#0.0\n",
         "      L      10\n      L      20\n",
     ]:

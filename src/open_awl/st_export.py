@@ -19,9 +19,12 @@ from .logic_ast import (
     Coil,
     CompareBox,
     Contact,
+    ConvertBox,
     CounterBox,
     EdgeContact,
     LogicNode,
+    MathBox,
+    MoveBox,
     Not,
     Or,
     OutputNode,
@@ -208,6 +211,24 @@ def _render_output(out_node: OutputNode, cond_expr: str) -> list[str]:
         if note:
             return [f"(* NOTE: {note} *)", call]
         return [call]
+
+    if isinstance(out_node, MoveBox):
+        stmt = f"{_fmt_var(out_node.dst)} := {_fmt_var(out_node.src)};"
+        if out_node.en_gated:
+            lines = [f"IF {cond_expr} THEN", f"    {stmt}", "END_IF;"]
+            if out_node.eno_target:
+                lines.append(f"{_fmt_var(out_node.eno_target)} := {cond_expr};")
+            return lines
+        return [stmt]
+
+    if isinstance(out_node, (MathBox, ConvertBox)):
+        # Minimal safe placeholder until Wave 3 Pass 2 full ST/PLCopen export.
+        label = out_node.op
+        if isinstance(out_node, MathBox):
+            desc = f"{_fmt_var(out_node.out)} := {_fmt_var(out_node.left)} {label} {_fmt_var(out_node.right)}"
+        else:
+            desc = f"{_fmt_var(out_node.dst)} := {label}({_fmt_var(out_node.src)})"
+        return [f"(* TODO (A5.11.2): {desc} *)"]
 
     # CounterBox
     kind = out_node.kind.upper()
