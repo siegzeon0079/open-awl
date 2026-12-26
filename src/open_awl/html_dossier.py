@@ -612,9 +612,38 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 8px 14px;
+    min-height: 44px;
     background: var(--surface-alt);
     border-bottom: 1px solid var(--border);
+  }}
+  .code-head #active-block-title {{
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }}
+  .code-head .badge, .code-head .meta {{
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--ink-secondary);
+  }}
+  .code-head .seg-btn {{
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+  }}
+  .code-head .seg-btn.active {{
+    background: #2563EB;
+    color: #FFFFFF;
   }}
   .code-head .btn {{
     font-family: inherit;
@@ -631,7 +660,10 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     color: #E2E6EC;
     border-color: #38414D;
   }}
-  .code-head .btn.primary {{
+  .code-head .btn.primary,
+  [data-theme="dark"] .code-head .btn.primary,
+  .code-head .btn-primary,
+  [data-theme="dark"] .code-head .btn-primary {{
     background: #2563EB;
     color: #FFFFFF;
     border-color: #2563EB;

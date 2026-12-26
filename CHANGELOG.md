@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.22] - 2026-12-26
+
+### Changed
+- **Canonical Viewer Pane Header Bar (`A5.22`):** Locked `.code-head` (`padding: 8px 14px; min-height: 44px; background: var(--surface-alt); border-bottom: 1px solid var(--border);`), UI sans-serif `#active-block-title` (`14px`, `700`), neutral-slate metadata pill (`11px`, `600`, `2px 7px`, `4px` radius), `.code-head .seg-btn` (`12px`, `600`, `4px 9px`), and Light/Dark `[data-theme="dark"] .code-head .btn.primary` / `.btn-primary` (`#2563EB` / `#FFFFFF`) in `src/open_awl/html_dossier.py`.
+
 ## [0.6.21] - 2026-12-26
 
 ### Changed

@@ -40,4 +40,5 @@
 - [x] **A5.19b (`v0.6.19`)** — Aligned `main` workspace outer padding from `14px 18px` to `12px` to match `open-zap` and `open-smc2`.
 - [x] **A5.20 (`v0.6.20`)** — Aligned Classic Tab Bar and Bulk View Toggle to ISA-101.01 spec.
 - [x] **A5.21 (`v0.6.21`)** — Aligned `pre.code` well (`12px 14px`), syntax token palette (`.hl-cmt` `#6B7280`/`#8B949E`, `.hl-num` `#9A3412`/`#FDBA74`), and `.code-head .btn` `Copy`/`Download` buttons (`12px`, `5px 10px`).
+- [x] **A5.22 (`v0.6.22`)** — Locked Viewer Pane Header Bar (`.code-head` `44px`, `8px 14px`, `14px` `700` title, `11px` `600` metadata pill, `4px 9px` `.seg-btn`, Light/Dark `#2563EB` Download button).
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.
