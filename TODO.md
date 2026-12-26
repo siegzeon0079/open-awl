@@ -38,4 +38,6 @@
 - [x] **A5.18b (`v0.6.17`)** — Locked Classic Block Explorer to `260px minmax(0, 1fr)`, `6px` card radius, `8px 12px` header, `7px 10px` rows with `border-bottom: 1px solid var(--border)` dividers (`.block-item:last-child { border-bottom: 0; }`).
 - [x] **A5.19 (`v0.6.18`)** — Removed unselected `.block-item` dividers, locked hover (`#F7F8FA` / `#333C48`), active + active-hover, and scoped ISA-101 neutral-slate `.block-item .badge` styles (`11px`, `600`, `#CBD5E1` dark).
 - [x] **A5.19b (`v0.6.19`)** — Aligned `main` workspace outer padding from `14px 18px` to `12px` to match `open-zap` and `open-smc2`.
+- [x] **A5.20 (`v0.6.20`)** — Aligned Classic Tab Bar and Bulk View Toggle to ISA-101.01 spec.
+- [x] **A5.21 (`v0.6.21`)** — Aligned `pre.code` well (`12px 14px`), syntax token palette (`.hl-cmt` `#6B7280`/`#8B949E`, `.hl-num` `#9A3412`/`#FDBA74`), and `.code-head .btn` `Copy`/`Download` buttons (`12px`, `5px 10px`).
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

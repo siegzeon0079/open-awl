@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.21] - 2026-12-26
+
+### Changed
+- **Canonical Text Code Visualizer & Syntax Palette (`A5.21`):** Aligned `pre.code` (`padding: 12px 14px; line-height: 1.5; font-size: 13px; font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;`), syntax token variables (`.hl-kw`, `.hl-cmt` `#6B7280`/`#8B949E`, `.hl-num` `#9A3412`/`#FDBA74`, `.hl-sym` `#116329`/`#7EE787`, `.hl-op` `#953800`/`#FFA657`), and `.code-head .btn` `Copy`/`Download` action buttons (`12px`, `600`, `padding: 5px 10px;`, `4px` radius) in `src/open_awl/html_dossier.py`.
+
 ## [0.6.20] - 2026-12-26
 
 ### Changed

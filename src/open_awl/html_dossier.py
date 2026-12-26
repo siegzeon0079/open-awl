@@ -299,12 +299,13 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --warn: var(--accent-warn);
     --warn-bg: var(--accent-warn-bg);
     --ok: #1b7f4b;
-    --kw: #0550ae;
+    --kw: #0550AE;
     --op: #953800;
     --sym: #116329;
-    --cmt: #6e7781;
-    --net: #0b5394;
-    --net-bg: #e8f1f8;
+    --num: #9A3412;
+    --cmt: #6B7280;
+    --net: #0B5394;
+    --net-bg: #E8F1F8;
   }}
   [data-theme="dark"] {{
     --bg-canvas: #1C2026;
@@ -332,12 +333,13 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --warn: var(--accent-warn);
     --warn-bg: var(--accent-warn-bg);
     --ok: #3fb950;
-    --kw: #79c0ff;
-    --op: #ffa657;
-    --sym: #7ee787;
-    --cmt: #8b949e;
-    --net: #79c0ff;
-    --net-bg: #1d2d3e;
+    --kw: #79C0FF;
+    --op: #FFA657;
+    --sym: #7EE787;
+    --num: #FDBA74;
+    --cmt: #8B949E;
+    --net: #79C0FF;
+    --net-bg: #1D2D3E;
     --svg-bg: #2D3540;
     --svg-hdr-bg: #252B33;
     --svg-hdr-line: #38414D;
@@ -614,12 +616,32 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     background: var(--surface-alt);
     border-bottom: 1px solid var(--border);
   }}
+  .code-head .btn {{
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 4px;
+    background: #FFFFFF;
+    color: #1E242B;
+    border: 1px solid #CFD5DE;
+  }}
+  [data-theme="dark"] .code-head .btn {{
+    background: #2D3540;
+    color: #E2E6EC;
+    border-color: #38414D;
+  }}
+  .code-head .btn.primary {{
+    background: #2563EB;
+    color: #FFFFFF;
+    border-color: #2563EB;
+  }}
   pre.code {{
     margin: 0;
-    padding: 12px;
+    padding: 12px 14px;
     background: var(--code-bg);
     overflow: auto;
-    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     font-size: 13px;
     line-height: 1.5;
     max-height: 620px;
@@ -628,6 +650,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   .hl-kw {{ color: var(--kw); font-weight: 600; }}
   .hl-op {{ color: var(--op); }}
   .hl-sym {{ color: var(--sym); }}
+  .hl-num {{ color: var(--num); }}
   .hl-cmt {{ color: var(--cmt); font-style: italic; }}
   .hl-net {{ display: inline-block; width: 100%; background: var(--net-bg); color: var(--net); font-weight: 600; padding: 0 4px; margin: 2px 0; }}
   .seg-toggle {{
