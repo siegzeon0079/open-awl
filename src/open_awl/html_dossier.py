@@ -417,7 +417,6 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     text-align: center;
   }}
   .graph-svg-wrap svg {{
-    max-height: 460px;
     width: auto;
     max-width: 100%;
     height: auto;
@@ -741,7 +740,17 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     padding: 6px 12px;
     background: var(--surface-alt);
     border-bottom: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: 13px;
+    line-height: 1.3;
+  }}
+  .logic-card-head strong {{ font-weight: 600; }}
+  .logic-copy-png, .graph-copy-png {{
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 5px 10px;
+    border-radius: 4px;
   }}
   .logic-svg-wrap {{
     overflow-x: auto;

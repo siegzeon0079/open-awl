@@ -209,16 +209,17 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
   - `MIN_LAD_WIDTH = 960` across all three renderers (`logic_svg.py`, `svg_renderer.py`, `ladder_svg.py`).
   - Rail margins: single-network LAD uses `24px` left/right power rail margin (`left_rail_x = 24.0`, `right_rail_x = svg_w - 24.0` after computing `svg_w = max(natural_w, 960.0)`) so trailing coils sit flush near the right rail with zero dead space.
   - Compact vertical rhythm (`14px`–`18px` top / `12px`–`14px` bottom padding, `56px` base row height).
-  - Outer visualizer card rhythm: multi-rung/network container (`#logic-view-panel` / `.rung-list`) uses `padding: 10px 12px; gap: 10px;`; sub-card header (`.logic-card-head` / `.rung-header`) uses `padding: 6px 12px;`.
+  - Outer visualizer card rhythm: multi-rung/network container (`#logic-view-panel` / `.rung-list`) uses `padding: 10px 12px; gap: 10px;`; sub-card header (`.logic-card-head` / `.rung-header` / `.rung-title`) uses `padding: 6px 12px; font-size: 13px; line-height: 1.3;` (`font-weight: 600` for label, `font-weight: 400` in `--ink-secondary` for optional comment).
   - Wrapper CSS (`.logic-svg-wrap`, `.nw-svg-wrap`, `.rung-svg-wrap`): `padding: 8px 10px; overflow-x: auto; background: var(--bg-elevated);` (no extra inner SVG border).
   - Duplicate `44px` banner wrapped in `<g class="svg-hdr">...</g>`, hidden & cropped inline by updating BOTH `viewBox` (`0 44 W H-44`) AND `height` (`H-44`) so `width: 100%; height: auto;` has zero vertical letterboxing; store and restore `data-orig-viewbox` and `data-orig-height` inside `copySvgAsPng()` so exported SVGs and `2×` PNGs retain the full `44px` header.
 - **Single `Copy PNG` Button on Graphical Cards:**
-  - Replace per-card `Copy SVG` + `Download SVG` with a single `Copy PNG` (`Copiar PNG` in ES) outline `.btn` (`12px`/`600`/`5px 10px`) using zero-dependency `2×` HiDPI canvas rasterization (`copySvgAsPng()`) with resolved `var(--svg-*)` colors and explicit `#FFFFFF`/`#2D3540` canvas fill.
+  - Replace per-card `Copy SVG` + `Download SVG` with a single `Copy PNG` (`Copiar PNG` in ES) outline `.btn` (`font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; padding: 5px 10px; border-radius: 4px;` — never `.btn-sm`) using zero-dependency `2×` HiDPI canvas rasterization (`copySvgAsPng()`) with resolved `var(--svg-*)` colors and explicit `#FFFFFF`/`#2D3540` canvas fill.
   - Keep `Copy` + `Download` (primary `#2563EB`) on text-code views (`ST`, `SCL`, `AWL`, `PLCopen XML`). On `open-zap` network cards, show `Copy PNG` for `LAD`/`FBD` and `Copy` + `Download` for `ST`.
 - **Full SVG Bundle in `export.zip`:**
   - All three apps include individual `svg/lad/*.svg` and `svg/fbd/*.svg` (plus `svg/graph/*.svg` / `svg/hmi/*.svg` where present) in their offline export bundles (`bundle.py`, `emitter.py`, `scripts/build_pages.py`).
 - **SFC / GRAPH Parity:**
   - Neutral-slate normal steps (`#525D6B` / `#98A2B3`), `#2563EB` reserved strictly for the Initial Step double border, neutral-slate transition bars/wires, muted dashed loop-backs (no green action text or amber loop-backs).
+  - Unified monospace font stack (`ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace`) rendered at 1:1 scale (no `max-height: 460px` clamp on `.graph-svg-wrap svg`): step names & chain headers `11.5px` (`600` normal / `700` initial step), transition labels & action/badge text `10.5px` (`500`).
 
 ---
 

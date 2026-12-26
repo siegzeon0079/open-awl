@@ -272,7 +272,8 @@ class S7GraphSequence:
 
         elems: list[str] = [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_w} {svg_h}" '
-            f'width="{svg_w}" height="{svg_h}" style="max-width:100%;height:auto;font-family:ui-monospace,Consolas,monospace">'
+            f'width="{svg_w}" height="{svg_h}" style="max-width:100%;height:auto;" '
+            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace">'
         ]
         # Arrow marker
         elems.append(
@@ -290,7 +291,7 @@ class S7GraphSequence:
         for c_pos, chain in enumerate(chains):
             hx = pad_x + c_pos * col_w + box_w / 2
             elems.append(
-                f'<text x="{hx:.0f}" y="22" text-anchor="middle" font-size="11" font-weight="600" '
+                f'<text x="{hx:.0f}" y="22" text-anchor="middle" font-size="11.5" font-weight="600" '
                 f'fill="var(--svg-pin-lbl,#525D6B)">Chain {chain.index} (S{chain.initial_step})</text>'
             )
 
@@ -322,7 +323,7 @@ class S7GraphSequence:
                 )
                 mid_y = (start_y + end_y) / 2 + ((l_idx % 3) - 1) * 18
                 elems.append(
-                    f'<text x="{rail_x + 8:.0f}" y="{mid_y:.0f}" text-anchor="start" font-size="9.5" '
+                    f'<text x="{rail_x + 8:.0f}" y="{mid_y:.0f}" text-anchor="start" font-size="10.5" font-weight="500" '
                     f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
             elif abs(x1 - x2) > 5 or t.is_alt_branch:
@@ -340,7 +341,7 @@ class S7GraphSequence:
                 alt_anchor = "start" if x2 >= x1 else "end"
                 alt_tx = x2 + 18 if x2 >= x1 else x2 - 18
                 elems.append(
-                    f'<text x="{alt_tx:.0f}" y="{mid_y - 14:.0f}" text-anchor="{alt_anchor}" font-size="9.5" '
+                    f'<text x="{alt_tx:.0f}" y="{mid_y - 14:.0f}" text-anchor="{alt_anchor}" font-size="10.5" font-weight="500" '
                     f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
             else:
@@ -355,7 +356,7 @@ class S7GraphSequence:
                     f'stroke="var(--svg-rail,#1E242B)" stroke-width="3"/>'
                 )
                 elems.append(
-                    f'<text x="{x1 + 18:.0f}" y="{mid_y + 3:.0f}" font-size="9.5" '
+                    f'<text x="{x1 + 18:.0f}" y="{mid_y + 3:.0f}" font-size="10.5" font-weight="500" '
                     f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
 
@@ -375,8 +376,9 @@ class S7GraphSequence:
                     f'fill="none" stroke="#2563EB" stroke-width="1.2"/>'
                 )
             display_name = s.name if len(s.name) <= 18 else s.name[:16] + ".."
+            step_fw = "700" if s.is_initial else "600"
             elems.append(
-                f'<text x="{cx:.0f}" y="{cy - 3:.0f}" text-anchor="middle" font-size="11" font-weight="600" '
+                f'<text x="{cx:.0f}" y="{cy - 3:.0f}" text-anchor="middle" font-size="11.5" font-weight="{step_fw}" '
                 f'fill="var(--svg-var-lbl,#1E242B)">S{s.index}: {html.escape(display_name)}</text>'
             )
             if s.actions_summary:
@@ -386,7 +388,7 @@ class S7GraphSequence:
                 if len(act_badge) > 22:
                     act_badge = act_badge[:19] + "..."
                 elems.append(
-                    f'<text x="{cx:.0f}" y="{cy + 12:.0f}" text-anchor="middle" font-size="9" '
+                    f'<text x="{cx:.0f}" y="{cy + 12:.0f}" text-anchor="middle" font-size="10.5" font-weight="500" '
                     f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(act_badge)}</text>'
                 )
 

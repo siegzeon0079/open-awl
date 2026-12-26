@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.25] - 2026-12-26
+
+### Changed
+- **Visualizer Typography Parity (`A5.25`):** Standardized `.logic-copy-png` / `.graph-copy-png` (`12px`, `600`, `line-height: 1.2`, `padding: 5px 10px`, `4px` radius), `.logic-card-head` (`13px`, `line-height: 1.3`, `strong` `600`), removed `max-height: 460px` on `.graph-svg-wrap svg` for 1:1 SFC rendering, and updated `graph.py` SVG font stack/sizes (`11.5px` step/chain `600`/`700`, `10.5px` transition/action `500`).
+
 ## [0.6.24] - 2026-12-26
 
 ### Fixed

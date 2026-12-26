@@ -43,4 +43,5 @@
 - [x] **A5.22 (`v0.6.22`)** — Locked Viewer Pane Header Bar (`.code-head` `44px`, `8px 14px`, `14px` `700` title, `11px` `600` metadata pill, `4px 9px` `.seg-btn`, Light/Dark `#2563EB` Download button).
 - [x] **A5.23 (`v0.6.23`)** — ISA-101.01 Graphical Visualizer parity (`logic_svg.py`, `graph.py`, `MIN_LAD_WIDTH=960`, `<g class="svg-hdr">` inline crop, single `Copy PNG`, individual `svg/lad/*.svg` & `svg/fbd/*.svg` export in `emitter.py`).
 - [x] **A5.24 (`v0.6.24`)** — Tightened SVG viewport cropping (`height` attr + `data-orig-viewbox`/`data-orig-height` restore in `copySvgAsPng`), `#logic-view-panel` (`10px 12px`, `gap: 10px`), `.logic-card-head` (`6px 12px`), and `graph.py` SFC loop-back/alt-branch label clearance.
+- [x] **A5.25 (`v0.6.25`)** — Standardized `Copy PNG` (`12px`/`600`/`5px 10px`), `.logic-card-head` (`13px`), removed `.graph-svg-wrap svg` `max-height: 460px`, and unified `graph.py` SFC font scale (`11.5px`/`10.5px`).
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.
