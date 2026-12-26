@@ -190,8 +190,8 @@ def _measure_lad_node(node: LogicNode) -> _LadBox:
             py = y + pin_y
             in1_y = py + 17.0
             in2_y = in1_y + 17.0
-            out.append(f'  <rect class="box" x="{x:.1f}" y="{y:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{x:.1f}" y="{y:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <rect class="box" x="{x:.1f}" y="{y:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{x:.1f}" y="{y:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="0" />')
             out.append(f'  <text class="box-title" x="{x + box_w * 0.5:.1f}" y="{y + 13:.1f}" text-anchor="middle">{_esc(node.op)}</text>')
             out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{x + box_w:.1f}" y2="{py:.1f}" />')
             out.append(f'  <text class="pin-lbl" x="{x + 5:.1f}" y="{in1_y + 3.5:.1f}">IN1</text>')
@@ -217,7 +217,7 @@ def _measure_lad_node(node: LogicNode) -> _LadBox:
             py = y + pin_y
             bx = x + inner.w + gap_x
             out.append(f'  <line class="wire" x1="{x + inner.w:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
-            out.append(f'  <rect class="box" x="{bx + 6:.1f}" y="{py - 12:.1f}" width="44" height="24" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx + 6:.1f}" y="{py - 12:.1f}" width="44" height="24" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + 28:.1f}" y="{py + 4:.1f}" text-anchor="middle">NOT</text>')
             out.append(f'  <line class="wire" x1="{bx:.1f}" y1="{py:.1f}" x2="{bx + 6:.1f}" y2="{py:.1f}" />')
             out.append(f'  <line class="wire" x1="{bx + 50:.1f}" y1="{py:.1f}" x2="{bx + not_w:.1f}" y2="{py:.1f}" />')
@@ -299,7 +299,7 @@ def _measure_lad_node(node: LogicNode) -> _LadBox:
             cy += ch.h + gap_y
         top_b = y + 4.0
         bot_b = y + total_h - 4.0
-        out.append(f'  <rect class="box" x="{bx:.1f}" y="{top_b:.1f}" width="{box_w:.1f}" height="{bot_b - top_b:.1f}" rx="2" />')
+        out.append(f'  <rect class="box" x="{bx:.1f}" y="{top_b:.1f}" width="{box_w:.1f}" height="{bot_b - top_b:.1f}" rx="0" />')
         out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{(top_b + bot_b) * 0.5 + 4:.1f}" text-anchor="middle">XOR</text>')
         out.append(f'  <line class="wire" x1="{bx + box_w:.1f}" y1="{y + pin_y:.1f}" x2="{x + total_w:.1f}" y2="{y + pin_y:.1f}" />')
 
@@ -343,8 +343,8 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
             by = y + 18.0
             py = y + pin_y
             out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
             out.append(f'  <text class="var-lbl" x="{bx + box_w * 0.5:.1f}" y="{by - 5:.1f}" text-anchor="middle">{_esc(out_node.counter)}</text>')
             out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">{_esc(out_node.kind)}</text>')
@@ -376,8 +376,8 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
             py = y + pin_y
             in_y = by + 40.0
             out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">MOVE</text>')
             if out_node.en_gated:
                 out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">EN</text>')
@@ -413,8 +413,8 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
             py = y + pin_y
             in_y = by + 40.0
             out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
             if out_node.en_gated:
                 out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">EN</text>')
@@ -452,8 +452,8 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
             in1_y = by + 40.0
             in2_y = by + 56.0
             out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
             if out_node.en_gated:
                 out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">EN</text>')
@@ -492,8 +492,8 @@ def _measure_lad_output(out_node: OutputNode) -> _LadBox:
         py = y + pin_y
         tv_y = by + 39.0
         out.append(f'  <line class="wire" x1="{x:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
-        out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-        out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+        out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+        out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
         out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
         out.append(f'  <text class="var-lbl" x="{bx + box_w * 0.5:.1f}" y="{by - 5:.1f}" text-anchor="middle">{_esc(out_node.timer)}</text>')
         out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{py + 3:.1f}">S</text>')
@@ -713,7 +713,7 @@ def _measure_fbd_expr(node: LogicNode, *, as_root: bool = False) -> _FbdTree:
             bx = x + lbl_w + stub_w
             o.append(f'  <text class="var-lbl" x="{x + lbl_w - 4:.1f}" y="{py + 4:.1f}" text-anchor="end">{_esc(lbl)}</text>')
             o.append(f'  <line class="wire" x1="{x + lbl_w:.1f}" y1="{py:.1f}" x2="{bx:.1f}" y2="{py:.1f}" />')
-            o.append(f'  <rect class="box" x="{bx:.1f}" y="{py - box_h * 0.5:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="2" />')
+            o.append(f'  <rect class="box" x="{bx:.1f}" y="{py - box_h * 0.5:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="0" />')
             o.append(f'  <text class="sym-accent" x="{bx + box_w * 0.5:.1f}" y="{py + 4:.1f}" text-anchor="middle">{_esc(tag)}</text>')
 
         return _FbdTree(w=total_w, h=h, out_y=out_y, draw=_draw_edge)
@@ -734,8 +734,8 @@ def _measure_fbd_expr(node: LogicNode, *, as_root: bool = False) -> _FbdTree:
             by = y + 3.0
             in1_y = by + 28.0
             in2_y = by + 45.0
-            o.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            o.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+            o.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            o.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="0" />')
             o.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(node.op)}</text>')
             o.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in1_y + 3.5:.1f}">IN1</text>')
             o.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{in2_y + 3.5:.1f}">IN2</text>')
@@ -786,8 +786,8 @@ def _measure_fbd_expr(node: LogicNode, *, as_root: bool = False) -> _FbdTree:
     def _draw_gate(x: float, y: float, out: list[str]) -> None:
         bx = x + max_cw + gap_x
         by = y + box_top_offset
-        out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="2" />')
-        out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="2" />')
+        out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="0" />')
+        out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{hdr_h:.1f}" rx="0" />')
         out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 14:.1f}" text-anchor="middle">{_esc(sym)}</text>')
 
         n_in = len(children_info)
@@ -849,8 +849,8 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
 
         def _draw_coil(x: float, y: float, out: list[str]) -> None:
             by = y + 14.0
-            out.append(f'  <rect class="box" x="{x:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{x:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <rect class="box" x="{x:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{x:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
             out.append(f'  <text class="box-title" x="{x + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
             out.append(f'  <text class="var-lbl" x="{x + box_w * 0.5:.1f}" y="{by - 4:.1f}" text-anchor="middle">{_esc(lbl)}</text>')
 
@@ -867,8 +867,8 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
         def _draw_counter(x: float, y: float, out: list[str]) -> None:
             bx = x + pv_w
             by = y + 16.0
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
             out.append(f'  <text class="var-lbl" x="{bx + box_w * 0.5:.1f}" y="{by - 4:.1f}" text-anchor="middle">{_esc(out_node.counter)}</text>')
             out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{y + out_y + 3.5:.1f}">{_esc(out_node.kind)}</text>')
@@ -896,8 +896,8 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
             by = y + 8.0
             en_y = y + out_y
             in_y = by + 40.0
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">MOVE</text>')
             if out_node.en_gated:
                 out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{en_y + 3.5:.1f}">EN</text>')
@@ -930,8 +930,8 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
             by = y + 8.0
             en_y = y + out_y
             in_y = by + 40.0
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
             if out_node.en_gated:
                 out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{en_y + 3.5:.1f}">EN</text>')
@@ -966,8 +966,8 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
             en_y = y + out_y
             in1_y = by + 40.0
             in2_y = by + 56.0
-            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+            out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+            out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
             out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.op)}</text>')
             if out_node.en_gated:
                 out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{en_y + 3.5:.1f}">EN</text>')
@@ -1003,8 +1003,8 @@ def _measure_fbd_output(out_node: OutputNode) -> _FbdTree:
         bx = x + tv_w
         by = y + 16.0
         tv_y = by + 40.0
-        out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="2" />')
-        out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="2" />')
+        out.append(f'  <rect class="box" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="{bh:.1f}" rx="0" />')
+        out.append(f'  <rect class="box-hdr" x="{bx:.1f}" y="{by:.1f}" width="{box_w:.1f}" height="18" rx="0" />')
         out.append(f'  <text class="box-title" x="{bx + box_w * 0.5:.1f}" y="{by + 13:.1f}" text-anchor="middle">{_esc(out_node.kind)}</text>')
         out.append(f'  <text class="var-lbl" x="{bx + box_w * 0.5:.1f}" y="{by - 4:.1f}" text-anchor="middle">{_esc(out_node.timer)}</text>')
         out.append(f'  <text class="pin-lbl" x="{bx + 5:.1f}" y="{y + out_y + 3.5:.1f}">S</text>')

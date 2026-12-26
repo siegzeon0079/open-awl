@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.26] - 2026-12-26
+
+### Changed
+- **IEC 61131-3 Graphical Strictness (`A5.26`):** Updated all LAD/FBD logic boxes in `src/open_awl/logic_svg.py` to sharp square corners (`rx="0"`); updated `src/open_awl/graph.py` S7-GRAPH SFC diagrams to sharp `rx="0"` step rectangles, implicit downward flow without arrowheads, solid upward loop-back links routed clear of attached action blocks, and attached IEC Table 42 `[ Qualifier | Action ]` blocks to the right of each step (`col_w = 560`).
+
 ## [0.6.25] - 2026-12-26
 
 ### Changed

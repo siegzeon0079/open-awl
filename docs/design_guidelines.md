@@ -191,6 +191,7 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
 
 ## 3d. ISA-101.01 Graphical Palette, `MIN_LAD_WIDTH`, SFC / GRAPH, `Copy PNG` & `export.zip`
 
+- **Design Precedence Rule:** **IEC 61131-3:2013 (Ed. 3) governs symbol geometry and schematic structure; ISA-101.01 governs color, contrast, typography (`11.5px`/`10.5px` monospace), and layout padding.**
 - **Canonical `--svg-*` Palette (Light / Dark):**
   - Canvas `--svg-bg`: `#FFFFFF` / `#2D3540`
   - Box body `--svg-box`: `#FFFFFF` / `#252B33` (uniform neutral slate for BOTH FB and FN boxes)
@@ -217,8 +218,12 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
   - Keep `Copy` + `Download` (primary `#2563EB`) on text-code views (`ST`, `SCL`, `AWL`, `PLCopen XML`). On `open-zap` network cards, show `Copy PNG` for `LAD`/`FBD` and `Copy` + `Download` for `ST`.
 - **Full SVG Bundle in `export.zip`:**
   - All three apps include individual `svg/lad/*.svg` and `svg/fbd/*.svg` (plus `svg/graph/*.svg` / `svg/hmi/*.svg` where present) in their offline export bundles (`bundle.py`, `emitter.py`, `scripts/build_pages.py`).
-- **SFC / GRAPH Parity:**
-  - Neutral-slate normal steps (`#525D6B` / `#98A2B3`), `#2563EB` reserved strictly for the Initial Step double border, neutral-slate transition bars/wires, muted dashed loop-backs (no green action text or amber loop-backs).
+- **SFC / GRAPH Parity (IEC 61131-3 Table 40 & 42):**
+  - Sharp square corners (`rx="0"`) on all FB/FN/FBD/output logic boxes and SFC step rectangles.
+  - Uppercase `EN` / `ENO` pin labels on all FB/FN boxes (case-insensitive normalization in `svg_renderer.py`).
+  - Neutral-slate normal steps (`#525D6B` / `#98A2B3`), `#2563EB` reserved strictly for the Initial Step double border, neutral-slate transition bars/wires (no green action text or amber loop-backs).
+  - **Directed links:** No arrowheads on top-to-bottom downward links (implicit flow per IEC 61131-3). Keep arrowheads **only** on upward loop-back links, rendered as **solid** neutral-slate lines (no `stroke-dasharray`), routed cleanly outside attached action blocks.
+  - **Attached Action Blocks (Table 42):** Render step actions as attached split rectangles to the right of each step (`[ Qualifier | Action ]`, `26px` qualifier cell `10.5px`/`600`, action name cell `10.5px`/`500`, linked horizontally from step right midpoint; stack up to 3, `+N more` compactly when `>3`).
   - Unified monospace font stack (`ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace`) rendered at 1:1 scale (no `max-height: 460px` clamp on `.graph-svg-wrap svg`): step names & chain headers `11.5px` (`600` normal / `700` initial step), transition labels & action/badge text `10.5px` (`500`).
 
 ---
