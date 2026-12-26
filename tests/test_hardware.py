@@ -95,3 +95,11 @@ def test_extract_project_hardware_s7h_pg_and_skips_umf() -> None:
     assert "6ES7 315-2EH14-0AB0" in models
     assert "6GK7 343-1EX30-0XE0" in models
     assert "6SL3 210-1PE21-8UL0" not in models
+
+
+def test_hardware_tab_count_not_duplicated() -> None:
+    proj = S7Project(name="CountCheck", source_path="demo.zip")
+    html = render_html_dossier(proj)
+    assert "hardware: hwCount" in html
+    assert 'hardware: "tabHardware"' in html
+    assert "hwTabBtn.textContent" not in html

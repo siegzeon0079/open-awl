@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-26
+
+### Fixed
+- **Hardware Tab Count Label:** Removed duplicate manual `hwTabBtn.textContent` count concatenation in `applyLanguage()` and added `hardware` to `counts` and `keys` in `renderTabCounts()` in `src/open_awl/html_dossier.py` so the tab renders `Hardware (N)` once cleanly in both `EN` and `ES`.
+- Added regression test `test_hardware_tab_count_not_duplicated` in `tests/test_hardware.py`.
+
 ## [0.9.2] - 2026-12-26
 
 ### Fixed

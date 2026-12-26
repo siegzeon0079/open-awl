@@ -1693,12 +1693,14 @@ function renderTabCounts() {{
   const graphBlocks = DATA.blocks.filter(b => b.s7Graph && b.s7GraphSvg);
   const xrefCount = (DATA.xref && DATA.xref.entries) ? DATA.xref.entries.length : 0;
   const lintCount = (DATA.lint && DATA.lint.findings) ? DATA.lint.findings.length : 0;
+  const hwCount = (DATA.hardware || []).length;
   const counts = {{
     blocks: DATA.blocks.length,
     graph: graphBlocks.length,
     symbols: DATA.symbols.length,
     xref: xrefCount,
-    lint: lintCount
+    lint: lintCount,
+    hardware: hwCount
   }};
   const keys = {{
     blocks: "tabBlocks",
@@ -1706,6 +1708,7 @@ function renderTabCounts() {{
     symbols: "tabSymbols",
     xref: "tabXref",
     lint: "tabLint",
+    hardware: "tabHardware",
     sysmac: "tabSysmac",
     plcopen: "tabPlcopen"
   }};
@@ -2399,11 +2402,6 @@ function applyLanguage() {{
   document.getElementById("xref-search").placeholder = dict.xrefPlaceholder;
   const hwSearchEl = document.getElementById("hw-search");
   if (hwSearchEl) hwSearchEl.placeholder = dict.hwSearchPlaceholder;
-  const hwTabBtn = document.querySelector('.tab[data-tab="hardware"]');
-  if (hwTabBtn) {{
-    const hwCnt = (DATA.hardware || []).length;
-    hwTabBtn.textContent = hwCnt > 0 ? dict.tabHardware + " (" + hwCnt + ")" : dict.tabHardware;
-  }}
   const bl = document.getElementById("btn-lang");
   if (bl) bl.textContent = lang === "es" ? "ES / EN" : "EN / ES";
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
