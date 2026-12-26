@@ -238,9 +238,14 @@ class S7GraphSequence:
             )
         ]
 
-        col_w = 560
+        step_char_w = 7.2
+        trans_char_w = 6.6
+        max_step_txt_len = max(
+            (len(f"S{s.index}: {s.name if len(s.name) <= 18 else s.name[:16] + '..'}") for s in self.steps),
+            default=10,
+        )
         row_h = 112
-        box_w = 156
+        box_w = max(156, round(max_step_txt_len * step_char_w + 24))
         box_h = 44
         pad_x = 40
         pad_y = 48
@@ -248,6 +253,14 @@ class S7GraphSequence:
         qual_w = 26
         act_name_w = 132
         act_total_w = act_gap + qual_w + act_name_w
+        max_trans_lbl_len = 0
+        for t in self.transitions:
+            cond_txt = t.condition_summary or t.name
+            if len(cond_txt) > 22:
+                cond_txt = cond_txt[:19] + "..."
+            max_trans_lbl_len = max(max_trans_lbl_len, len(f"T{t.index}: {cond_txt}"))
+        max_trans_w = round(max_trans_lbl_len * trans_char_w) + 24
+        col_w = max(560, box_w + max(act_total_w + 30, 18 + max_trans_w) + 32)
 
         pos: dict[int, tuple[float, float]] = {}
         max_rows = 1

@@ -98,6 +98,16 @@ def _theme_css(theme: str) -> str:
 def _svg_open(width: int, height: int, css: str, title: str, badge: str) -> list[str]:
     badge_w = max(36, int(len(badge) * 7.5 + 14))
     badge_x = max(_MARGIN_X, width - _MARGIN_X - badge_w)
+    avail_title_w = max(0.0, badge_x - _MARGIN_X - 16.0)
+    max_title_chars = max(12, int(avail_title_w / 7.8))
+    if len(title) > max_title_chars:
+        display_title = (
+            title[: max(1, max_title_chars - 3)].rstrip() + "..."
+            if max_title_chars >= 6
+            else title[:max_title_chars]
+        )
+    else:
+        display_title = title
     if badge == "LAD":
         svg_class = "logic-svg lad-svg wide-svg" if width > 1600 else "logic-svg lad-svg"
     else:
@@ -112,7 +122,7 @@ def _svg_open(width: int, height: int, css: str, title: str, badge: str) -> list
         '<g class="svg-hdr">',
         f'<rect class="hdr-bg" x="0" y="0" width="{width}" height="{_HEADER_H}" />',
         f'<line class="hdr-line" x1="0" y1="{_HEADER_H}" x2="{width}" y2="{_HEADER_H}" />',
-        f'<text class="hdr-title" x="{_MARGIN_X}" y="27">{_esc(title)}</text>',
+        f'<text class="hdr-title" x="{_MARGIN_X}" y="27">{_esc(display_title)}</text>',
         f'<rect class="badge-bg" x="{badge_x}" y="12" width="{badge_w}" height="20" rx="3" />',
         f'<text class="badge-txt" x="{badge_x + badge_w / 2:.1f}" y="26" text-anchor="middle">{_esc(badge)}</text>',
         '</g>',

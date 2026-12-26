@@ -55,4 +55,5 @@
 - [x] **Milestone `v0.10.0`** — Replaced Pages demo/export button strips with unified ISA-101 `#demo-select` & `#export-select` dropdowns (`.shell-select`) and synced `docs/design_guidelines.md`.
 - [x] **Milestone `v0.11.0`** — Expanded built-in instant demo library from 3 to 5 clean-room MIT synthetic demos (`S7-300 Station (HW + Lint)` and `Analog Tank (FBD / Math)`) with full EN/ES labels and test coverage.
 - [x] **Patch `v0.11.1`** — Added `flex-shrink: 0;` to `.logic-card` in `html_dossier.py` to prevent vertical clipping of multi-network LAD/FBD cards (`AnalogTankFBD_Demo` `FC 30`), with regression test.
+- [x] **Patch `v0.11.2`** — Dynamic S7-GRAPH parallel-branch column spacing (`graph.py`) and standalone LAD/FBD SVG header title clearance/ellipsizing (`logic_svg.py`), with regression tests.
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

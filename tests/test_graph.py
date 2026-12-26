@@ -412,3 +412,43 @@ END_VAR
     assert root_sheet.attrib["height"].isdigit()
     assert root_sheet.attrib["width"] == vb_sheet[2]
     assert root_sheet.attrib["height"] == vb_sheet[3]
+
+
+def test_parallel_branches_wide_labels_do_not_overlap() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_awl.graph import GraphChain, GraphStep, GraphTransition, S7GraphSequence
+
+    seq = S7GraphSequence(
+        block_label="FB 5",
+        title="WideParallelSeq",
+        steps=[
+            GraphStep(index=1, number=1, name="Init_Station_Ready", is_initial=True),
+            GraphStep(index=2, number=2, name="Clamp_Workpiece_01"),
+            GraphStep(index=32, number=32, name="Step65"),
+            GraphStep(index=33, number=33, name="Release_Part_Lane2"),
+        ],
+        transitions=[
+            GraphTransition(index=1, number=1, name="StartOK", pred_step=1, next_step=2, condition_summary="A I 12.0 AND I 12.3"),
+            GraphTransition(index=25, number=25, name="AltCond", pred_step=1, next_step=32, is_alt_branch=True, condition_summary="A I 12.1"),
+            GraphTransition(index=26, number=26, name="DoneCond", pred_step=32, next_step=33, condition_summary="A I 14.5 AND M 20.1"),
+        ],
+        chains=[
+            GraphChain(index=1, initial_step=1, step_indices=[1, 2], transition_indices=[1]),
+            GraphChain(index=2, initial_step=32, step_indices=[32, 33], transition_indices=[26]),
+        ],
+    )
+    svg = seq.to_svg()
+    root = ET.fromstring(svg)
+
+    step_rects = [
+        el for el in root.iter()
+        if el.tag.endswith("}rect") and float(el.attrib.get("height", "0")) == 44.0
+    ]
+    chain1_right = max(float(r.attrib["x"]) + float(r.attrib["width"]) for r in step_rects if float(r.attrib["x"]) < 300)
+    chain2_left = min(float(r.attrib["x"]) for r in step_rects if float(r.attrib["x"]) >= 300)
+    assert chain2_left - chain1_right >= 180
+
+    t25 = next(el for el in root.iter() if el.tag.endswith("}text") and el.text and el.text.startswith("T25:"))
+    s32 = next(el for el in root.iter() if el.tag.endswith("}text") and el.text and el.text.startswith("S32:"))
+    assert float(t25.attrib["y"]) != float(s32.attrib["y"])

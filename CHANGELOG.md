@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-26
+
+### Fixed
+- **Dynamic S7-GRAPH Parallel Branch Column Spacing (`src/open_awl/graph.py`):** Dynamically compute `box_w` and `col_w` from the widest step name, transition label, and attached action width so transition labels never collide with neighboring parallel-branch step boxes.
+- **Standalone LAD/FBD SVG Header Title Clearance (`src/open_awl/logic_svg.py`):** Reserve right-badge clearance and cleanly ellipsize (`...`) long network titles in `_svg_open()` so 65+ character English titles never overlap the right-aligned `LAD`/`FBD` badge.
+- Added regression tests in `tests/test_graph.py` and `tests/test_logic_svg.py`.
+
 ## [0.11.1] - 2026-12-26
 
 ### Fixed

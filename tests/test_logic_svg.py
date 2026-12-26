@@ -402,3 +402,24 @@ TITLE = Parallel Latch
     assert abs(left_stub[1] - right_stub[1]) < 1e-6
 
 
+def test_long_fbd_header_title_clears_badge() -> None:
+    long_title = "Very Long English Analog Tank Level Control Dosing Header Title 123"
+    assert len(long_title) >= 65
+    awl = f"""
+NETWORK
+TITLE = {long_title}
+      A      I 0.0
+      =      Q 0.0
+"""
+    nw = parse_awl_networks(awl)[0]
+    svg = render_fbd_svg(nw, theme="light")
+    root = _assert_valid_standalone_svg(svg)
+
+    title_el = next(el for el in root.iter() if el.tag.endswith("}text") and el.attrib.get("class") == "hdr-title")
+    badge_el = next(el for el in root.iter() if el.tag.endswith("}rect") and el.attrib.get("class") == "badge-bg")
+    title_x = float(title_el.attrib["x"])
+    badge_x = float(badge_el.attrib["x"])
+    est_title_right = title_x + len(title_el.text or "") * 7.8
+    assert est_title_right < badge_x
+
+
