@@ -587,16 +587,54 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     border-color: #3B82F6;
   }}
   .badge {{
-    font-size: 10px;
-    padding: 2px 5px;
-    border-radius: 3px;
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #F7F8FA;
+    border: 1px solid #CFD5DE;
+    color: #525D6B;
+    white-space: nowrap;
   }}
-  .badge.flag {{ background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }}
-  .badge.err {{ background: #fee2e2; color: #b91c1c; border-color: #b91c1c; }}
-  [data-theme="dark"] .badge.err {{ background: #451a1a; color: #f87171; border-color: #f87171; }}
+  [data-theme="dark"] .badge {{
+    background: #252B33;
+    border-color: #38414D;
+    color: #CBD5E1;
+  }}
+  .badge.flag, .badge.sev-warn {{
+    background: #FEF3C7;
+    border-color: #D97706;
+    color: #B45309;
+  }}
+  [data-theme="dark"] .badge.flag, [data-theme="dark"] .badge.sev-warn {{
+    background: rgba(217, 119, 6, 0.22);
+    border-color: #F59E0B;
+    color: #FCD34D;
+  }}
+  .badge.err, .badge.sev-error {{
+    background: #FEE2E2;
+    border-color: #DC2626;
+    color: #B91C1C;
+  }}
+  [data-theme="dark"] .badge.err, [data-theme="dark"] .badge.sev-error {{
+    background: rgba(220, 38, 38, 0.22);
+    border-color: #EF4444;
+    color: #FCA5A5;
+  }}
+  .badge.info, .badge.sev-info {{
+    background: #E0F2FE;
+    border-color: #0369A1;
+    color: #0369A1;
+  }}
+  [data-theme="dark"] .badge.info, [data-theme="dark"] .badge.sev-info {{
+    background: rgba(3, 105, 161, 0.24);
+    border-color: #38BDF8;
+    color: #93C5FD;
+  }}
   .pill {{
     background: var(--surface-alt);
     color: var(--text);

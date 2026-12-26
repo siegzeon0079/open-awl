@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-26
+
+### Fixed
+- **Dark-Mode Inline Table Badges (Section 3e):** Standardized `.badge`, `.badge.flag`/`.sev-warn`, `.badge.err`/`.sev-error`, and `.badge.info`/`.sev-info` to `11px` / `600` / `2px 7px` / `4px` radius with canonical Light & Dark ISA-101 Priority 1/2/3 and neutral tokens.
+- Synced `docs/design_guidelines.md` (Section 3e badges, Section 3f export/migration panels, and Section 2/3 cleanup) byte-for-byte from `open-smc2`.
+
 ## [0.8.0] - 2026-12-26
 
 ### Changed

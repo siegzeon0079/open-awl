@@ -86,7 +86,7 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
     - Light idle: `#525D6B` on `#F7F8FA` (`#CFD5DE` border) | Light active: `#1D4ED8` on `#FFFFFF` (`#93C5FD` border).
     - Dark idle: `#CBD5E1` on `#252B33` (`#38414D` border) | Dark active: `#E2E6EC` on `rgba(37, 99, 235, 0.18)` (`#3B82F6` border).
 - **POU Header (`.pou-head`):** POU name, kind/language badges on the left; per-POU segmented `LAD | FBD` switcher and metadata right-aligned on the **same header row** (no extra standalone `[LAD] [FBD]` row above `Rung 0`).
-- **Rung & Screen Card Headers:** Shaded `--bg-surface` strip with title/comment left, mode/dimension badges + neutral outline `Copy SVG` button + primary `#2563EB` `Download SVG` button right (EN/ES synced).
+- **Rung & Screen Card Headers:** Shaded `--bg-surface` strip with title/comment left, mode/dimension badges + single neutral outline `Copy PNG` button (`2×` HiDPI; full SVG files bundled in `export.zip` per Section 3d) right (EN/ES synced).
 - **ST Source Cards (`.st-card`):** Open directly in the detail pane (never collapsed inside `<details>`) with stdlib syntax highlighting (`.st-kw`, `.st-cmt`, `.st-num`) and `Copy` (outline) + `Download .st` (primary `#2563EB`) buttons.
 
 ### Canonical Dossier KPI & ISA-101 Severity Indicator Pills
@@ -118,7 +118,7 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
 1. **Uniform Signal Wire Color:**
    - Every static offline signal wire in both LD and FBD uses **one consistent neutral wire color** (`var(--svg-wire, #525D6B)` light / `#98A2B3` dark). Never mix grey and blue wire segments on the same rung.
 2. **Baked-In SVG Schematic Header Banner & Dark Canvas:**
-   - Every emitted LD/FBD SVG includes a self-contained `44px` shaded header strip (`#E8EDF3` light / `#252B33` dark, `1px` `#CBD5E1` / `#38414D` bottom divider) with `Rung N — <comment>` left and a solid `#2563EB` `LAD` or `FBD` pill right, so copied/downloaded `.svg` files match `open-awl` 1:1.
+   - Every emitted LD/FBD SVG includes a self-contained `44px` shaded header strip (`#E8EDF3` light / `#252B33` dark, `1px` `#CBD5E1` / `#38414D` bottom divider) with `Rung N — <comment>` left and a solid `#2563EB` `LAD` or `FBD` pill right, so `Copy PNG` / `export.zip` SVGs match `open-awl` 1:1.
    - Dark SVG canvas body fill: `#2D3540` (paired with the `#252B33` header strip).
 3. **Zero-Gap Contacts, Power Rails & Coils (IEC 61131-3 LD):**
    - Enforce a consistent minimum LAD canvas width (`MIN_LAD_WIDTH >= 760`, growing only when a rung exceeds it) so all right power rails align vertically down the page.
@@ -247,6 +247,23 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
 - **Classic Mode Header Hygiene:**
   - In `[data-layout="classic"]`, hide redundant tab-level `<h2>` headings inside data-table tabs (keep visible in `[data-layout="compact"]`).
   - Hide logic-only controls such as the Bulk View Toggle (`Default | All LAD | All FBD | All ST | All AWL`) on non-logic tabs (`Symbol Table`, `Cross-Reference`, `Lint`, `Sysmac Migration`, `PLCopen XML`).
+- **Inline Table Severity & Class Badges (`.badge`, `.sev-*`, `.badge-*`, `.flag`):**
+  - Base geometry: `display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; line-height: 1.3; padding: 2px 7px; border-radius: 4px; border: 1px solid; white-space: nowrap;`
+  - **Priority 1 (Error / Action):** Light `bg: #FEE2E2; border: #DC2626; color: #B91C1C;` | Dark `bg: rgba(220, 38, 38, 0.22); border: #EF4444; color: #FCA5A5;`
+  - **Priority 2 (Warning / `write_only`):** Light `bg: #FEF3C7; border: #D97706; color: #B45309;` | Dark `bg: rgba(217, 119, 6, 0.22); border: #F59E0B; color: #FCD34D;`
+  - **Priority 3 (Info / `read_only`):** Light `bg: #E0F2FE; border: #0369A1; color: #0369A1;` | Dark `bg: rgba(3, 105, 161, 0.24); border: #38BDF8; color: #93C5FD;`
+  - **Neutral (`internal`, `CALL`, `READ`, `WRITE`, format badges):** Light `bg: #F7F8FA; border: #CFD5DE; color: #525D6B;` | Dark `bg: #252B33; border: #38414D; color: #CBD5E1;`
+
+---
+
+## 3f. Export & Migration Code Panels (`PLCopen XML` & `Sysmac / TIA Migration`)
+
+- **Flush Code Card Header:** Shaded `--bg-surface` toolbar strip (`padding: 8px 14px`, `min-height: 44px`, `border-bottom: 1px solid var(--border)`):
+  - **Left:** bold monospace filename (e.g. `plcopen.xml`, `sysmac_program.st`) + neutral slate format badge (`TC6 XML (tc6_0201)`, `Sysmac Studio`).
+  - **Right:** neutral outline `Copy` button + primary `#2563EB` `Download` button (Light & Dark, matching Section 3c).
+- **Code Pane:** `13px` monospace (`ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace`), `#F1F3F6` Light / `#161A20` Dark background.
+- **Active File Selector:** File switcher buttons (`sysmac_program.st`, `variables.csv`, `migration_checklist.md`) use solid `#2563EB` background and `#FFFFFF` text for the active state in both Light and Dark themes.
+- **Classic Mode Hygiene:** Hide redundant tab-level `<h2>` headings inside `[data-layout="classic"] #plcopen` so the tab opens flush into the `plcopen.xml` card (keep visible in `[data-layout="compact"]`).
 
 ---
 
