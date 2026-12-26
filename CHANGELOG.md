@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Added
+- **Hardware & Device Inventory (Section 3g):** Added pure-stdlib `src/open_awl/hardware.py` scanning `hOmSave7` dBase files and `SDB` System Data Blocks for Siemens MLFB order numbers (`6ES7`, `6GK7`, `6SL3`, `6AV6`, `6AV2`, `6ES5`, `1FK2`), classified into `CPU`, `I/O`, `CP`, `DRIVE`, `MOTOR`, `HMI`, or `DEVICE` badges.
+- Added the **Hardware** tab (Classic tab bar + Compact sidebar) with flush Section 3g table card, filter input, `Download hardware.csv` button, EN/ES i18n, and source-only empty state.
+- Added `tests/test_hardware.py` covering MLFB normalization, classification, deduplication, and HTML rendering.
+- Synced `docs/design_guidelines.md` (added Section 3g) byte-for-byte from `open-smc2`.
+
 ## [0.8.1] - 2026-12-26
 
 ### Fixed

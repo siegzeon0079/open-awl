@@ -9,6 +9,7 @@ from typing import Any
 
 from .dbf import DbtReader, decode_text, parse_dbf_bytes
 from .graph import S7GraphSequence, parse_s7_graph
+from .hardware import HardwareDevice, extract_project_hardware
 from .interface import (
     BlockInterface,
     detect_instance_db_parent,
@@ -126,6 +127,7 @@ class S7Project:
     symbols: SymbolTable = field(default_factory=SymbolTable)
     blocks: list[CompiledBlock] = field(default_factory=list)
     verbatim_sources: list[VerbatimSource] = field(default_factory=list)
+    hardware: list[HardwareDevice] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -527,6 +529,9 @@ def load_project(path: str | Path) -> S7Project:
                         extension=ext,
                     )
                 )
+
+        # 4. Extract hardware / MLFB inventory from hOmSave7 DBFs and SDB files
+        project.hardware = extract_project_hardware(vfs, all_paths)
 
     project.blocks.sort(key=lambda b: (b.block_type, b.block_number))
     return project

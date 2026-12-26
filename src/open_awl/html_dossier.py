@@ -246,6 +246,7 @@ def _build_payload(project: S7Project) -> dict[str, Any]:
         },
         "blocks": blocks_data,
         "symbols": symbols_data,
+        "hardware": [d.to_dict() for d in project.hardware],
         "xref": build_xref(project).to_dict(),
         "lint": {
             "summary": summarize_lint(lint_findings),
@@ -832,18 +833,31 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     color: var(--muted);
   }}
   .panel {{ padding: 12px; }}
-  #view-symbols.panel, #view-xref.panel, #view-lint.panel {{
+  #view-symbols.panel, #view-xref.panel, #view-lint.panel, #view-hardware.panel {{
     padding: 0;
     overflow: hidden;
   }}
   #view-symbols.panel > .toolbar,
   #view-xref.panel > .toolbar,
-  #view-lint.panel > .toolbar {{
+  #view-lint.panel > .toolbar,
+  #view-hardware.panel > .toolbar {{
     padding: 8px 12px;
     margin-bottom: 0;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
   }}
+  .hw-subhdr {{
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 8px 12px;
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    border-bottom: 1px solid var(--border);
+  }}
+  .hw-subhdr + table {{ border-top: 0; }}
+  .hw-subhdr.sub-next {{ border-top: 1px solid var(--border); }}
   .toolbar {{
     display: flex;
     flex-wrap: wrap;
@@ -1061,6 +1075,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   <button class="tab" data-tab="symbols" type="button" data-i18n="tabSymbols"></button>
   <button class="tab" data-tab="xref" type="button" data-i18n="tabXref"></button>
   <button class="tab" data-tab="lint" type="button" data-i18n="tabLint"></button>
+  <button class="tab" data-tab="hardware" type="button" data-i18n="tabHardware"></button>
   <button class="tab" data-tab="sysmac" type="button" data-i18n="tabSysmac"></button>
   <button class="tab" data-tab="plcopen" type="button" data-i18n="tabPlcopen"></button>
   <div class="seg-toggle bulk-view-toggle" id="bulk-view-toggle" role="group" aria-label="View all networks as">
@@ -1202,6 +1217,28 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     </div>
   </div>
 
+  <div id="view-hardware" class="panel hidden">
+    <div class="toolbar">
+      <input class="search" id="hw-search" type="search" />
+      <button class="btn primary hidden" id="btn-dl-hw-csv" type="button" data-i18n="dlHwCsv"></button>
+    </div>
+    <div class="hw-subhdr" data-i18n="hwSecDevices">DEVICES &amp; MODULES</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="hwColName">Name / Station</th>
+            <th data-i18n="hwColModel">Model / MLFB</th>
+            <th data-i18n="hwColCategory">Category</th>
+            <th class="num" data-i18n="hwColLocation">Rack / Slot / Address</th>
+            <th data-i18n="hwColDetails">Firmware / Details</th>
+          </tr>
+        </thead>
+        <tbody id="hw-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
   <div id="view-sysmac" class="panel hidden">
     <div class="toolbar">
       <div class="seg-toggle" id="sysmac-subtabs" role="group" aria-label="Sysmac migration files">
@@ -1256,6 +1293,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
       <a href="#compact-symbols" data-i18n="tabSymbols">Symbol Table</a>
       <a href="#compact-xref" data-i18n="tabXref">Cross-Reference</a>
       <a href="#compact-lint" data-i18n="tabLint">Lint</a>
+      <a href="#compact-hardware" data-i18n="tabHardware">Hardware</a>
       <a href="#compact-sysmac" data-i18n="tabSysmac">Sysmac Migration</a>
       <a href="#compact-plcopen" data-i18n="tabPlcopen">PLCopen XML</a>
     </nav>
@@ -1293,6 +1331,10 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
       <h2 data-i18n="tabLint">Lint</h2>
       <div style="overflow-x:auto" id="compact-lint-body"></div>
     </section>
+    <section id="compact-hardware" class="compact-section">
+      <h2 data-i18n="tabHardware">Hardware</h2>
+      <div style="overflow-x:auto" id="compact-hardware-body"></div>
+    </section>
     <section id="compact-sysmac" class="compact-section">
       <h2 data-i18n="tabSysmac">Sysmac Migration</h2>
       <pre class="code" id="compact-sysmac-body"></pre>
@@ -1318,7 +1360,17 @@ const I18N = {{
     tabSymbols: "Symbol Table",
     tabXref: "Cross-Reference",
     tabLint: "Lint",
+    tabHardware: "Hardware",
     tabSysmac: "Sysmac Migration",
+    hwSecDevices: "DEVICES & MODULES",
+    hwColName: "Name / Station",
+    hwColModel: "Model / MLFB",
+    hwColCategory: "Category",
+    hwColLocation: "Rack / Slot / Address",
+    hwColDetails: "Firmware / Details",
+    hwSearchPlaceholder: "Filter devices, MLFBs, categories...",
+    dlHwCsv: "Download hardware.csv",
+    hwEmptyNote: "Hardware inventory requires a full project archive (.s7p/.zip); bare .awl/.scl source files do not contain station configuration or SDBs.",
     tabPlcopen: "PLCopen XML",
     compactSub: "Offline STEP 7 Inspector",
     navOverview: "Overview",
@@ -1407,7 +1459,17 @@ const I18N = {{
     tabSymbols: "Tabla de Símbolos",
     tabXref: "Referencias Cruzadas",
     tabLint: "Diagnóstico",
+    tabHardware: "Hardware",
     tabSysmac: "Migración Sysmac",
+    hwSecDevices: "DISPOSITIVOS Y MÓDULOS",
+    hwColName: "Nombre / Estación",
+    hwColModel: "Modelo / MLFB",
+    hwColCategory: "Categoría",
+    hwColLocation: "Rack / Slot / Dirección",
+    hwColDetails: "Firmware / Detalles",
+    hwSearchPlaceholder: "Filtrar dispositivos, MLFBs, categorías...",
+    dlHwCsv: "Descargar hardware.csv",
+    hwEmptyNote: "El inventario de hardware requiere un archivo de proyecto completo (.s7p/.zip); los archivos fuente (.awl/.scl) no contienen configuración de estación ni SDBs.",
     tabPlcopen: "PLCopen XML",
     compactSub: "Inspector STEP 7 Offline",
     navOverview: "Resumen",
@@ -1547,6 +1609,7 @@ function switchTab(target) {{
   document.getElementById("view-symbols").classList.toggle("hidden", target !== "symbols");
   document.getElementById("view-xref").classList.toggle("hidden", target !== "xref");
   document.getElementById("view-lint").classList.toggle("hidden", target !== "lint");
+  document.getElementById("view-hardware").classList.toggle("hidden", target !== "hardware");
   document.getElementById("view-sysmac").classList.toggle("hidden", target !== "sysmac");
   document.getElementById("view-plcopen").classList.toggle("hidden", target !== "plcopen");
   const bulkToggle = document.getElementById("bulk-view-toggle");
@@ -1560,6 +1623,7 @@ function applyGlobalSearch() {{
   else if (activeTab === "symbols") renderSymbols();
   else if (activeTab === "xref") renderXref();
   else if (activeTab === "lint") renderLint();
+  else if (activeTab === "hardware") renderHardware();
   else if (activeTab === "sysmac") renderSysmac();
   else if (activeTab === "plcopen") renderPlcopen();
 }}
@@ -2162,6 +2226,41 @@ function renderPlcopen() {{
   pre.textContent = DATA.plcopenXml || "";
 }}
 
+function csvCell(v) {{
+  const s = String(v ?? "");
+  return (s.includes(",") || s.includes('"') || s.includes("\\n")) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}}
+
+function renderHardware() {{
+  const d = I18N[lang];
+  const hw = DATA.hardware || [];
+  const dlBtn = document.getElementById("btn-dl-hw-csv");
+  if (dlBtn) dlBtn.classList.toggle("hidden", !hw.length);
+  const q = (document.getElementById("hw-search")?.value || "").trim().toLowerCase();
+  const gq = getGlobalQuery();
+  const tbody = document.getElementById("hw-tbody");
+  if (!tbody) return;
+  if (!hw.length) {{
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--ink-secondary)">' + esc(d.hwEmptyNote) + '</td></tr>';
+    return;
+  }}
+  const rows = hw.filter(item => {{
+    const hay = (item.name + " " + item.model + " " + item.category + " " + item.location + " " + item.details).toLowerCase();
+    return (!q || hay.includes(q)) && (!gq || hay.includes(gq));
+  }});
+  if (!rows.length) {{
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--ink-secondary)">—</td></tr>';
+    return;
+  }}
+  tbody.innerHTML = rows.map(item =>
+    '<tr><td class="mono"><strong>' + esc(item.name) + '</strong></td>' +
+    '<td class="mono">' + esc(item.model) + '</td>' +
+    '<td><span class="badge">' + esc(item.category) + '</span></td>' +
+    '<td class="mono num">' + esc(item.location || "-") + '</td>' +
+    '<td>' + esc(item.details || "-") + '</td></tr>'
+  ).join("");
+}}
+
 function renderCompact() {{
   if (document.documentElement.getAttribute("data-layout") !== "compact") return;
   const d = I18N[lang];
@@ -2263,6 +2362,27 @@ function renderCompact() {{
       ).join("") + '</tbody></table>')
     : ('<p style="color:var(--muted)">' + esc(d.noLint) + '</p>');
 
+  const hwItems = DATA.hardware || [];
+  const chBody = document.getElementById("compact-hardware-body");
+  if (chBody) {{
+    if (!hwItems.length) {{
+      chBody.innerHTML = '<p style="color:var(--ink-secondary)">' + esc(d.hwEmptyNote) + '</p>';
+    }} else {{
+      chBody.innerHTML =
+        '<div class="hw-subhdr">' + esc(d.hwSecDevices) + '</div>' +
+        '<table><thead><tr><th>' + esc(d.hwColName) + '</th><th>' + esc(d.hwColModel) +
+        '</th><th>' + esc(d.hwColCategory) + '</th><th class="num">' + esc(d.hwColLocation) +
+        '</th><th>' + esc(d.hwColDetails) + '</th></tr></thead><tbody>' +
+        hwItems.map(item =>
+          '<tr><td class="mono"><strong>' + esc(item.name) + '</strong></td>' +
+          '<td class="mono">' + esc(item.model) + '</td>' +
+          '<td><span class="badge">' + esc(item.category) + '</span></td>' +
+          '<td class="mono num">' + esc(item.location || "-") + '</td>' +
+          '<td>' + esc(item.details || "-") + '</td></tr>'
+        ).join("") + '</tbody></table>';
+    }}
+  }}
+
   document.getElementById("compact-sysmac-body").innerHTML = highlightSt(DATA.sysmacProgramSt || "");
   document.getElementById("compact-plcopen-body").textContent = DATA.plcopenXml || "";
 }}
@@ -2277,6 +2397,13 @@ function applyLanguage() {{
   document.getElementById("global-search").placeholder = dict.globalSearchPlaceholder;
   document.getElementById("sym-search").placeholder = dict.searchPlaceholder;
   document.getElementById("xref-search").placeholder = dict.xrefPlaceholder;
+  const hwSearchEl = document.getElementById("hw-search");
+  if (hwSearchEl) hwSearchEl.placeholder = dict.hwSearchPlaceholder;
+  const hwTabBtn = document.querySelector('.tab[data-tab="hardware"]');
+  if (hwTabBtn) {{
+    const hwCnt = (DATA.hardware || []).length;
+    hwTabBtn.textContent = hwCnt > 0 ? dict.tabHardware + " (" + hwCnt + ")" : dict.tabHardware;
+  }}
   const bl = document.getElementById("btn-lang");
   if (bl) bl.textContent = lang === "es" ? "ES / EN" : "EN / ES";
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -2289,6 +2416,7 @@ function applyLanguage() {{
   renderSymbols();
   renderXref();
   renderLint();
+  renderHardware();
   renderSysmac();
   renderPlcopen();
   renderCompact();
@@ -2329,6 +2457,19 @@ document.querySelectorAll("#lint-pills .pill").forEach(pill => {{
 }});
 document.getElementById("sym-search").addEventListener("input", renderSymbols);
 document.getElementById("xref-search").addEventListener("input", renderXref);
+const hwSearchInput = document.getElementById("hw-search");
+if (hwSearchInput) hwSearchInput.addEventListener("input", renderHardware);
+const dlHwBtn = document.getElementById("btn-dl-hw-csv");
+if (dlHwBtn) {{
+  dlHwBtn.addEventListener("click", () => {{
+    const hw = DATA.hardware || [];
+    const lines = ["name,model,category,location,details"];
+    hw.forEach(item => {{
+      lines.push([item.name, item.model, item.category, item.location || "-", item.details || ""].map(csvCell).join(","));
+    }});
+    downloadText("hardware.csv", lines.join("\\n") + "\\n", "text/csv;charset=utf-8");
+  }});
+}}
 document.getElementById("xref-access").addEventListener("change", renderXref);
 document.getElementById("btn-copy").addEventListener("click", () => {{
   const active = DATA.blocks[activeBlockIdx];

@@ -267,6 +267,23 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
 
 ---
 
+## 3g. ISA-101.01 Hardware, Motion & Device Inventory Standard
+
+Aligns device/station presentation across `open-awl`, `open-zap`, and `open-smc2` using **ISA-101.01** visual hierarchy and the **IEC 62714 (AutomationML)** conceptual asset hierarchy (Station/Device → Modules/Drives/Axes → HMI).
+
+- **Single Flush Card Container:** Wrap all hardware sub-tables inside a single `.card` / `.panel` / `.section` (`padding: 0; overflow: hidden;`) with **no nested padded bullet-list cards**.
+- **Top Toolbar Strip:** `padding: 8px 12px; background: var(--bg-surface); border-bottom: 1px solid var(--border);` containing a filter input (`min-width: 260px`) and a primary `#2563EB` `Download hardware.csv` button when ≥ 1 hardware item is present.
+- **Full-Width Sub-Section Header Bands:** `font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; background: var(--bg-surface); color: var(--ink-secondary); border-bottom: 1px solid var(--border);` (`border-top: 1px solid var(--border)` on subsequent bands).
+- **Canonical Sub-Section Order** (omit optional sub-sections when empty):
+  1. **`DEVICES & MODULES`** (always shown): `NAME / STATION` (mono), `MODEL / MLFB` (mono), `CATEGORY` (Section 3e neutral slate badge: `CPU`, `I/O`, `DRIVE`, `MOTOR`, `CP`, `HMI`, `DEVICE`), `RACK / SLOT / ADDRESS` (mono, `tabular-nums`, `-` when unavailable), `FIRMWARE / DETAILS`.
+  2. **`DRIVES, AXES & TECHNOLOGY OBJECTS`** (when present): `NAME` (mono), `TYPE / MODEL` (mono), `BUS / ADDRESS` (mono, `tabular-nums`), `DETAILS / PARAMETERS` (or `CATEGORY` badge `SERVO` / `AXIS` where structured).
+  3. **`HMI INVENTORY`** (when present): `NAME / SCREEN` (mono), `TYPE` (neutral badge), `DETAILS`.
+- **Table & Badge Rules:** Strictly follow Section 3e (`11px` uppercase `<th>`, `13px` `<td>`, `7px 10px` padding, no zebra striping, subtle row hover, neutral slate `CATEGORY` badges).
+- **Classic Mode Hygiene:** Hide redundant tab-level `<h2>` headings inside `[data-layout="classic"]`; keep visible in `[data-layout="compact"]`.
+- **Empty / Source-Only State:** Show a single muted row (`var(--ink-secondary)`) explaining that hardware inventory requires a full project archive (`.s7p`/`.zip`, `.zap`/`.ap`, or `.smc2`), bilingual EN/ES.
+
+---
+
 ## 4. HMI Screen Wireframe SVG Rules (`hmi_svg.py`)
 
 - **Geometric Shapes:** Render `Triangle` / `Arrow` controls as `<polygon>`, `Ellipse` / `Circle` as `<ellipse>`, and `Line` as `<line>` with `<title>` hover tooltips only — never stamp truncated names like `"Tria..."` inside shapes.
