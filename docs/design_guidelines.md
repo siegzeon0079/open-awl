@@ -172,6 +172,23 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
 
 ---
 
+## 3c. ISA-101.01 Viewer Pane Header Bar
+
+All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locked specification for the right-hand Programming Visualizer header bar:
+
+- **Outer Pane Container (Classic):** `background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; padding: 0;` so the header bar sits flush edge-to-edge at the top.
+- **Header Bar (`.code-head` / `.nw-head` & `.code-toolbar` / `[data-layout="classic"] .pou-head`):**
+  - `display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 14px; min-height: 44px; background: var(--bg-surface); border-bottom: 1px solid var(--border);` (Light `#F7F8FA` / `#CFD5DE`; Dark `#252B33` / `#38414D`).
+- **Left Side (Block Title + Metadata Pill):**
+  - **Block Title:** UI sans-serif (`font-family: inherit`, no `.mono`), `font-size: 14px; font-weight: 700; color: var(--ink-primary);` (`#1E242B` Light / `#E2E6EC` Dark).
+  - **Metadata Pill:** Uniform neutral ISA-101 slate (`font-family: inherit; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--ink-secondary);`).
+- **Right Side (Per-Block View Toggle + Copy + Download):**
+  - **Per-Block View Toggle (`LAD | FBD | ST [| AWL]`):** `font-family: inherit; font-size: 12px; font-weight: 600; padding: 4px 9px;` (idle `var(--ink-primary)` on `var(--bg-elevated)`, active `#FFFFFF` on `#2563EB` in Light & Dark).
+  - **`Copy` button:** `font-family: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 4px;` | Light `#1E242B` on `#FFFFFF` (`1px solid #CFD5DE`) | Dark `#E2E6EC` on `#2D3540` (`1px solid #38414D`).
+  - **`Download` primary button (Light & Dark):** Always include `[data-theme="dark"]` specificity so `background: #2563EB; border-color: #2563EB; color: #FFFFFF;` is never overridden to gray in Dark mode.
+
+---
+
 ## 4. HMI Screen Wireframe SVG Rules (`hmi_svg.py`)
 
 - **Geometric Shapes:** Render `Triangle` / `Arrow` controls as `<polygon>`, `Ellipse` / `Circle` as `<ellipse>`, and `Line` as `<line>` with `<title>` hover tooltips only — never stamp truncated names like `"Tria..."` inside shapes.
