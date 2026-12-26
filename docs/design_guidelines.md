@@ -26,6 +26,15 @@ Canonical visual, color, layout, and schematic standard shared across the clean-
 | `--accent-warn` | `#D97706` | `#D97706` | Warning badges, ST numeric literals (`bg: #FEF3C7` / `rgba(217, 119, 6, 0.22)`) |
 | `--accent-info` | `#0369A1` | `#0369A1` | Local-only privacy pill, resolution badges (`bg: #E0F2FE` / `rgba(3, 105, 161, 0.24)`) |
 
+### ISA-101.01 Desktop Typography Scale (50–70 cm Viewing Distance)
+ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case, tabular/monospace numerals for code/values, and >= 4.5:1 contrast. Canonical desktop CSS scale (`"Segoe UI", system-ui, -apple-system, Arial, sans-serif`):
+- **Body base:** `14px` (`line-height: 1.5`)
+- **Sidebar nav links & table cells:** `13px` (`font-weight: 500` for nav links)
+- **Header controls, segmented toggles, privacy pill, demo pills, export pills, KPI pills, footer floor:** `12px` (`11px` allowed ONLY for tracked uppercase KPI micro-labels with `letter-spacing: 0.04em`)
+- **KPI values & Section `h2` headings:** `16px` (`font-weight: 700`)
+- **Project / view `h1` title:** `20px` (`font-weight: 700`)
+- **Monospace code (ST / AWL / SCL / XML):** `13px`
+
 ---
 
 ## 2. Companion Web Shell & Dossier Layout (`open-awl` Modern Reference)
@@ -35,7 +44,7 @@ Canonical visual, color, layout, and schematic standard shared across the clean-
 ### Outer GitHub Pages Shell (`scripts/build_pages.py`)
 1. **Top Header (`49px`, `--bg-surface`, `1px solid var(--border)` bottom):**
    - **Left:** Project brand name, `GitHub` link, and `--accent-info` local-only WebAssembly privacy pill.
-   - **Right:** `Semantic Diff (2 Files)`, optional layout toggle (`Classic | Compact`), `EN / ES` language switch, `Toggle Theme`.
+   - **Right:** `Semantic Diff (2 Files)`, optional layout toggle (`Classic | Compact`), segmented `EN | ES` language toggle, `Toggle Theme`.
 2. **Row 2 Utility Bar (full-bleed `--bg-surface`):**
    - **Left:** `Instant Demos` pills. The active demo pill uses the soft ISA-101 active tint (`background: var(--accent-active-bg); border-color: var(--accent-active); color: var(--accent-active); font-weight: 600;`) — never a heavy solid blue fill.
    - **Center:** Dashed file dropzone (`Drop a ... archive here, or click to select`).
@@ -44,6 +53,20 @@ Canonical visual, color, layout, and schematic standard shared across the clean-
    - Full-bleed `100%` width, zero horizontal margin or border radius.
    - Always load dynamic/Pyodide HTML via **`Blob` URL (`URL.createObjectURL`)** — **never** `iframe.srcdoc` (prevents nested iframe Inception on `#anchor` navigation).
 
+### Canonical Header Toggles & Pills (Zero-Drift Contract)
+- **Privacy Pill (`.privacy-pill`):** `font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 4px; box-shadow: none;`
+  - **Light:** `background: #E0F2FE; color: #0369A1; border: 1px solid #7DD3FC;`
+  - **Dark:** `background: #172554; color: #93C5FD; border: 1px solid #1D4ED8;`
+- **Header Segmented Toggles (`Classic | Compact` and `EN | ES`):**
+  - Both `Classic | Compact` and `EN | ES` MUST be 2-segment grouped toggles (`display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden;`).
+  - **Idle segment:** `background: var(--bg-elevated); color: var(--ink-primary); font-size: 12px; font-weight: 600; padding: 4px 9px; border: 0;`
+  - **Active segment (Light & Dark):** `background: #2563EB; color: #FFFFFF;` (identical solid ISA-101 primary accent across `Classic | Compact`, `EN | ES`, and `Default | All LAD | All FBD | All ST`).
+- **Instant Demo Pills (`.demo-btn`):** `font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 4px;`
+  - **Idle:** `background: var(--bg-elevated); color: var(--ink-primary); border: 1px solid var(--border);`
+  - **Active Light:** `background: #DBEAFE; color: #1D4ED8; border: 1px solid #2563EB;`
+  - **Active Dark:** `background: rgba(37, 99, 235, 0.28); color: #93C5FD; border: 1px solid #3B82F6;`
+- **Export / Utility Action Pills (`.export-btn`):** `font-size: 12px; font-weight: 500; padding: 4px 9px; border-radius: 4px; background: var(--bg-elevated); color: var(--ink-primary); border: 1px solid var(--border);`
+
 ### Inner Dossier (`html_dossier.py`)
 - **Single-Row Dossier Header:** Solution/project title & controller metadata on the left, compact rectangular KPI pills in the center, global filter input on the right.
 - **Tab Bar (`.classic-tabs`):** Flat `#2563EB` bottom-border underline on the active tab, clean `:focus-visible` ring (no black browser focus outline on mouse click). Right-aligned global view switcher (`Default | All LAD | All FBD`) is **visible only when the `POUs` tab is active** and hidden on non-POU tabs (`NA-HMI`, `Global Variables`, `Hardware & Motion`, `3D Scene`, etc.).
@@ -51,6 +74,15 @@ Canonical visual, color, layout, and schematic standard shared across the clean-
 - **POU Header (`.pou-head`):** POU name, kind/language badges on the left; per-POU segmented `LAD | FBD` switcher and metadata right-aligned on the **same header row** (no extra standalone `[LAD] [FBD]` row above `Rung 0`).
 - **Rung & Screen Card Headers:** Shaded `--bg-surface` strip with title/comment left, mode/dimension badges + neutral outline `Copy SVG` button + primary `#2563EB` `Download SVG` button right (EN/ES synced).
 - **ST Source Cards (`.st-card`):** Open directly in the detail pane (never collapsed inside `<details>`) with stdlib syntax highlighting (`.st-kw`, `.st-cmt`, `.st-num`) and `Copy` (outline) + `Download .st` (primary `#2563EB`) buttons.
+
+### Canonical Dossier KPI & ISA-101 Severity Indicator Pills
+- **Identical Geometry Across All Companion Apps** (`Networks`, `Blocks`, `POUs`, `SCL Blocks`, `Symbols`, `Rungs`, `Globals`, `UDT`, `Axis`, `MC7`, `Errors`, `Warnings`, `Info`):
+  - `display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; font-size: 12px; font-weight: 600; border-radius: 4px; border: 1px solid; white-space: nowrap; font-variant-numeric: tabular-nums;`
+- **Standardized Light & Dark ISA-101 Palette (High-Contrast Text on Both Themes):**
+  - **Neutral KPI:** Light `bg: #FFFFFF; border: #CFD5DE; color: #1E242B;` | Dark `bg: #2D3540; border: #38414D; color: #E2E6EC;`
+  - **Error (`! N Errors`, ISA-101 Priority 1):** Light `bg: #FEE2E2; border: #DC2626; color: #B91C1C;` | Dark `bg: rgba(220, 38, 38, 0.22); border: #EF4444; color: #FCA5A5;`
+  - **Warning (`▲ N Warnings`, ISA-101 Priority 2):** Light `bg: #FEF3C7; border: #D97706; color: #B45309;` | Dark `bg: rgba(217, 119, 6, 0.22); border: #F59E0B; color: #FCD34D;`
+  - **Info (`◆ N Info`, ISA-101 Priority 3):** Light `bg: #E0F2FE; border: #0369A1; color: #0369A1;` | Dark `bg: rgba(3, 105, 161, 0.24); border: #38BDF8; color: #93C5FD;`
 
 ### Compact Sidebar Layout Specification (Optional Secondary Mode)
 - **Layout Toggle & State Sync:** Top-right `Classic | Compact` pill sets `data-layout="classic" | "compact"` on the outer document, persists to `localStorage`, and mirrors `document.documentElement.dataset.layout` into the `#viewer` iframe on every `load` event.
