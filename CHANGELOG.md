@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.18] - 2026-12-26
+
+### Changed
+- **Canonical Block Explorer Rows, Hover, Active & Badges (`A5.19`):** Removed `border-bottom` dividers and `:last-child` rule from `.block-item`, locked `font-family: inherit; font-size: 13px; font-weight: 400; padding: 7px 10px; gap: 8px; border: 0; border-left: 3px solid transparent;`, added Light `#F7F8FA` / Dark `#333C48` hover states, active + active-hover states (`#DBEAFE`/`#1D4ED8` light, `rgba(37, 99, 235, 0.24)`/`#E2E6EC` dark), and scoped ISA-101 neutral-slate `.block-item .badge` styles (`11px`, `600`, Light `#F7F8FA`/`#525D6B`/`#CFD5DE`, Dark `#252B33`/`#CBD5E1`/`#38414D`) in `src/open_awl/html_dossier.py`.
+
 ## [0.6.17] - 2026-12-26
 
 ### Changed

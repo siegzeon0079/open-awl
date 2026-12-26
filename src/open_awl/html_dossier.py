@@ -524,24 +524,57 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     align-items: center;
     gap: 8px;
     padding: 7px 10px;
+    border: 0;
     border-left: 3px solid transparent;
-    border-bottom: 1px solid var(--border);
     border-radius: 0;
     cursor: pointer;
+    font-family: inherit;
     font-size: 13px;
+    font-weight: 400;
   }}
-  .block-item:last-child {{ border-bottom: 0; }}
-  .block-item:hover {{ background: var(--surface-alt); }}
-  .block-item.active {{
-    background: var(--accent-active-bg);
+  .block-item:hover {{ background: #F7F8FA; }}
+  [data-theme="dark"] .block-item:hover {{ background: #333C48; }}
+  .block-item.active,
+  .block-item.active:hover {{
+    background: #DBEAFE;
     border-left: 3px solid #2563EB;
     color: #1D4ED8;
     font-weight: 600;
   }}
-  [data-theme="dark"] .block-item.active {{
+  [data-theme="dark"] .block-item.active,
+  [data-theme="dark"] .block-item.active:hover {{
     background: rgba(37, 99, 235, 0.24);
     border-left: 3px solid #2563EB;
     color: #E2E6EC;
+  }}
+  .block-item .badge {{
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #F7F8FA;
+    color: #525D6B;
+    border: 1px solid #CFD5DE;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }}
+  .block-item.active .badge {{
+    background: #FFFFFF;
+    color: #1D4ED8;
+    border-color: #93C5FD;
+  }}
+  [data-theme="dark"] .block-item .badge {{
+    background: #252B33;
+    color: #CBD5E1;
+    border-color: #38414D;
+  }}
+  [data-theme="dark"] .block-item.active .badge {{
+    background: rgba(37, 99, 235, 0.18);
+    color: #E2E6EC;
+    border-color: #3B82F6;
   }}
   .badge {{
     font-size: 10px;

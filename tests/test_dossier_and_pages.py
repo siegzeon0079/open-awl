@@ -431,7 +431,15 @@ def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, t
     assert "padding: 8px 18px;" in doc
     assert "grid-template-columns: 260px minmax(0, 1fr);" in doc
     assert "border-bottom: 1px solid var(--border);" in doc
-    assert ".block-item:last-child { border-bottom: 0; }" in doc
+    assert ".block-item:last-child" not in doc
+    _bi_start = doc.index(".block-item {")
+    _bi_block = doc[_bi_start:doc.index("}", _bi_start)]
+    assert "border-bottom" not in _bi_block
+    assert '[data-theme="dark"] .block-item:hover { background: #333C48; }' in doc
+    assert ".block-item .badge {" in doc
+    assert "font-size: 11px;" in doc
+    assert "font-weight: 600;" in doc
+    assert "color: #CBD5E1;" in doc
     assert "text-transform: uppercase;" in doc
     assert "letter-spacing: 0.05em;" in doc
     assert "border-left: 3px solid #2563EB;" in doc
