@@ -729,7 +729,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--surface-alt);
-    margin-bottom: 12px;
+    margin-bottom: 0;
     overflow: hidden;
   }}
   .logic-card-head {{
@@ -738,7 +738,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 7px 10px;
+    padding: 6px 12px;
     background: var(--surface-alt);
     border-bottom: 1px solid var(--border);
     font-size: 12.5px;
@@ -1018,7 +1018,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
         <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px" data-i18n="dbValuesTitle"></div>
         <div style="overflow-x:auto;max-height:420px;overflow-y:auto" id="db-table-wrap"></div>
       </div>
-      <div id="logic-view-panel" class="hidden" style="padding:12px;background:var(--surface);overflow:auto;max-height:680px"></div>
+      <div id="logic-view-panel" class="hidden" style="padding:10px 12px;background:var(--surface);overflow:auto;max-height:680px;display:flex;flex-direction:column;gap:10px"></div>
       <pre class="code" id="code-view"></pre>
     </section>
   </div>
@@ -1799,13 +1799,29 @@ function renderBlocks() {{
 }}
 
 function cropSvgHdr(svgStr) {{
-  return String(svgStr || "").replace(
-    /viewBox="0 0 (\\d+(?:\\.\\d+)?) (\\d+(?:\\.\\d+)?)"/,
-    (_, w, h) => {{
-      const nh = Math.max(40, Number(h) - 44);
-      return 'viewBox="0 44 ' + w + ' ' + nh + '"';
+  let s = String(svgStr || "");
+  let origVb = "";
+  let origH = "";
+  let croppedH = "";
+  const vbMatch = s.match(/viewBox="(0 0 (\\d+(?:\\.\\d+)?) (\\d+(?:\\.\\d+)?))"/);
+  if (vbMatch) {{
+    origVb = vbMatch[1];
+    const w = vbMatch[2];
+    const h = Number(vbMatch[3]);
+    origH = String(h);
+    if (h > 60) {{
+      croppedH = String(Math.max(40, h - 44));
+      s = s.replace(
+        'viewBox="' + origVb + '"',
+        'viewBox="0 44 ' + w + ' ' + croppedH + '" data-orig-viewbox="' + origVb + '" data-orig-height="' + origH + '"'
+      );
+      s = s.replace(
+        /(<svg[^>]*\\sheight=")(\\d+(?:\\.\\d+)?)(")/i,
+        '$1' + croppedH + '$3'
+      );
     }}
-  );
+  }}
+  return s;
 }}
 
 function copySvgAsPng(svgStr, btn, filename, idleLabel, copiedLabel) {{
@@ -1820,9 +1836,13 @@ function copySvgAsPng(svgStr, btn, filename, idleLabel, copiedLabel) {{
   const doc = parser.parseFromString(resolved, "image/svg+xml");
   const svgEl = doc.documentElement;
   if (!svgEl || svgEl.tagName.toLowerCase() !== "svg") return;
+  const origVbAttr = svgEl.getAttribute("data-orig-viewbox");
+  if (origVbAttr) svgEl.setAttribute("viewBox", origVbAttr);
+  const origHAttr = svgEl.getAttribute("data-orig-height");
+  if (origHAttr) svgEl.setAttribute("height", origHAttr);
   const vb = (svgEl.getAttribute("viewBox") || "").split(/\\s+/).map(Number);
   const w = Number(svgEl.getAttribute("width")) || (vb.length === 4 ? vb[2] : 960);
-  const h = Number(svgEl.getAttribute("height")) || (vb.length === 4 ? vb[3] : 200);
+  const h = Number(origHAttr || svgEl.getAttribute("height")) || (vb.length === 4 ? vb[3] : 200);
   svgEl.setAttribute("width", String(w));
   svgEl.setAttribute("height", String(h));
   svgEl.querySelectorAll(".svg-hdr").forEach(g => g.removeAttribute("style"));

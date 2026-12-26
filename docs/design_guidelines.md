@@ -207,9 +207,11 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
   - Font stack: `ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace`.
   - Sizes: Operand/Tag `11.5px` (`600`), Box/Gate title `11.5px` (`700`), Pin `10.5px` (`500`), Instance `10.5px` (`600`), Modifier `12px` (`700`).
   - `MIN_LAD_WIDTH = 960` across all three renderers (`logic_svg.py`, `svg_renderer.py`, `ladder_svg.py`).
-  - Compact vertical rhythm (`14px` top / `12px` bottom padding, `56px` base row height).
+  - Rail margins: single-network LAD uses `24px` left/right power rail margin (`left_rail_x = 24.0`, `right_rail_x = svg_w - 24.0` after computing `svg_w = max(natural_w, 960.0)`) so trailing coils sit flush near the right rail with zero dead space.
+  - Compact vertical rhythm (`14px`–`18px` top / `12px`–`14px` bottom padding, `56px` base row height).
+  - Outer visualizer card rhythm: multi-rung/network container (`#logic-view-panel` / `.rung-list`) uses `padding: 10px 12px; gap: 10px;`; sub-card header (`.logic-card-head` / `.rung-header`) uses `padding: 6px 12px;`.
   - Wrapper CSS (`.logic-svg-wrap`, `.nw-svg-wrap`, `.rung-svg-wrap`): `padding: 8px 10px; overflow-x: auto; background: var(--bg-elevated);` (no extra inner SVG border).
-  - Duplicate `44px` banner wrapped in `<g class="svg-hdr">...</g>`, hidden & `viewBox`-cropped inline (preserved intact in exported SVGs and PNGs).
+  - Duplicate `44px` banner wrapped in `<g class="svg-hdr">...</g>`, hidden & cropped inline by updating BOTH `viewBox` (`0 44 W H-44`) AND `height` (`H-44`) so `width: 100%; height: auto;` has zero vertical letterboxing; store and restore `data-orig-viewbox` and `data-orig-height` inside `copySvgAsPng()` so exported SVGs and `2×` PNGs retain the full `44px` header.
 - **Single `Copy PNG` Button on Graphical Cards:**
   - Replace per-card `Copy SVG` + `Download SVG` with a single `Copy PNG` (`Copiar PNG` in ES) outline `.btn` (`12px`/`600`/`5px 10px`) using zero-dependency `2×` HiDPI canvas rasterization (`copySvgAsPng()`) with resolved `var(--svg-*)` colors and explicit `#FFFFFF`/`#2D3540` canvas fill.
   - Keep `Copy` + `Download` (primary `#2563EB`) on text-code views (`ST`, `SCL`, `AWL`, `PLCopen XML`). On `open-zap` network cards, show `Copy PNG` for `LAD`/`FBD` and `Copy` + `Download` for `ST`.

@@ -322,7 +322,7 @@ class S7GraphSequence:
                 )
                 mid_y = (start_y + end_y) / 2 + ((l_idx % 3) - 1) * 18
                 elems.append(
-                    f'<text x="{rail_x + 6:.0f}" y="{mid_y:.0f}" font-size="9.5" '
+                    f'<text x="{rail_x + 8:.0f}" y="{mid_y:.0f}" text-anchor="start" font-size="9.5" '
                     f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
             elif abs(x1 - x2) > 5 or t.is_alt_branch:
@@ -337,8 +337,10 @@ class S7GraphSequence:
                     f'<line x1="{x2 - 14:.0f}" y1="{mid_y:.0f}" x2="{x2 + 14:.0f}" y2="{mid_y:.0f}" '
                     f'stroke="var(--svg-rail,#1E242B)" stroke-width="3"/>'
                 )
+                alt_anchor = "start" if x2 >= x1 else "end"
+                alt_tx = x2 + 18 if x2 >= x1 else x2 - 18
                 elems.append(
-                    f'<text x="{x2 + 18:.0f}" y="{mid_y + 3:.0f}" font-size="9.5" '
+                    f'<text x="{alt_tx:.0f}" y="{mid_y - 14:.0f}" text-anchor="{alt_anchor}" font-size="9.5" '
                     f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
             else:

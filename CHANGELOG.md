@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.24] - 2026-12-26
+
+### Fixed
+- **SVG Viewport Cropping, Card Padding & SFC Label Clearance (`A5.24`):** Updated `cropSvgHdr()` to crop the `height` attribute alongside `viewBox` (saving `~46px` of vertical letterboxing per rung/network) while preserving and restoring both `data-orig-viewbox` and `data-orig-height` inside `copySvgAsPng()`; tightened `#logic-view-panel` to `padding: 10px 12px; display: flex; flex-direction: column; gap: 10px;` and `.logic-card-head` to `padding: 6px 12px;` (`margin-bottom: 0` on `.logic-card`); routed `graph.py` SFC loop-back labels (`T3`/`T5`/`T7`) cleanly to `rail_x + 8` (`text-anchor="start"`) and offset alt-branch labels clear of adjacent step boxes.
+
 ## [0.6.23] - 2026-12-26
 
 ### Changed
