@@ -189,6 +189,37 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
 
 ---
 
+## 3d. ISA-101.01 Graphical Palette, `MIN_LAD_WIDTH`, SFC / GRAPH, `Copy PNG` & `export.zip`
+
+- **Canonical `--svg-*` Palette (Light / Dark):**
+  - Canvas `--svg-bg`: `#FFFFFF` / `#2D3540`
+  - Box body `--svg-box`: `#FFFFFF` / `#252B33` (uniform neutral slate for BOTH FB and FN boxes)
+  - Box header `--svg-box-hdr`: `#E2E8F0` / `#333C48`
+  - Box stroke `--svg-box-stroke`: `#525D6B` / `#98A2B3`
+  - Power rails `--svg-rail` (`2.5px`): `#1E242B` / `#CBD5E1`
+  - Signal wires `--svg-wire` (`1.6px`): `#525D6B` / `#98A2B3`
+  - Contacts / Coils `--svg-sym` (`2px`): `#1E242B` / `#E2E6EC`
+  - Modifiers (`S`, `R`, `/`, `P`, `N`) `--svg-sym-accent`: `#2563EB` / `#60A5FA` (never alarm red)
+  - Operand / Tag labels `--svg-var-lbl`: `#1E242B` / `#E2E6EC`
+  - Pin labels `--svg-pin-lbl`: `#525D6B` / `#98A2B3`
+  - FB instance names `--svg-inst-lbl`: `#525D6B` / `#93C5FD` (`font-weight: 600`)
+- **Typography & Geometry:**
+  - Font stack: `ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace`.
+  - Sizes: Operand/Tag `11.5px` (`600`), Box/Gate title `11.5px` (`700`), Pin `10.5px` (`500`), Instance `10.5px` (`600`), Modifier `12px` (`700`).
+  - `MIN_LAD_WIDTH = 960` across all three renderers (`logic_svg.py`, `svg_renderer.py`, `ladder_svg.py`).
+  - Compact vertical rhythm (`14px` top / `12px` bottom padding, `56px` base row height).
+  - Wrapper CSS (`.logic-svg-wrap`, `.nw-svg-wrap`, `.rung-svg-wrap`): `padding: 8px 10px; overflow-x: auto; background: var(--bg-elevated);` (no extra inner SVG border).
+  - Duplicate `44px` banner wrapped in `<g class="svg-hdr">...</g>`, hidden & `viewBox`-cropped inline (preserved intact in exported SVGs and PNGs).
+- **Single `Copy PNG` Button on Graphical Cards:**
+  - Replace per-card `Copy SVG` + `Download SVG` with a single `Copy PNG` (`Copiar PNG` in ES) outline `.btn` (`12px`/`600`/`5px 10px`) using zero-dependency `2×` HiDPI canvas rasterization (`copySvgAsPng()`) with resolved `var(--svg-*)` colors and explicit `#FFFFFF`/`#2D3540` canvas fill.
+  - Keep `Copy` + `Download` (primary `#2563EB`) on text-code views (`ST`, `SCL`, `AWL`, `PLCopen XML`). On `open-zap` network cards, show `Copy PNG` for `LAD`/`FBD` and `Copy` + `Download` for `ST`.
+- **Full SVG Bundle in `export.zip`:**
+  - All three apps include individual `svg/lad/*.svg` and `svg/fbd/*.svg` (plus `svg/graph/*.svg` / `svg/hmi/*.svg` where present) in their offline export bundles (`bundle.py`, `emitter.py`, `scripts/build_pages.py`).
+- **SFC / GRAPH Parity:**
+  - Neutral-slate normal steps (`#525D6B` / `#98A2B3`), `#2563EB` reserved strictly for the Initial Step double border, neutral-slate transition bars/wires, muted dashed loop-backs (no green action text or amber loop-backs).
+
+---
+
 ## 4. HMI Screen Wireframe SVG Rules (`hmi_svg.py`)
 
 - **Geometric Shapes:** Render `Triangle` / `Arrow` controls as `<polygon>`, `Ellipse` / `Circle` as `<ellipse>`, and `Line` as `<line>` with `<title>` hover tooltips only — never stamp truncated names like `"Tria..."` inside shapes.
