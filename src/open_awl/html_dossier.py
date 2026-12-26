@@ -494,7 +494,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   main {{ padding: 14px 18px; }}
   .workspace {{
     display: grid;
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 260px minmax(0, 1fr);
     gap: 12px;
     min-height: 520px;
   }}
@@ -504,11 +504,11 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   .sidebar, .codepane, .panel {{
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: 6px;
   }}
   .sidebar {{ display: flex; flex-direction: column; overflow: hidden; }}
   .sidebar-head {{
-    padding: 8px 10px;
+    padding: 8px 12px;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -522,12 +522,15 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 7px 9px;
+    gap: 8px;
+    padding: 7px 10px;
     border-left: 3px solid transparent;
+    border-bottom: 1px solid var(--border);
     border-radius: 0;
     cursor: pointer;
     font-size: 13px;
   }}
+  .block-item:last-child {{ border-bottom: 0; }}
   .block-item:hover {{ background: var(--surface-alt); }}
   .block-item.active {{
     background: var(--accent-active-bg);

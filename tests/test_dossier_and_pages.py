@@ -429,7 +429,9 @@ def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, t
     assert "#93C5FD" in doc
     # A5.18 Block Explorer, header padding, and unified dark SVG shade assertions
     assert "padding: 8px 18px;" in doc
-    assert "grid-template-columns: 260px 1fr;" in doc
+    assert "grid-template-columns: 260px minmax(0, 1fr);" in doc
+    assert "border-bottom: 1px solid var(--border);" in doc
+    assert ".block-item:last-child { border-bottom: 0; }" in doc
     assert "text-transform: uppercase;" in doc
     assert "letter-spacing: 0.05em;" in doc
     assert "border-left: 3px solid #2563EB;" in doc

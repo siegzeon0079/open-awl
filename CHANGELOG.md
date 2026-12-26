@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.17] - 2026-12-26
+
+### Changed
+- **Canonical Classic Block Explorer Geometry (`A5.18b`):** Updated `.workspace` to `grid-template-columns: 260px minmax(0, 1fr);`, `.sidebar, .codepane, .panel` `border-radius` to `6px`, `.sidebar-head` padding to `8px 12px`, and `.block-item` to `gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--border);` with `.block-item:last-child { border-bottom: 0; }` in `src/open_awl/html_dossier.py`.
+
 ## [0.6.16] - 2026-12-25
 
 ### Fixed
