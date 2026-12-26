@@ -260,7 +260,31 @@ class S7GraphSequence:
                 cond_txt = cond_txt[:19] + "..."
             max_trans_lbl_len = max(max_trans_lbl_len, len(f"T{t.index}: {cond_txt}"))
         max_trans_w = round(max_trans_lbl_len * trans_char_w) + 24
-        col_w = max(560, box_w + max(act_total_w + 30, 18 + max_trans_w) + 32)
+
+        # Precompute step column/row indices to reserve gutter for loop-back rails & labels.
+        step_col: dict[int, int] = {}
+        step_row: dict[int, int] = {}
+        for c_pos, chain in enumerate(chains):
+            for r_pos, s_idx in enumerate(chain.step_indices or []):
+                step_col[s_idx] = c_pos
+                step_row[s_idx] = r_pos
+        orphan_col = len(chains)
+        for r_pos, s_idx in enumerate([s.index for s in self.steps if s.index not in step_col]):
+            step_col[s_idx] = orphan_col
+            step_row[s_idx] = r_pos
+        loop_counts_per_col: dict[int, int] = {}
+        for t in self.transitions:
+            if t.pred_step not in step_col or t.next_step not in step_col:
+                continue
+            if t.is_loop or step_row[t.next_step] <= step_row[t.pred_step]:
+                ck = max(step_col[t.pred_step], step_col[t.next_step])
+                loop_counts_per_col[ck] = loop_counts_per_col.get(ck, 0) + 1
+        if loop_counts_per_col:
+            lane_offset = (min(max(loop_counts_per_col.values()), 4) - 1) * 32
+            loop_gutter = lane_offset + 8 + max_trans_w + 16
+        else:
+            loop_gutter = 0
+        col_w = max(560, box_w + max(act_total_w + 30 + loop_gutter, 18 + max_trans_w) + 32)
 
         pos: dict[int, tuple[float, float]] = {}
         max_rows = 1

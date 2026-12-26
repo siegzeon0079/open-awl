@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-26
+
+### Fixed
+- **S7-GRAPH Loop-Back Rail & Label Gutter (`src/open_awl/graph.py`):** Precomputed per-column loop-back transition counts and reserved `loop_gutter = lane_offset + 8 + max_trans_w + 16` after `act_total_w + 30` in `col_w` so parallel-branch loop-back rails and `Txx: ...` labels stay strictly inside their own column without grazing neighboring branch step boxes.
+- Added regression test `test_parallel_branches_loopback_gutter_clears_neighbor_branch` in `tests/test_graph.py`.
+
 ## [0.11.2] - 2026-12-26
 
 ### Fixed

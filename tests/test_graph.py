@@ -452,3 +452,47 @@ def test_parallel_branches_wide_labels_do_not_overlap() -> None:
     t25 = next(el for el in root.iter() if el.tag.endswith("}text") and el.text and el.text.startswith("T25:"))
     s32 = next(el for el in root.iter() if el.tag.endswith("}text") and el.text and el.text.startswith("S32:"))
     assert float(t25.attrib["y"]) != float(s32.attrib["y"])
+
+
+def test_parallel_branches_loopback_gutter_clears_neighbor_branch() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_awl.graph import GraphChain, GraphStep, GraphTransition, S7GraphSequence
+
+    seq = S7GraphSequence(
+        block_label="FB 8",
+        title="LoopGutterSeq",
+        steps=[
+            GraphStep(index=1, number=1, name="Step_A1", is_initial=True),
+            GraphStep(index=2, number=2, name="Step_A2"),
+            GraphStep(index=3, number=3, name="Step_A3"),
+            GraphStep(index=10, number=10, name="Step_B1"),
+            GraphStep(index=11, number=11, name="Step_B2"),
+        ],
+        transitions=[
+            GraphTransition(index=1, number=1, name="NextA", pred_step=1, next_step=2, condition_summary="A I 12.0"),
+            GraphTransition(index=2, number=2, name="NextA2", pred_step=2, next_step=3, condition_summary="A I 12.3"),
+            GraphTransition(index=10, number=10, name="Loop1", pred_step=2, next_step=1, is_loop=True, condition_summary="A I 12.1"),
+            GraphTransition(index=11, number=11, name="Loop2", pred_step=3, next_step=1, is_loop=True, condition_summary="A I 12.2"),
+            GraphTransition(index=20, number=20, name="NextB", pred_step=10, next_step=11, condition_summary="A I 14.0"),
+        ],
+        chains=[
+            GraphChain(index=1, initial_step=1, step_indices=[1, 2, 3], transition_indices=[1, 2, 10, 11]),
+            GraphChain(index=2, initial_step=10, step_indices=[10, 11], transition_indices=[20]),
+        ],
+    )
+    svg = seq.to_svg()
+    root = ET.fromstring(svg)
+
+    step_rects = [
+        el for el in root.iter()
+        if el.tag.endswith("}rect") and float(el.attrib.get("height", "0")) == 44.0
+    ]
+    branch2_left = min(float(r.attrib["x"]) for r in step_rects if float(r.attrib["x"]) >= 400)
+
+    texts = [el for el in root.iter() if el.tag.endswith("}text") and el.text]
+    loop_labels = [el for el in texts if el.text.startswith("T10:") or el.text.startswith("T11:")]
+    assert len(loop_labels) == 2
+    for lbl in loop_labels:
+        est_right = float(lbl.attrib["x"]) + len(lbl.text) * 6.6
+        assert est_right < branch2_left
