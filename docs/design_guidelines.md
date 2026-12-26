@@ -30,7 +30,7 @@ Canonical visual, color, layout, and schematic standard shared across the clean-
 
 ## 2. Companion Web Shell & Dossier Layout (`open-awl` Modern Reference)
 
-`open-awl`'s Block Explorer layout is the canonical modern companion UI (`open-zap` retains the older Classic single-column layout).
+`open-awl`, `open-smc2`, and `open-zap` all now share the canonical modern Block Explorer layout.
 
 ### Outer GitHub Pages Shell (`scripts/build_pages.py`)
 1. **Top Header (`49px`, `--bg-surface`, `1px solid var(--border)` bottom):**
@@ -52,6 +52,16 @@ Canonical visual, color, layout, and schematic standard shared across the clean-
 - **Rung & Screen Card Headers:** Shaded `--bg-surface` strip with title/comment left, mode/dimension badges + neutral outline `Copy SVG` button + primary `#2563EB` `Download SVG` button right (EN/ES synced).
 - **ST Source Cards (`.st-card`):** Open directly in the detail pane (never collapsed inside `<details>`) with stdlib syntax highlighting (`.st-kw`, `.st-cmt`, `.st-num`) and `Copy` (outline) + `Download .st` (primary `#2563EB`) buttons.
 
+### Compact Sidebar Layout Specification (Optional Secondary Mode)
+- **Layout Toggle & State Sync:** Top-right `Classic | Compact` pill sets `data-layout="classic" | "compact"` on the outer document, persists to `localStorage`, and mirrors `document.documentElement.dataset.layout` into the `#viewer` iframe on every `load` event.
+- **Shared Locked `100vh` Outer Shell:** Both `Classic` and `Compact` lock `body` to `height: 100vh; overflow: hidden;` with `flex-shrink: 0` on `<header>` (`49px`), `.toolbar-bar`, and `<footer>` (`27px`), keeping all vertical scrolling inside `#viewer` (`flex: 1; width: 100%; min-height: 0; border: 0;`) so scrolling never hides the top header.
+- **Single-Row Utility Bar (`min-height: 44px`):** `[data-layout="compact"] .toolbar-bar` uses `display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; overflow-x: auto;` with left `.demo-strip` (`gap: 5px`), center inline dashed `#dropzone` (`flex: 1 1 200px; min-width: 160px; max-width: 340px; white-space: nowrap; text-overflow: ellipsis;` and `.dropzone-sub { display: none; }`), right `.export-strip` (`gap: 5px`), and `.status { display: none; }`.
+- **Inner Dossier Left-Rail Sidebar:** `--bg-surface` vertical section rail (`1px solid var(--border)` right) with compact brand/subtitle header and anchor links (`Overview`, `POUs (N)`, `Global Variables`, `Data Types`, `Cross-Reference`, `Lint`, `PLCopen XML`, `Migration`, `Hardware & Motion`, `Tasks`, `HMI`, `3D Scene`).
+- **Embedded Theme-Toggle Deduplication:** Hide the sidebar's `#theme-toggle` button when embedded (`window.parent && window.parent !== window`), keeping it visible in standalone offline `.html` exports.
+- **Uncapped Wide-Screen Main Pane (`.main`):** `padding: 20px 24px 40px; max-width: none; width: 100%;` so Ladder/ST/table cards fill 100% of wide screens (`1368px`–`2560px`) with zero wasted right-side margin.
+- **Overview KPI Grid (`.kpi-grid`):** `display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-bottom: 22px;` using `--bg-elevated` `.kpi-card` tiles (`11px` uppercase `--ink-secondary` label + `15px` bold value).
+- **Section & POU Cards:** Full-width `--bg-elevated` `.section` cards (`1px solid var(--border)`, `border-radius: 5px`, `padding: 16px 18px`) with inline kind-filter pills + search input and stacked `.pou-card` items reusing the exact same ISA-101 tokens and IEC 61131-3 `100%` edge-to-edge LAD/FBD/ST renderer as `Classic`.
+
 ---
 
 ## 3. IEC 61131-3 LD & FBD SVG Representation Rules (Hard Contract)
@@ -67,7 +77,6 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
    - Connect horizontal LD power wires **flush** to the left and right vertical contact bars (`24px` tall, `2px` `--ink-primary`) with **zero whitespace gap**.
    - Right-align trailing output coils near the right power rail with a clean horizontal power bus connecting from the preceding contact or box.
    - Render coils using **curved SVG `<path>` arcs** `(` and `)` connected **flush** to the outer arc midpoints (zero gap) — **never** literal text parentheses `( )` or `(R)`. Place optional modifiers (`S`, `R`, `/`, `P`, `N`) centered inside the arcs in `#2563EB` (dark `#60A5FA`).
-   - **Dossier Wide-Monitor SVG Layout:** Normal LAD SVGs (`width <= 1600px`) use the `lad-svg` class and `display: block; width: 100%; height: auto;` inside `.logic-svg-wrap` for edge-to-edge card alignment across `1280px`–`2560px` viewports. Ultra-wide LAD outliers (`width > 1600px`) use `lad-svg wide-svg` and `display: block; width: auto; min-width: 100%; max-width: none; height: auto;` so the native 1:1-scale diagram remains readable and scrolls horizontally inside `.logic-svg-wrap`. Compact FBD SVGs use `fbd-svg` and `display: block; max-width: 100%; height: auto;`.
 4. **LD & FBD Function / Function Block Boxes:**
    - Crisp `1.5px` dark-slate border (`#525D6B` light / `#98A2B3` dark) with a shaded header band (`#E2E8F0` light / `#333C48` dark) containing the block/function type name. For Function Block instances, place the instance name centered **above** the box.
    - **Pin Alignment (Critical):** Horizontal power/signal wires MUST align vertically with the **`EN` (left) and `ENO` (right) pin row** (and any formal parameter pins). **Never** attach a wire to the header divider line.
@@ -80,6 +89,10 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
    - Connect the incoming signal wire (and optional inversion bubble `<circle>`) to the **vertical midpoint** of the box's left edge.
 7. **XML Validity:**
    - Every emitted SVG must parse cleanly via `xml.etree.ElementTree.fromstring()` and carry explicit numeric `width`, `height`, and `viewBox` attributes.
+8. **Wide-Monitor Responsive LAD Layout:**
+   - Normal LAD SVGs (`width <= 1600px`) carry `class="logic-svg lad-svg"` (or `.ladder-lad`) and fill `100%` of the card wrapper (`width: 100%; height: auto; display: block;`) so the right power rail and `LAD` badge align flush under `Download SVG` on `1280px`, `1440px`, `1920px`, and `2560px` monitors with zero right-side gap.
+   - Ultra-wide outlier LAD SVGs (`width > 1600px`) carry `wide-svg` (`width: auto; min-width: 100%; max-width: none; height: auto;`) so they scroll horizontally inside `.logic-svg-wrap` / `.rung-body` (`overflow-x: auto`) at readable 1:1 scale instead of shrinking into micro-text.
+   - Compact FBD SVGs (`fbd-svg`) keep `max-width: 100%; height: auto;` so they do not scale into oversized fonts on wide screens.
 
 ---
 
