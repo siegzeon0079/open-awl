@@ -767,6 +767,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     color: #FFFFFF;
   }}
   .logic-card {{
+    flex-shrink: 0;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--surface-alt);

@@ -166,6 +166,9 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "SUB_R" in tank_demo
     assert "MUL_R" in tank_demo
     assert "ADD_R" in tank_demo
+    lc_match = re.search(r"\.logic-card\s*\{([^}]*)\}", tank_demo)
+    assert lc_match is not None
+    assert "flex-shrink: 0;" in lc_match.group(1)
 
     with zipfile.ZipFile(site / "open_awl.zip", "r") as zf:
         names = set(zf.namelist())

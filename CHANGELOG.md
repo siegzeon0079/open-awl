@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-26
+
+### Fixed
+- **Multi-Network LAD/FBD Card Clipping (`src/open_awl/html_dossier.py`):** Added `flex-shrink: 0;` to `.logic-card` so multi-network blocks (5+ networks such as `AnalogTankFBD_Demo` `FC 30` inside the flex-column `#logic-panel`) scroll cleanly instead of being vertically compressed and clipped by `overflow: hidden;`.
+- Added a regression assertion in `tests/test_dossier_and_pages.py` verifying `.logic-card` includes `flex-shrink: 0;`.
+
 ## [0.11.0] - 2026-12-26
 
 ### Added
