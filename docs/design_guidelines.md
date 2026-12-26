@@ -146,6 +146,32 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
 
 ---
 
+## 3b. ISA-101.01 Text Code Visualizer & Syntax Palette (`ST` / `SCL` / `AWL` / `STL`)
+
+All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locked specification for text code wells, action buttons, disclosure links, and syntax highlighting:
+
+- **Code Well (`<pre>`):**
+  - Light: `background: #F1F3F6; color: #1E242B;`
+  - Dark (`[data-theme="dark"]`): `background: #161A20; color: #E2E6EC;`
+  - Typography & box: `font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: 13px; line-height: 1.5; padding: 12px 14px;`
+- **Code Action Buttons (`Copy` / `Download`):**
+  - `font-family: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 4px;`
+  - `Copy`: Light `#1E242B` on `#FFFFFF` (`1px solid #CFD5DE`) | Dark `#E2E6EC` on `#2D3540` (`1px solid #38414D`).
+  - `Download`: Light & Dark `#FFFFFF` on `#2563EB` (`1px solid #2563EB`).
+  - **Plain-Text Guarantee:** `Copy` and `Download` must always read raw HTML-unescaped source text (`textContent` or hidden `<textarea>`), never HTML `<span>` markup.
+- **Disclosure Summary Links (`.disclosure summary`):**
+  - Light: `color: #1D4ED8; font-weight: 600;` | Dark: `color: #93C5FD; font-weight: 600;`.
+- **Syntax Highlighting Tokens (Light on `#F1F3F6` / Dark on `#161A20`):**
+  - Never use alarm red (`#DC2626` / `#EF4444`) in code syntax tokens.
+  - Keywords (`.hl-kw` / `.st-kw`): `#0550AE` (`600`) / `#79C0FF` (`600`)
+  - Comments (`.hl-cmt` / `.st-cmt`): `#6B7280` (`italic`) / `#8B949E` (`italic`)
+  - Numbers & Booleans (`TRUE`/`FALSE`/`T#...`, `.hl-num` / `.st-num`): `#9A3412` / `#FDBA74`
+  - Strings & Quoted Symbols (`.hl-str` / `.hl-sym` / `.st-str`): `#116329` / `#7EE787`
+  - Operators & Mnemonics (`.hl-op` / `.st-op`): `#953800` / `#FFA657`
+  - Network Band (`NETWORK` in AWL, `.hl-net`): `#0B5394` on `#E8F1F8` / `#79C0FF` on `#1D2D3E`
+
+---
+
 ## 4. HMI Screen Wireframe SVG Rules (`hmi_svg.py`)
 
 - **Geometric Shapes:** Render `Triangle` / `Arrow` controls as `<polygon>`, `Ellipse` / `Circle` as `<ellipse>`, and `Line` as `<line>` with `<title>` hover tooltips only — never stamp truncated names like `"Tria..."` inside shapes.
