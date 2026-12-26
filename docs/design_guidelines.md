@@ -69,7 +69,11 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
 
 ### Inner Dossier (`html_dossier.py`)
 - **Single-Row Dossier Header:** Solution/project title & controller metadata on the left, compact rectangular KPI pills in the center, global filter input on the right, using `padding: 8px 18px;` (`~67px` height) across all three PLC dossier apps.
-- **Tab Bar (`.classic-tabs`):** Flat `#2563EB` bottom-border underline on the active tab, clean `:focus-visible` ring (no black browser focus outline on mouse click). Right-aligned global view switcher (`Default | All LAD | All FBD`) is **visible only when the `POUs` tab is active** and hidden on non-POU tabs (`NA-HMI`, `Global Variables`, `Hardware & Motion`, `3D Scene`, etc.).
+- **Classic Tab Bar & Bulk View Toggle (`open-smc2`, `open-awl`, `open-zap`):**
+  - Tab bar container: `padding: 0 14px;` (`35px` total height), `border-bottom: 1px solid var(--border);`.
+  - Tab buttons: `font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; padding: 8px 12px; border-bottom: 2px solid transparent;` with a clean `:focus-visible` ring (no black browser focus outline on mouse click).
+  - Active tab: Light `color: #1D4ED8; border-bottom: 2px solid #2563EB;` | Dark (`[data-theme="dark"]`): `color: #93C5FD; border-bottom: 2px solid #2563EB;`.
+  - Right-aligned Bulk View Toggle (`Default | All LAD | All FBD | All ST [| All AWL]`, visible only on logic/POU tabs): idle `font-family: inherit; font-size: 12px; font-weight: 600; padding: 3px 8px; background: var(--bg-elevated); color: var(--ink-primary);` (`var(--surface)` / `var(--text)` in `open-awl`); active (Light & Dark) `background: #2563EB; color: #FFFFFF;`.
 - **No Redundant Second Filter Bar:** Classic mode opens directly into the 2-pane `--bg-canvas` (`12px` gutter) workspace (`BLOCK EXPLORER` left + POU detail pane right) without duplicating the header filter.
 - **Classic Block Explorer (`open-smc2`, `open-awl`, `open-zap`):**
   - Outer workspace gutter & split grid: `padding: 12px;` (`12px` left/top/right/bottom gutter matching across all 3 apps), `grid-template-columns: 260px minmax(0, 1fr);`, `gap: 12px;`.
