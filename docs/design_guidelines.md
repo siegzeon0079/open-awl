@@ -72,11 +72,15 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
 - **Tab Bar (`.classic-tabs`):** Flat `#2563EB` bottom-border underline on the active tab, clean `:focus-visible` ring (no black browser focus outline on mouse click). Right-aligned global view switcher (`Default | All LAD | All FBD`) is **visible only when the `POUs` tab is active** and hidden on non-POU tabs (`NA-HMI`, `Global Variables`, `Hardware & Motion`, `3D Scene`, etc.).
 - **No Redundant Second Filter Bar:** Classic mode opens directly into the 2-pane `--bg-canvas` (`12px` gutter) workspace (`BLOCK EXPLORER` left + POU detail pane right) without duplicating the header filter.
 - **Classic Block Explorer (`open-smc2`, `open-awl`, `open-zap`):**
-  - Split grid: `grid-template-columns: 260px minmax(0, 1fr);`
-  - Container: `border: 1px solid var(--border); border-radius: 6px; overflow: hidden;`
-  - Header (`BLOCK EXPLORER` / `EXPLORADOR DE BLOQUES`): `11px`, `font-weight: 700`, `text-transform: uppercase`, `letter-spacing: 0.05em`, `padding: 8px 12px`, `border-bottom: 1px solid var(--border)`.
-  - Rows: `font-size: 13px`, `padding: 7px 10px`, `gap: 8px`, `border-left: 3px solid transparent`, `border-bottom: 1px solid var(--border)` (`#CFD5DE` Light / `#38414D` Dark), with `:last-child { border-bottom: 0; }`.
-  - Active row: flush `border-left: 3px solid #2563EB;` | Light: `color: #1D4ED8; background: #DBEAFE;` | Dark: `color: #E2E6EC; background: rgba(37, 99, 235, 0.24);`.
+  - Outer workspace gutter & split grid: `padding: 12px;` (`12px` left/top/right/bottom gutter matching across all 3 apps), `grid-template-columns: 260px minmax(0, 1fr);`, `gap: 12px;`.
+  - Container: `border: 1px solid var(--border); border-radius: 6px; overflow: hidden;` (`#FFFFFF` Light / `#2D3540` Dark).
+  - Title (`BLOCK EXPLORER` / `EXPLORADOR DE BLOQUES`): `11px`, `font-weight: 700`, `text-transform: uppercase`, `letter-spacing: 0.05em`, `padding: 8px 12px`, `border-bottom: 1px solid var(--border)` (`#525D6B` on `#F7F8FA` Light / `#98A2B3` on `#252B33` Dark). This is the ONLY horizontal divider inside the Block Explorer card.
+  - Unselected rows: proportional UI sans-serif (`font-family: inherit`, no `.mono` on block names per ISA-101.01), `font-size: 13px`, `font-weight: 400`, `padding: 7px 10px`, `gap: 8px`, `border: 0; border-left: 3px solid transparent;` — **no `border-bottom` lines between unselected items** (`#1E242B` Light / `#E2E6EC` Dark).
+  - Hover state: Light `#F7F8FA` | Dark `#333C48` (subtle 1-step luminance lift; `.active:hover` preserves the active blue fill).
+  - Selected (`.active`) row only: flush `border-left: 3px solid #2563EB; font-weight: 600;` | Light: `color: #1D4ED8; background: #DBEAFE;` | Dark: `color: #E2E6EC; background: rgba(37, 99, 235, 0.24);`.
+  - Block identifier badges (`LAD`, `FBD`, `SCL`, `ST`, `STL`, `FB`, `SFC`): uniform neutral ISA-101 slate (`font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; border: 1px solid; white-space: nowrap; flex-shrink: 0;`):
+    - Light idle: `#525D6B` on `#F7F8FA` (`#CFD5DE` border) | Light active: `#1D4ED8` on `#FFFFFF` (`#93C5FD` border).
+    - Dark idle: `#CBD5E1` on `#252B33` (`#38414D` border) | Dark active: `#E2E6EC` on `rgba(37, 99, 235, 0.18)` (`#3B82F6` border).
 - **POU Header (`.pou-head`):** POU name, kind/language badges on the left; per-POU segmented `LAD | FBD` switcher and metadata right-aligned on the **same header row** (no extra standalone `[LAD] [FBD]` row above `Rung 0`).
 - **Rung & Screen Card Headers:** Shaded `--bg-surface` strip with title/comment left, mode/dimension badges + neutral outline `Copy SVG` button + primary `#2563EB` `Download SVG` button right (EN/ES synced).
 - **ST Source Cards (`.st-card`):** Open directly in the detail pane (never collapsed inside `<details>`) with stdlib syntax highlighting (`.st-kw`, `.st-cmt`, `.st-num`) and `Copy` (outline) + `Download .st` (primary `#2563EB`) buttons.
