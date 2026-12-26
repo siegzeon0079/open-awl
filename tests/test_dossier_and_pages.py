@@ -214,7 +214,7 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     assert "resolveLogicView" in doc
     assert "syncBulkToggle" in doc
     assert "blockViewOverrides" in doc
-    assert "--svg-bg: #1C2026;" in doc
+    assert "--svg-bg: #2D3540;" in doc
     assert '[data-theme="dark"] .logic-svg-wrap svg .bg' in doc
     assert '[data-theme="dark"] .logic-svg-wrap svg .wire' in doc
     assert "flex-wrap: wrap;" in doc
@@ -427,5 +427,15 @@ def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, t
     assert "#FCA5A5" in doc
     assert "#FCD34D" in doc
     assert "#93C5FD" in doc
+    # A5.18 Block Explorer, header padding, and unified dark SVG shade assertions
+    assert "padding: 8px 18px;" in doc
+    assert "grid-template-columns: 260px 1fr;" in doc
+    assert "text-transform: uppercase;" in doc
+    assert "letter-spacing: 0.05em;" in doc
+    assert "border-left: 3px solid #2563EB;" in doc
+    assert '[data-theme="dark"] .block-item.active' in doc
+    assert "color: #E2E6EC;" in doc
+    assert "--svg-bg: #2D3540;" in doc
+    assert "--svg-hdr-bg: #252B33;" in doc
 
 

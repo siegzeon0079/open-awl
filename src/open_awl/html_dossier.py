@@ -338,7 +338,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --cmt: #8b949e;
     --net: #79c0ff;
     --net-bg: #1d2d3e;
-    --svg-bg: #1C2026;
+    --svg-bg: #2D3540;
     --svg-hdr-bg: #252B33;
     --svg-hdr-line: #38414D;
     --svg-hdr-title: #E2E6EC;
@@ -376,7 +376,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 12px 18px;
+    padding: 8px 18px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
   }}
@@ -494,7 +494,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   main {{ padding: 14px 18px; }}
   .workspace {{
     display: grid;
-    grid-template-columns: 270px 1fr;
+    grid-template-columns: 260px 1fr;
     gap: 12px;
     min-height: 520px;
   }}
@@ -509,23 +509,37 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   .sidebar {{ display: flex; flex-direction: column; overflow: hidden; }}
   .sidebar-head {{
     padding: 8px 10px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
     background: var(--surface-alt);
     border-bottom: 1px solid var(--border);
   }}
-  .block-list {{ list-style: none; margin: 0; padding: 4px; overflow-y: auto; max-height: 600px; }}
+  .block-list {{ list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 600px; }}
   .block-item {{
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 7px 9px;
-    border-radius: 3px;
+    border-left: 3px solid transparent;
+    border-radius: 0;
     cursor: pointer;
     font-size: 13px;
   }}
   .block-item:hover {{ background: var(--surface-alt); }}
-  .block-item.active {{ background: var(--accent-soft); color: var(--accent); font-weight: 600; }}
+  .block-item.active {{
+    background: var(--accent-active-bg);
+    border-left: 3px solid #2563EB;
+    color: #1D4ED8;
+    font-weight: 600;
+  }}
+  [data-theme="dark"] .block-item.active {{
+    background: rgba(37, 99, 235, 0.24);
+    border-left: 3px solid #2563EB;
+    color: #E2E6EC;
+  }}
   .badge {{
     font-size: 10px;
     padding: 2px 5px;

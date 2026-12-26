@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.16] - 2026-12-25
+
+### Fixed
+- **Block Explorer Dark Contrast, Header Padding & Unified Dark SVG Shades (`A5.18`):**
+  - Updated Classic Block Explorer sidebar width to `260px`, styled `.sidebar-head` as uppercase `11px` tracked `BLOCK EXPLORER` / `EXPLORADOR DE BLOQUES` (`font-weight: 700; letter-spacing: 0.05em; color: var(--ink-secondary);`), and styled active rows with flush `border-left: 3px solid #2563EB;` (Light `#1D4ED8`, Dark `#E2E6EC` on `rgba(37, 99, 235, 0.24)`) in `src/open_awl/html_dossier.py`.
+  - Tightened `header.topbar` padding from `12px 18px` to `8px 18px` matching `open-zap` `v0.6.15` and `open-smc2` `v0.5.6`.
+  - Unified `[data-theme="dark"]` SVG variables to `--svg-hdr-bg: #252B33;` and `--svg-bg: #2D3540;` (replacing `#1C2026`).
+
 ## [0.6.15] - 2026-12-25
 
 ### Changed
