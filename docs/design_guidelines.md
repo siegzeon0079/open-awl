@@ -68,9 +68,15 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
 - **Export / Utility Action Pills (`.export-btn`):** `font-size: 12px; font-weight: 500; padding: 4px 9px; border-radius: 4px; background: var(--bg-elevated); color: var(--ink-primary); border: 1px solid var(--border);`
 
 ### Inner Dossier (`html_dossier.py`)
-- **Single-Row Dossier Header:** Solution/project title & controller metadata on the left, compact rectangular KPI pills in the center, global filter input on the right.
+- **Single-Row Dossier Header:** Solution/project title & controller metadata on the left, compact rectangular KPI pills in the center, global filter input on the right, using `padding: 8px 18px;` (`~67px` height) across all three PLC dossier apps.
 - **Tab Bar (`.classic-tabs`):** Flat `#2563EB` bottom-border underline on the active tab, clean `:focus-visible` ring (no black browser focus outline on mouse click). Right-aligned global view switcher (`Default | All LAD | All FBD`) is **visible only when the `POUs` tab is active** and hidden on non-POU tabs (`NA-HMI`, `Global Variables`, `Hardware & Motion`, `3D Scene`, etc.).
 - **No Redundant Second Filter Bar:** Classic mode opens directly into the 2-pane `--bg-canvas` (`12px` gutter) workspace (`BLOCK EXPLORER` left + POU detail pane right) without duplicating the header filter.
+- **Classic Block Explorer (`open-smc2`, `open-awl`, `open-zap`):**
+  - Split grid: `grid-template-columns: 260px minmax(0, 1fr);`
+  - Container: `border: 1px solid var(--border); border-radius: 6px; overflow: hidden;`
+  - Header (`BLOCK EXPLORER` / `EXPLORADOR DE BLOQUES`): `11px`, `font-weight: 700`, `text-transform: uppercase`, `letter-spacing: 0.05em`, `padding: 8px 12px`, `border-bottom: 1px solid var(--border)`.
+  - Rows: `font-size: 13px`, `padding: 7px 10px`, `gap: 8px`, `border-left: 3px solid transparent`, `border-bottom: 1px solid var(--border)` (`#CFD5DE` Light / `#38414D` Dark), with `:last-child { border-bottom: 0; }`.
+  - Active row: flush `border-left: 3px solid #2563EB;` | Light: `color: #1D4ED8; background: #DBEAFE;` | Dark: `color: #E2E6EC; background: rgba(37, 99, 235, 0.24);`.
 - **POU Header (`.pou-head`):** POU name, kind/language badges on the left; per-POU segmented `LAD | FBD` switcher and metadata right-aligned on the **same header row** (no extra standalone `[LAD] [FBD]` row above `Rung 0`).
 - **Rung & Screen Card Headers:** Shaded `--bg-surface` strip with title/comment left, mode/dimension badges + neutral outline `Copy SVG` button + primary `#2563EB` `Download SVG` button right (EN/ES synced).
 - **ST Source Cards (`.st-card`):** Open directly in the detail pane (never collapsed inside `<details>`) with stdlib syntax highlighting (`.st-kw`, `.st-cmt`, `.st-num`) and `Copy` (outline) + `Download .st` (primary `#2563EB`) buttons.
@@ -85,6 +91,7 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
   - **Info (`◆ N Info`, ISA-101 Priority 3):** Light `bg: #E0F2FE; border: #0369A1; color: #0369A1;` | Dark `bg: rgba(3, 105, 161, 0.24); border: #38BDF8; color: #93C5FD;`
 
 ### Compact Sidebar Layout Specification (Optional Secondary Mode)
+- **Grid & Selector:** `grid-template-columns: 220px minmax(0, 1fr);`. When `data-layout` is set on `<html>`, hide Classic `<main>` via `[data-layout="compact"] body > main { display: none; }` (never `[data-layout="compact"] > main`).
 - **Layout Toggle & State Sync:** Top-right `Classic | Compact` pill sets `data-layout="classic" | "compact"` on the outer document, persists to `localStorage`, and mirrors `document.documentElement.dataset.layout` into the `#viewer` iframe on every `load` event.
 - **Shared Locked `100vh` Outer Shell:** Both `Classic` and `Compact` lock `body` to `height: 100vh; overflow: hidden;` with `flex-shrink: 0` on `<header>` (`49px`), `.toolbar-bar`, and `<footer>` (`27px`), keeping all vertical scrolling inside `#viewer` (`flex: 1; width: 100%; min-height: 0; border: 0;`) so scrolling never hides the top header.
 - **Single-Row Utility Bar (`min-height: 44px`):** `[data-layout="compact"] .toolbar-bar` uses `display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; overflow-x: auto;` with left `.demo-strip` (`gap: 5px`), center inline dashed `#dropzone` (`flex: 1 1 200px; min-width: 160px; max-width: 340px; white-space: nowrap; text-overflow: ellipsis;` and `.dropzone-sub { display: none; }`), right `.export-strip` (`gap: 5px`), and `.status { display: none; }`.
@@ -102,15 +109,18 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
 
 1. **Uniform Signal Wire Color:**
    - Every static offline signal wire in both LD and FBD uses **one consistent neutral wire color** (`var(--svg-wire, #525D6B)` light / `#98A2B3` dark). Never mix grey and blue wire segments on the same rung.
-2. **Baked-In SVG Schematic Header Banner:**
-   - Every emitted LD/FBD SVG includes a self-contained `44px` shaded header strip (`#E8EDF3` light / `#252B33` dark, `1px` `#CBD5E1` / `#38414D` divider) with `Rung N — <comment>` left and a solid `#2563EB` `LAD` or `FBD` pill right, so copied/downloaded `.svg` files match `open-awl` 1:1.
+2. **Baked-In SVG Schematic Header Banner & Dark Canvas:**
+   - Every emitted LD/FBD SVG includes a self-contained `44px` shaded header strip (`#E8EDF3` light / `#252B33` dark, `1px` `#CBD5E1` / `#38414D` bottom divider) with `Rung N — <comment>` left and a solid `#2563EB` `LAD` or `FBD` pill right, so copied/downloaded `.svg` files match `open-awl` 1:1.
+   - Dark SVG canvas body fill: `#2D3540` (paired with the `#252B33` header strip).
 3. **Zero-Gap Contacts, Power Rails & Coils (IEC 61131-3 LD):**
    - Enforce a consistent minimum LAD canvas width (`MIN_LAD_WIDTH >= 760`, growing only when a rung exceeds it) so all right power rails align vertically down the page.
    - Connect horizontal LD power wires **flush** to the left and right vertical contact bars (`24px` tall, `2px` `--ink-primary`) with **zero whitespace gap**.
    - Right-align trailing output coils near the right power rail with a clean horizontal power bus connecting from the preceding contact or box.
    - Render coils using **curved SVG `<path>` arcs** `(` and `)` connected **flush** to the outer arc midpoints (zero gap) — **never** literal text parentheses `( )` or `(R)`. Place optional modifiers (`S`, `R`, `/`, `P`, `N`) centered inside the arcs in `#2563EB` (dark `#60A5FA`).
-4. **LD & FBD Function / Function Block Boxes:**
-   - Crisp `1.5px` dark-slate border (`#525D6B` light / `#98A2B3` dark) with a shaded header band (`#E2E8F0` light / `#333C48` dark) containing the block/function type name. For Function Block instances, place the instance name centered **above** the box.
+4. **LD & FBD Function / Function Block Boxes (ISA-101 Neutral Slate):**
+   - Crisp `1.5px` neutral ISA-101 slate border with a shaded header band containing the block/function type name (no legacy teal/cyan). For Function Block instances, place the instance name centered **above** the box.
+   - **Light:** `.fn-box` `#FFFFFF` (`1.5px` `#525D6B`), `.fn-hdr` `#E2E8F0` (`#525D6B`), `.fn-def, .fn-title, .rung-title` `#1E242B`.
+   - **Dark:** `.fn-box` `#252B33` (`1.5px` `#98A2B3`), `.fn-hdr` `#333C48` (`#98A2B3`), `.fn-def, .fn-title, .rung-title` `#E2E6EC`.
    - **Pin Alignment (Critical):** Horizontal power/signal wires MUST align vertically with the **`EN` (left) and `ENO` (right) pin row** (and any formal parameter pins). **Never** attach a wire to the header divider line.
    - Apply the same IEC 61131-3 shaded-header + `EN`/`ENO` pin box structure in both LD and FBD (never downgrade an FBD block to a bare rounded pill).
 5. **FBD Gates & Negation (IEC 61131-3 FBD):**
@@ -139,7 +149,7 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
 
 ## 5. Footer, Legal Disclaimer & Cache Busting
 
-- **Single Slim Pages Footer:** `font-size: 10.5px; line-height: 1.3; padding: 6px 14px; white-space: nowrap;` (wrapping gracefully only below `1100px`), sitting cleanly on a single ~`27px` line at `1440px` in both English and Spanish.
+- **Single Slim Pages Footer:** `font-size: 10.5px; line-height: 1.3; padding: 6px 14px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;` (wrapping gracefully only below `1100px`), sitting cleanly on a single ~`27px` line at `1440px` and maintaining `0px` horizontal overflow in Spanish (`ES`) builds at `1368×768`.
   - **Left:** Bilingual EN/ES clean-room MIT & trademark non-affiliation disclaimer.
   - **Right:** Companion links (`open-zap · open-awl · smc2-3d-viewer` / siblings).
 - **No Double Footer:** Inner dossier `.footer` auto-hides when embedded (`window.parent && window.parent !== window`), while remaining visible in standalone offline exported `.html` dossiers.
