@@ -46,4 +46,5 @@
 - [x] **A5.25 (`v0.6.25`)** — Standardized `Copy PNG` (`12px`/`600`/`5px 10px`), `.logic-card-head` (`13px`), removed `.graph-svg-wrap svg` `max-height: 460px`, and unified `graph.py` SFC font scale (`11.5px`/`10.5px`).
 - [x] **A5.26 (`v0.6.26`)** — IEC 61131-3 strictness: sharp `rx="0"` LAD/FBD boxes and SFC steps, downward links without arrowheads, solid upward loop-back arrows, and attached Table 42 `[ Qualifier | Action ]` SFC blocks (`col_w = 560`).
 - [x] **Milestone `v0.7.0`** — Aligned with `open-zap` and `open-smc2` at `v0.7.0` (ISA-101.01 + IEC 61131-3 parity milestone; strict SemVer 2.0.0 adopted).
+- [x] **Milestone `v0.8.0`** — Standardized Data Tables to ISA-101.01 Section 3e (flush cards, `8px 12px` toolbar, `11px` UPPERCASE `<th>`, `7px 10px` cells, monospace `Symbol`, `4px` Lint pills, `min-width: 260px` search, Bulk View Toggle hidden on non-logic tabs); synced `docs/design_guidelines.md`.
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

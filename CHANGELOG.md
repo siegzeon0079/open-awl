@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Changed
+- **ISA-101.01 Data Tables Standardization (Section 3e):** Flush table cards (`padding: 0`) with `8px 12px` toolbar strip (`border-bottom: 1px solid var(--border)`), canonical `<th>` (`11px` / `700` / UPPERCASE / `0.04em` / `7px 10px` / `var(--bg-surface)`) and `<td>` (`13px` / `7px 10px`, no zebra striping, `#F7F8FA`/`#333C48` row hover), monospace on `Symbol`/`Address`/location columns, `#1D4ED8`/`#93C5FD` table links, `4px` radius Lint severity pills, `min-width: 260px` filter inputs, and hidden Bulk View Toggle on non-logic tabs.
+- Synced `docs/design_guidelines.md` (added Section 3e) byte-for-byte from `open-smc2`.
+
 ## [0.7.0] - 2026-12-26
 
 ### Changed

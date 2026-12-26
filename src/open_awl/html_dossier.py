@@ -289,6 +289,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --accent-active: #2563EB;
     --accent-active-bg: #DBEAFE;
     --code-bg: #F1F3F6;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     --bg: var(--bg-canvas);
     --surface: var(--bg-elevated);
     --surface-alt: var(--bg-surface);
@@ -323,6 +324,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --accent-active: #2563EB;
     --accent-active-bg: rgba(37, 99, 235, 0.24);
     --code-bg: #161A20;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     --bg: var(--bg-canvas);
     --surface: var(--bg-elevated);
     --surface-alt: var(--bg-surface);
@@ -599,9 +601,10 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     background: var(--surface-alt);
     color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: 4px;
     padding: 4px 10px;
     font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
   }}
   .pill.active {{ background: var(--accent); color: #fff; border-color: var(--accent); }}
@@ -791,6 +794,18 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     color: var(--muted);
   }}
   .panel {{ padding: 12px; }}
+  #view-symbols.panel, #view-xref.panel, #view-lint.panel {{
+    padding: 0;
+    overflow: hidden;
+  }}
+  #view-symbols.panel > .toolbar,
+  #view-xref.panel > .toolbar,
+  #view-lint.panel > .toolbar {{
+    padding: 8px 12px;
+    margin-bottom: 0;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+  }}
   .toolbar {{
     display: flex;
     flex-wrap: wrap;
@@ -805,11 +820,47 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     border-radius: 4px;
     background: var(--surface-alt);
     color: var(--text);
-    min-width: 240px;
+    min-width: 260px;
+    font-size: 12px;
   }}
-  table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
-  th, td {{ text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); }}
-  th {{ background: var(--surface-alt); font-weight: 600; font-size: 12px; color: var(--muted); }}
+  table {{ width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg-elevated); }}
+  th {{
+    text-align: left;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    border-bottom: 1px solid var(--border);
+  }}
+  td {{
+    text-align: left;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 400;
+    border-bottom: 1px solid var(--border);
+  }}
+  tbody tr:hover td {{ background: #F7F8FA; }}
+  [data-theme="dark"] tbody tr:hover td {{ background: #333C48; }}
+  td.mono, th.mono, td code {{ font-family: var(--font-mono); }}
+  td.num, th.num {{ font-variant-numeric: tabular-nums; text-align: right; }}
+  table a, table .xref-jump, table .lint-jump {{
+    color: #1D4ED8;
+    text-decoration: none;
+    font-weight: 600;
+  }}
+  table a:hover, table .xref-jump:hover, table .lint-jump:hover {{ text-decoration: underline; }}
+  [data-theme="dark"] table a,
+  [data-theme="dark"] table .xref-jump,
+  [data-theme="dark"] table .lint-jump {{ color: #93C5FD; }}
+  .panel .btn {{
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+  }}
   .hidden {{ display: none !important; }}
   footer {{
     padding: 12px 18px;
@@ -1460,6 +1511,8 @@ function switchTab(target) {{
   document.getElementById("view-lint").classList.toggle("hidden", target !== "lint");
   document.getElementById("view-sysmac").classList.toggle("hidden", target !== "sysmac");
   document.getElementById("view-plcopen").classList.toggle("hidden", target !== "plcopen");
+  const bulkToggle = document.getElementById("bulk-view-toggle");
+  if (bulkToggle) bulkToggle.classList.toggle("hidden", target !== "blocks" && target !== "graph");
   applyGlobalSearch();
 }}
 
@@ -1966,8 +2019,8 @@ function renderSymbols() {{
     return (!q || hay.includes(q)) && (!gq || hay.includes(gq));
   }});
   document.getElementById("sym-tbody").innerHTML = rows.map(s =>
-    '<tr><td><strong>' + esc(s.symbol) + '</strong></td><td>' + esc(s.dataType) +
-    '</td><td><code>' + esc(s.address) + '</code></td><td>' + esc(s.comment) + '</td></tr>'
+    '<tr><td class="mono"><strong>' + esc(s.symbol) + '</strong></td><td>' + esc(s.dataType) +
+    '</td><td class="mono"><code>' + esc(s.address) + '</code></td><td>' + esc(s.comment) + '</td></tr>'
   ).join("");
 }}
 
@@ -1993,11 +2046,11 @@ function renderXref() {{
   tbody.innerHTML = rows.slice(0, 600).map(e => {{
     const isDup = dupSet.has(e.tag) && e.access === "WRITE" && !e.flagged;
     const accCls = isDup ? "badge flag" : "badge";
-    return '<tr><td><strong>' + esc(e.tag) + '</strong></td><td><code>' + esc(e.address) +
+    return '<tr><td class="mono"><strong>' + esc(e.tag) + '</strong></td><td class="mono"><code>' + esc(e.address) +
       '</code></td><td><button type="button" class="btn xref-jump" data-block-id="' + esc(e.blockId) + '">' +
-      esc(e.block) + '</button></td><td>' + esc(e.network) + ' · ' + esc(e.location) +
+      esc(e.block) + '</button></td><td class="mono">' + esc(e.network) + ' · ' + esc(e.location) +
       '</td><td><span class="' + accCls + '">' + esc(e.access) + (isDup ? ' ⚠' : '') +
-      '</span></td><td><code>' + esc(e.mnemonic) + '</code></td></tr>';
+      '</span></td><td class="mono"><code>' + esc(e.mnemonic) + '</code></td></tr>';
   }}).join("");
   tbody.querySelectorAll(".xref-jump").forEach(btn => {{
     btn.addEventListener("click", () => {{
@@ -2029,9 +2082,9 @@ function renderLint() {{
   }}
   tbody.innerHTML = rows.slice(0, 600).map(f => {{
     const sevCls = f.severity === "ERROR" ? "badge err" : (f.severity === "WARNING" ? "badge flag" : "badge");
-    return '<tr><td><code>' + esc(f.rule_id) + '</code></td><td><span class="' + sevCls + '">' + esc(f.severity) +
+    return '<tr><td class="mono"><code>' + esc(f.rule_id) + '</code></td><td><span class="' + sevCls + '">' + esc(f.severity) +
       '</span></td><td><button type="button" class="btn lint-jump" data-block-id="' + esc(f.block_id || "") + '">' +
-      esc(f.block) + '</button></td><td>' + esc(f.network) + ' · L' + esc(f.line) +
+      esc(f.block) + '</button></td><td class="mono">' + esc(f.network) + ' · L' + esc(f.line) +
       '</td><td>' + esc(f.message) + '</td></tr>';
   }}).join("");
   tbody.querySelectorAll(".lint-jump").forEach(btn => {{

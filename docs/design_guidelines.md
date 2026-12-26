@@ -228,6 +228,28 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
 
 ---
 
+## 3e. ISA-101.01 Data Tables Standard
+
+- **Flush Table Cards:** Data-table `.card` / `.panel` containers use `padding: 0; overflow: hidden;` so tables sit edge-to-edge against the card border. Filter, search, and export controls live inside a top toolbar strip (`padding: 8px 12px`, `background: var(--bg-surface)`, `border-bottom: 1px solid var(--border)`), matching the Viewer Pane Header Bar (Section 3c).
+- **Column Headers (`<th>`):**
+  - `font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 7px 10px;`
+  - `background: var(--bg-surface);` (Light `#F7F8FA` / Dark `#252B33` — never `#2D3540`), `color: var(--ink-secondary); border-bottom: 1px solid var(--border);`
+- **Data Cells (`<td>`):**
+  - `font-size: 13px; font-weight: 400; padding: 7px 10px; border-bottom: 1px solid var(--border);`
+  - **No zebra striping.** Subtle hover highlight on `tbody tr:hover td`: `#F7F8FA` (Light) / `#333C48` (Dark).
+- **Monospace & Numeric Alignment:**
+  - Use `var(--font-mono)` (`ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace`) on symbol names, addresses, and locations.
+  - Use `font-variant-numeric: tabular-nums;` on numeric/count columns (`td.num, th.num`).
+- **Clickable Table Links:** `#1D4ED8` in Light mode, `#93C5FD` in Dark mode (e.g., cross-reference jumps, symbol links, lint jumps).
+- **Filter Pills & Toolbar Controls:**
+  - Square-ish compact styling: `border-radius: 4px; font-size: 12px; font-weight: 600; padding: 4px 10px;` (never `border-radius: 999px` on table/lint severity pills).
+  - Table filter/search inputs must have `min-width: 260px` so placeholder text never clips.
+- **Classic Mode Header Hygiene:**
+  - In `[data-layout="classic"]`, hide redundant tab-level `<h2>` headings inside data-table tabs (keep visible in `[data-layout="compact"]`).
+  - Hide logic-only controls such as the Bulk View Toggle (`Default | All LAD | All FBD | All ST | All AWL`) on non-logic tabs (`Symbol Table`, `Cross-Reference`, `Lint`, `Sysmac Migration`, `PLCopen XML`).
+
+---
+
 ## 4. HMI Screen Wireframe SVG Rules (`hmi_svg.py`)
 
 - **Geometric Shapes:** Render `Triangle` / `Arrow` controls as `<polygon>`, `Ellipse` / `Circle` as `<ellipse>`, and `Line` as `<line>` with `<title>` hover tooltips only — never stamp truncated names like `"Tria..."` inside shapes.
