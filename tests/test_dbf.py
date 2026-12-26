@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from open_awl.dbf import DbtReader, parse_dbf_bytes
-
 from conftest import build_dbf, build_dbt
+
+from open_awl.dbf import DbtReader, parse_dbf_bytes
 
 
 def test_parse_dbf_skips_deleted_and_decodes_cp1252() -> None:

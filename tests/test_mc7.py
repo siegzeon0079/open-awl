@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from open_awl.mc7 import disassemble, format_s5time
+from conftest import sample_mc7_program
+
 from open_awl.logic_ast import And, Or, parse_awl_networks
 from open_awl.logic_ast import Not as NotNode
+from open_awl.mc7 import disassemble, format_s5time
 from open_awl.st_export import render_network_st
 from open_awl.symbols import SymbolEntry, SymbolTable
-
-from conftest import sample_mc7_program
 
 
 def test_disassemble_core_instructions() -> None:

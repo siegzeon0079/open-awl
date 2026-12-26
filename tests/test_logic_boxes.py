@@ -6,7 +6,6 @@ import xml.etree.ElementTree as ET
 
 from open_awl.logic_ast import (
     And,
-    Coil,
     Contact,
     ConvertBox,
     MathBox,

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
 from typing import Any
 from xml.etree import ElementTree as ET
 

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import struct
+from pathlib import Path
 
 from open_awl.cli import main as cli_main
 from open_awl.emitter import export_project
@@ -377,6 +377,7 @@ END_VAR
 
 def test_s7_graph_svgs_emit_explicit_numeric_width_and_height() -> None:
     import xml.etree.ElementTree as ET
+
     from open_awl.graph import render_graph_sheet_svg
 
     symbols = SymbolTable()

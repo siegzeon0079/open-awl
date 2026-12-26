@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-import zipfile
-from typing import Any
+from typing import Any, Self
 
 from .dbf import DbtReader, decode_text, parse_dbf_bytes
 from .graph import S7GraphSequence, parse_s7_graph
@@ -270,7 +270,7 @@ class _VirtualFs:
             self._zf.close()
             self._zf = None
 
-    def __enter__(self) -> "_VirtualFs":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -313,7 +313,7 @@ def load_project(path: str | Path) -> S7Project:
                 parsed = parse_symlist_bytes(vfs.read_bytes(key))
                 for entry in parsed.entries:
                     project.symbols.add(entry)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 project.warnings.append(f"Failed to parse {key}: {exc}")
 
         # 2. Discover and parse SUBBLK.DBF (+ optional SUBBLK.DBT) under ombstx/offline/
@@ -326,7 +326,7 @@ def load_project(path: str | Path) -> S7Project:
         for norm, real in subblk_pairs:
             try:
                 table = parse_dbf_bytes(vfs.read_bytes(real))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 project.warnings.append(f"Failed to parse {real}: {exc}")
                 continue
 
@@ -335,7 +335,7 @@ def load_project(path: str | Path) -> S7Project:
             if dbt_key is not None:
                 try:
                     dbt = DbtReader(vfs.read_bytes(dbt_key))
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     project.warnings.append(f"Failed to read {dbt_key}: {exc}")
 
             interfaces_by_key: dict[tuple[str, int], BlockInterface] = {}
@@ -513,12 +513,12 @@ def load_project(path: str | Path) -> S7Project:
 
         # 3. Discover verbatim .SCL / .AWL sources under s7asrcom/
         for norm, real in all_paths:
-            if "s7asrcom/" in norm and (norm.endswith(".scl") or norm.endswith(".awl")):
+            if "s7asrcom/" in norm and norm.endswith((".scl", ".awl")):
                 ext = ".scl" if norm.endswith(".scl") else ".awl"
                 filename = real.replace("\\", "/").rsplit("/", 1)[-1]
                 try:
                     content = decode_text(vfs.read_bytes(real))
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     project.warnings.append(f"Failed to read source {real}: {exc}")
                     continue
                 project.verbatim_sources.append(

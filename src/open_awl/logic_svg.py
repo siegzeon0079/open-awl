@@ -7,9 +7,9 @@ light/dark themes, multi-rung banding, and dynamic operand margins.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import html
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from .logic_ast import (
     And,
@@ -26,17 +26,15 @@ from .logic_ast import (
     Or,
     OutputNode,
     ParsedNetwork,
-    Rung,
-    TimerBox,
     Xor,
     parse_awl_networks,
 )
 
 __all__ = [
     "compute_block_lad_width",
-    "render_lad_svg",
-    "render_fbd_svg",
     "render_block_logic_svgs",
+    "render_fbd_svg",
+    "render_lad_svg",
 ]
 
 _HEADER_H = 44
@@ -105,8 +103,10 @@ def _svg_open(width: int, height: int, css: str, title: str, badge: str) -> list
     else:
         svg_class = "logic-svg fbd-svg"
     return [
-        f'<svg xmlns="http://www.w3.org/2000/svg" class="{svg_class}" '
-        f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" class="{svg_class}" '
+            f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
+        ),
         f"<defs><style><![CDATA[{css}]]></style></defs>",
         f'<rect class="bg" x="0" y="0" width="{width}" height="{height}" />',
         '<g class="svg-hdr">',
@@ -591,7 +591,7 @@ def render_lad_svg(net: ParsedNetwork, theme: str = "light", min_width: int = _M
         band_positions.append((y_cursor, bh, rail_above, rail_below))
         y_cursor += bh + _BAND_GAP
 
-    svg_h = max(120, int(round(y_cursor - _BAND_GAP + 12)))
+    svg_h = max(120, round(y_cursor - _BAND_GAP + 12))
     parts = _svg_open(svg_w, svg_h, css, _net_header_title(net), "LAD")
 
     # Left & right power rails
@@ -1047,7 +1047,7 @@ def render_fbd_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
         oh = (sum(ob.h for ob in outs) + 12.0 * max(0, len(outs) - 1)) if outs else 24.0
         layouts.append((expr, outs, eh, oh))
 
-    svg_w = max(520, int(round(_MARGIN_X + 12 + max_expr_w + fan_gap + max_out_w + _MARGIN_X + 12)))
+    svg_w = max(520, round(_MARGIN_X + 12 + max_expr_w + fan_gap + max_out_w + _MARGIN_X + 12))
     y_cursor = float(_HEADER_H + 20)
     band_positions: list[tuple[float, float]] = []
     for _ex, _obs, eh, oh in layouts:
@@ -1055,7 +1055,7 @@ def render_fbd_svg(net: ParsedNetwork, *, theme: str = "light") -> str:
         band_positions.append((y_cursor, bh))
         y_cursor += bh + _BAND_GAP
 
-    svg_h = max(140, int(round(y_cursor - _BAND_GAP + 22)))
+    svg_h = max(140, round(y_cursor - _BAND_GAP + 22))
     parts = _svg_open(svg_w, svg_h, css, _net_header_title(net), "FBD")
 
     out_col_x = _MARGIN_X + 12 + max_expr_w + fan_gap

@@ -5,9 +5,9 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from open_awl.symbols import normalize_address, parse_symlist_bytes
-
 from conftest import build_dbf
+
+from open_awl.symbols import normalize_address, parse_symlist_bytes
 
 
 def test_normalize_address_german_and_iec() -> None:

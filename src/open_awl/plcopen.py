@@ -240,8 +240,10 @@ def _render_s7_graph_st(blk: CompiledBlock) -> str:
         init_num = s0.number if s0.number else s0.index
 
     lines = [
-        f"(* S7-GRAPH State Machine: {_safe_st_comment(blk.label)} "
-        f"({len(graph.steps)} steps, {len(graph.transitions)} transitions) *)",
+        (
+            f"(* S7-GRAPH State Machine: {_safe_st_comment(blk.label)} "
+            f"({len(graph.steps)} steps, {len(graph.transitions)} transitions) *)"
+        ),
         "CASE _step OF",
     ]
     for step in graph.steps:

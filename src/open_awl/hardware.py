@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from typing import Any
 
 # Common Siemens order-number (MLFB) prefixes found in STEP 7 hOmSave7 DBFs and SDBs
@@ -146,20 +146,17 @@ def extract_project_hardware(vfs: Any, all_paths: list[tuple[str, str]]) -> list
                 existing.location = dev.location
 
     for norm, real in all_paths:
-        is_homsave = "homsave7/" in norm and (
-            norm.endswith("hobject1.dbf")
-            or norm.endswith("hrelat1.dbf")
-            or norm.endswith(".dbf")
-            or norm.endswith(".dbt")
+        is_homsave = "homsave7/" in norm and norm.endswith(
+            ("hobject1.dbf", "hrelat1.dbf", ".dbf", ".dbt")
         )
-        is_sdb = ("sdb" in norm.rsplit("/", 1)[-1]) and (
-            norm.endswith(".sdb") or norm.endswith(".bin") or norm.endswith(".dbf") or norm.endswith(".dbt")
+        is_sdb = ("sdb" in norm.rsplit("/", 1)[-1]) and norm.endswith(
+            (".sdb", ".bin", ".dbf", ".dbt")
         )
         if not (is_homsave or is_sdb):
             continue
         try:
             raw = vfs.read_bytes(real)
-        except Exception:
+        except Exception:  # noqa: BLE001, S112
             continue
         label = real.replace("\\", "/").rsplit("/", 1)[-1]
         for dev in extract_hardware_from_bytes(raw, source_label=label):

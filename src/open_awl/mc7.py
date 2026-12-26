@@ -7,8 +7,8 @@ disassembly never crashes.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import struct
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ class Instruction:
     operand: str = ""
     known: bool = True
 
-    def format(self, symbols: "SymbolTable | None" = None) -> str:
+    def format(self, symbols: SymbolTable | None = None) -> str:
         """Render the instruction as an AWL/STL line."""
         if not self.known:
             return f"// UNKNOWN_MC7: {self.raw.hex().upper()}"
@@ -37,7 +37,7 @@ class Instruction:
         return f"{self.mnemonic:<6s} {operand}"
 
 
-def _substitute_operand(operand: str, symbols: "SymbolTable") -> str:
+def _substitute_operand(operand: str, symbols: SymbolTable) -> str:
     # Skip immediates and literals (numbers, S5T#, P#, etc.)
     if operand.startswith(("#", "S5T#", "T#", "W#", "DW#", "B#", "L#", "P#")):
         return operand
@@ -68,7 +68,7 @@ class DisassemblyResult:
             return 1.0
         return self.decoded_count / total
 
-    def to_awl_lines(self, symbols: "SymbolTable | None" = None) -> list[str]:
+    def to_awl_lines(self, symbols: SymbolTable | None = None) -> list[str]:
         return [inst.format(symbols) for inst in self.instructions]
 
 

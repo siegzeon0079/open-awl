@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 
 from open_awl.cli import main as cli_main
 from open_awl.diff import diff_projects, format_diff_markdown

@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import base64
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-from pathlib import Path
 import re
 import shutil
 import tempfile
 import threading
-from typing import Any
 import webbrowser
 import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
 
 from .diff import diff_projects, format_diff_markdown
 from .emitter import export_project
@@ -24,7 +24,7 @@ from .project import S7Project, load_project
 
 def _parse_multipart(content_type: str, body: bytes) -> list[tuple[str, str, bytes]]:
     """Minimal pure-stdlib multipart/form-data parser returning (field, filename, data)."""
-    m = re.search(r'boundary=(?:"([^"]+)"|([^\s;]+))', content_type, re.I)
+    m = re.search(r'boundary=(?:"([^"]+)"|([^\s;]+))', content_type, re.IGNORECASE)
     if not m:
         return []
     boundary = (m.group(1) or m.group(2)).encode("latin-1")
@@ -42,8 +42,8 @@ def _parse_multipart(content_type: str, body: bytes) -> list[tuple[str, str, byt
         payload = chunk[sep + 4 :]
         if payload.endswith(b"\r\n"):
             payload = payload[:-2]
-        fn_match = re.search(r'filename="([^"]*)"', raw_hdr, re.I)
-        nm_match = re.search(r'name="([^"]*)"', raw_hdr, re.I)
+        fn_match = re.search(r'filename="([^"]*)"', raw_hdr, re.IGNORECASE)
+        nm_match = re.search(r'name="([^"]*)"', raw_hdr, re.IGNORECASE)
         if fn_match or nm_match:
             parts.append(
                 (
@@ -432,7 +432,7 @@ def make_handler() -> type[BaseHTTPRequestHandler]:
             body = json.dumps(payload).encode("utf-8")
             self._send_bytes(code, "application/json; charset=utf-8", body)
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             if self.path in ("/", "/index.html"):
                 self._send_bytes(200, "text/html; charset=utf-8", _SHELL_HTML.encode("utf-8"))
                 return
@@ -463,7 +463,7 @@ def make_handler() -> type[BaseHTTPRequestHandler]:
 
             self._send_json(404, {"error": "Not found"})
 
-        def do_POST(self) -> None:  # noqa: N802
+        def do_POST(self) -> None:
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length) if length > 0 else b""
             ctype = self.headers.get("Content-Type", "")
@@ -518,10 +518,10 @@ def make_handler() -> type[BaseHTTPRequestHandler]:
                     return
 
                 self._send_json(404, {"error": "Not found"})
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 self._send_json(400, {"error": str(exc)})
 
-        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        def log_message(self, format: str, *args: object) -> None:
             return
 
     return OpenAwlHandler

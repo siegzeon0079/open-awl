@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import struct
+from pathlib import Path
 
 from open_awl.db_decoder import decode_db_layout
 from open_awl.html_dossier import render_html_dossier

@@ -7,28 +7,27 @@ guessing or dropping instructions.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import re
-from typing import Union
+from dataclasses import dataclass, field
 
 __all__ = [
-    "Contact",
-    "EdgeContact",
-    "CompareBox",
     "And",
-    "Or",
-    "Xor",
-    "Not",
-    "LogicNode",
     "Coil",
-    "TimerBox",
-    "CounterBox",
-    "MoveBox",
-    "MathBox",
+    "CompareBox",
+    "Contact",
     "ConvertBox",
+    "CounterBox",
+    "EdgeContact",
+    "LogicNode",
+    "MathBox",
+    "MoveBox",
+    "Not",
+    "Or",
     "OutputNode",
-    "Rung",
     "ParsedNetwork",
+    "Rung",
+    "TimerBox",
+    "Xor",
     "parse_awl_networks",
 ]
 
@@ -72,7 +71,7 @@ class Not:
     child: LogicNode
 
 
-LogicNode = Union[Contact, EdgeContact, CompareBox, And, Or, Xor, Not]
+LogicNode = Contact | EdgeContact | CompareBox | And | Or | Xor | Not
 
 
 @dataclass(frozen=True)
@@ -124,7 +123,7 @@ class ConvertBox:
     eno_target: str = ""
 
 
-OutputNode = Union[Coil, TimerBox, CounterBox, MoveBox, MathBox, ConvertBox]
+OutputNode = Coil | TimerBox | CounterBox | MoveBox | MathBox | ConvertBox
 
 
 @dataclass(frozen=True)
@@ -290,10 +289,9 @@ def _split_raw_networks(awl_text: str) -> list[tuple[str, list[str]]]:
 
         cur_lines.append(line)
 
-    if cur_lines is not None:
+    if cur_lines is not None and (saw_network or any(ln.split("//", 1)[0].strip() for ln in cur_lines)):
         # Avoid emitting a trailing empty implicit pre-NETWORK segment
-        if saw_network or any(ln.split("//", 1)[0].strip() for ln in cur_lines):
-            networks.append((cur_title, cur_lines))
+        networks.append((cur_title, cur_lines))
 
     return networks
 
@@ -488,10 +486,17 @@ def _parse_single_network(index: int, title: str, body_lines: list[str]) -> Pars
                 if next_i < n_tok and not tokens[next_i][0] and tokens[next_i][1] == "=" and tokens[next_i][2]:
                     eno_target = tokens[next_i][2]
                     next_i += 1
-            elif next_i + 1 < n_tok and not tokens[next_i][0] and tokens[next_i][1] == "A" and tokens[next_i][2].upper() == "BR":
-                if not tokens[next_i + 1][0] and tokens[next_i + 1][1] == "=" and tokens[next_i + 1][2]:
-                    eno_target = tokens[next_i + 1][2]
-                    next_i += 2
+            elif (
+                next_i + 1 < n_tok
+                and not tokens[next_i][0]
+                and tokens[next_i][1] == "A"
+                and tokens[next_i][2].upper() == "BR"
+                and not tokens[next_i + 1][0]
+                and tokens[next_i + 1][1] == "="
+                and tokens[next_i + 1][2]
+            ):
+                eno_target = tokens[next_i + 1][2]
+                next_i += 2
 
             parsed_boxes = _try_parse_box_sequence(inner_slice, en_gated=True, eno_target=eno_target)
             if parsed_boxes is None:

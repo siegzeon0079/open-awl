@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from open_awl import __version__, export_plcopen_xml

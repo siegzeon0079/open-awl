@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import html
 import re
 import struct
+from dataclasses import dataclass, field
 from typing import Any
 
 from .mc7 import disassemble
@@ -275,9 +275,11 @@ class S7GraphSequence:
         svg_h = max(180, pad_y * 2 + max_rows * row_h + 24)
 
         elems: list[str] = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_w} {svg_h}" '
-            f'width="{svg_w}" height="{svg_h}" style="max-width:100%;height:auto;" '
-            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace">'
+            (
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {svg_w} {svg_h}" '
+                f'width="{svg_w}" height="{svg_h}" style="max-width:100%;height:auto;" '
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace">'
+            )
         ]
         # Arrow marker
         elems.append(
@@ -616,9 +618,8 @@ def _partition_chains(
                 if t.index not in chain_trans:
                     t.chain_index = c_idx
                     chain_trans.append(t.index)
-                if not t.is_loop and t.next_step in step_map and t.next_step not in visited_steps:
-                    if t.next_step not in queue:
-                        queue.append(t.next_step)
+                if not t.is_loop and t.next_step in step_map and t.next_step not in visited_steps and t.next_step not in queue:
+                    queue.append(t.next_step)
         chains.append(
             GraphChain(
                 index=c_idx,
@@ -800,8 +801,10 @@ def render_graph_sheet_svg(project: Any) -> str:
     total_h = max(180, y_off)
     return "\n".join(
         [
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {max_w} {total_h}" '
-            f'width="{max_w}" height="{total_h}" style="max-width:100%;height:auto;font-family:ui-monospace,Consolas,monospace">',
+            (
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {max_w} {total_h}" '
+                f'width="{max_w}" height="{total_h}" style="max-width:100%;height:auto;font-family:ui-monospace,Consolas,monospace">'
+            ),
             "<defs>",
             '<marker id="sfc-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
             '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted,#5c6670)"/>',

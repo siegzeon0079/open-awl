@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-26
+
+### Fixed
+- **Pre-1.0 Stabilization & Ruff Hygiene:** Resolved all `ruff check src tests` findings (0 errors) with zero visual/SVG/parser behavior changes.
+- **CLI `--version` Parity:** Added `src/open_awl/__main__.py` and `-V` / `--version` flag in `cli.py` (with unit tests).
+- **Packaging Metadata:** Updated `pyproject.toml` classifier from `3 - Alpha` to `4 - Beta`.
+- **README Refresh:** Removed stale `v0.5.x` / test-count callouts and updated feature summary to reflect `v0.9.x` capabilities.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added

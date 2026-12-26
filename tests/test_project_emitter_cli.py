@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import zipfile
+from pathlib import Path
 
+import open_awl
 from open_awl.cli import main as cli_main
 from open_awl.emitter import export_project
 from open_awl.project import load_project
+
+
+def test_cli_version_flag(capsys) -> None:
+    for flag in ("--version", "-V"):
+        rc = cli_main([flag])
+        captured = capsys.readouterr()
+        assert rc == 0
+        assert captured.out.strip() == f"open-awl {open_awl.__version__}"
 
 
 def test_load_project_from_zip_and_export(synthetic_s7p_zip: Path, tmp_path: Path) -> None:
@@ -200,6 +209,7 @@ def test_blklang_zero_maps_to_stl(tmp_path: Path) -> None:
 
 def test_fc72_sfmulti_classified_as_system_runtime(tmp_path: Path) -> None:
     from conftest import build_dbf, build_dbt
+
     from open_awl.html_dossier import render_html_dossier
 
     subblk = build_dbf(

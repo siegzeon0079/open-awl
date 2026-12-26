@@ -53,7 +53,7 @@ Clean-room, zero-dependency Python 3.11+ tool for inspecting and rescuing offlin
 - **STEP 7 DB Initial/Actual Value Decoder (`open_awl.db_decoder`)** — recursively decodes big-endian DB layouts with per-section even-byte alignment, nested `STRUCT`/`ARRAY`, scalar types (`BOOL`, `BYTE`, `CHAR`, `WORD`, `INT`, `DWORD`, `DINT`, `REAL`, `TIME`, `S5TIME`, `DATE`, `TOD`, `DT`, `STRING[n]`), and parent-FB interface fallback for instance DBs.
 - **Verbatim SCL Source Export (`open_awl.st_export`, `open_awl.plcopen`)** — includes verbatim `s7asrcom/*.scl` sources in combined Sysmac ST, individual bundle SCL copies, HTML dossier `sysmac_program.st`, and PLCopen TC6 XML POU bodies with clean source headers and sanitized POU names.
 - **IEC 61131-3 ST, Sysmac & PLCopen TC6 XML Export (`open_awl.st_export`, `open_awl.plcopen`)** — translates parsed graphical networks into IEC 61131-3 Structured Text (`render_network_st`, `render_block_st`, honest commented STL fallback for non-graphical networks), exports Sysmac Studio variable CSV + `.st` bundles (`--sysmac-dir`), and emits valid PLCopen TC6 XML (`tc6_0201`) via `--plcopen` and the Pages `plcopen.xml` button.
-- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101 HTML dossiers with toggleable **`Classic | Compact`** layout modes (Block Explorer or `220px` left-rail Compact Sidebar with `.kpi-grid` and stacked full-width cards), per-block **`LAD | FBD | ST | AWL`**, responsive dossier-level **`Default | All LAD | All FBD | All ST | All AWL`** views, dedicated **`Sysmac Migration`** (ST, variables CSV, and migration checklist sub-tabs) and **`PLCopen XML`** tabs, decoded DB tables with **`Address | Name | Type | Initial | Actual`** headers (and Spanish equivalents) highlighting actual-vs-initial differences, and optional `db_values.csv` export. It includes dark-mode-aware LAD/FBD SVG rendering with straight `Or`-branch coil rails (`open_awl.logic_ast`, `open_awl.logic_svg` covering bit logic, timers with optional `R`/`Q` pins, `CounterBox`, `EdgeContact`, `CompareBox`, and unconditional/EN-gated `MoveBox`, `MathBox`, and `ConvertBox` with native IEC ST & PLCopen TC6 XML export and honest `STL-only` fallback for pointer/jump networks). It serves a zero-dependency localhost inspector (`open-awl ui`) and powers the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and `dossier.html` / `graph_all.svg` / `lint.sarif` / `plcopen.xml` / `sysmac_migration.zip` / `export.zip` downloads (including the Pages `#dl-sysmac-zip` toolbar button). The unified bilingual Siemens/OMRON/PLCopen disclaimer is shared by Pages and standalone dossiers, while the inner dossier footer is deduplicated when displayed in the Pages iframe.
+- **Bilingual HTML Dossier & Browser Inspectors (`open_awl.html_dossier`, `open_awl.web_ui`)** — generates standalone `EN / ES` ISA-101.01 HTML dossiers with toggleable **`Classic | Compact`** layout modes (Block Explorer or `220px` left-rail Compact Sidebar with `.kpi-grid` and stacked full-width cards), standardized Section 3e data tables and Dark-mode inline badges, a **Hardware** tab (Section 3g / IEC 62714 AutomationML hierarchy) with MLFB classification (`CPU`, `I/O`, `CP`, `DRIVE`, `MOTOR`, `HMI`, `DEVICE`) and `hardware.csv` export, per-block **`LAD | FBD | ST | AWL`**, responsive dossier-level **`Default | All LAD | All FBD | All ST | All AWL`** views, dedicated **`Sysmac Migration`** (ST, variables CSV, and migration checklist sub-tabs) and **`PLCopen XML`** tabs, decoded DB tables with **`Address | Name | Type | Initial | Actual`** headers (and Spanish equivalents) highlighting actual-vs-initial differences, and optional `db_values.csv` export. Includes dark-mode-aware IEC 61131-3:2013 (Ed. 3) LAD/FBD/SFC SVG rendering (sharp `rx="0"` logic boxes & SFC steps, uppercase `EN`/`ENO`, attached Table 42 `[ Qualifier | Action ]` blocks), single-action `Copy PNG` (`2×` HiDPI), and `export.zip` full SVG bundles. Powers the zero-dependency localhost inspector (`open-awl ui`) and the 100% client-side GitHub Pages Pyodide WASM inspector with 2-file Semantic Diff and downloads. Adheres to strict SemVer 2.0.0 versioning and provides CLI `--version` / `-V` parity.
 
 ## Installation
 
@@ -64,6 +64,9 @@ pip install -e ".[dev]"
 ## CLI Usage
 
 ```bash
+# Print version and exit
+python3 -m open_awl --version
+
 # Inspect a single .s7p directory or .zip archive
 open-awl inspect path/to/project.zip
 
@@ -108,7 +111,7 @@ open-awl batch path/to/projects -o out/batch
 ## Current Limitations
 
 - **S7-GRAPH blocks:** `S7-GRAPH` sequence blocks (`BLKLANG` in `{6, 7, 70}`) are reconstructed into clean-room SFC diagrams (steps, transitions, branches, loops, names/comments, and decoded `JL` transition conditions + step actions); only Siemens runtime blocks such as `FC 72` are excluded from user-code MC7 coverage metrics.
-- **MC7 coverage:** `v0.5.1` decodes instance-DB `L`/`T DIB`/`DIW`/`DID`, `LAR1 P#`, `L T#<ms>ms`, and 32-bit `DINT` comparisons; uncommon or unmapped MC7 opcodes emit safe `// UNKNOWN_MC7: <hex>` comments so disassembly never crashes.
+- **MC7 coverage:** Decodes core bit logic, timers/counters, instance-DB `L`/`T DIB`/`DIW`/`DID`, `LAR1 P#`, `L T#<ms>ms`, and 32-bit `DINT` comparisons; uncommon or unmapped MC7 opcodes emit safe `// UNKNOWN_MC7: <hex>` comments so disassembly never crashes.
 - **Data blocks (`DB`):** Interfaces are recursively decoded for initial/actual values and bilingual dossier/CSV reporting; emitted AWL remains a structural `DATA_BLOCK` stub rather than a full UDT reconstruction.
 
 ## Running Tests
@@ -117,7 +120,7 @@ open-awl batch path/to/projects -o out/batch
 pytest
 ```
 
-Current suite: 90 passing tests.
+- **Current release:** `v0.9.1` (strict SemVer 2.0.0, pure Python 3.11+ stdlib).
 
 ## Documentation & Contributing
 

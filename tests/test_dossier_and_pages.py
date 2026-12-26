@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
 import zipfile
+from pathlib import Path
 
 from open_awl.cli import main as cli_main
 from open_awl.html_dossier import render_html_dossier
@@ -151,7 +151,7 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
 def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     import json
     import re
-    import struct
+
     from open_awl.mc7 import DisassemblyResult, Instruction
     from open_awl.project import CompiledBlock, S7Project
     from open_awl.symbols import SymbolEntry, SymbolTable
@@ -221,7 +221,7 @@ def test_dossier_lad_fbd_awl_toggle_and_stl_fallback() -> None:
     assert ".bulk-view-toggle .seg-btn" in doc
     assert "Solo STL" in doc
 
-    m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)
+    m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.DOTALL)
     assert m is not None
     payload = json.loads(m.group(1))
     b_lad, b_stl = payload["blocks"][0], payload["blocks"][1]
@@ -280,7 +280,7 @@ def test_dossier_block_lad_width_ignores_extreme_outlier() -> None:
     )
 
     doc = render_html_dossier(project, lang="en")
-    match = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)
+    match = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.DOTALL)
     assert match is not None
     payload = json.loads(match.group(1))
     networks = payload["blocks"][0]["logicNetworks"]
@@ -375,7 +375,7 @@ def test_dossier_sysmac_and_plcopen_tabs(synthetic_s7p_zip: Path) -> None:
     assert "view-plcopen" in doc
 
     # Embedded payload artifacts
-    m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.S)
+    m = re.search(r"const DATA = (\{.*?\});\nconst I18N", doc, re.DOTALL)
     assert m is not None
     payload = json.loads(m.group(1))
     assert payload["sysmacVariablesCsv"].startswith("Name,DataType,AT,Retain,Comment")

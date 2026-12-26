@@ -49,4 +49,5 @@
 - [x] **Milestone `v0.8.0`** — Standardized Data Tables to ISA-101.01 Section 3e (flush cards, `8px 12px` toolbar, `11px` UPPERCASE `<th>`, `7px 10px` cells, monospace `Symbol`, `4px` Lint pills, `min-width: 260px` search, Bulk View Toggle hidden on non-logic tabs); synced `docs/design_guidelines.md`.
 - [x] **Patch `v0.8.1`** — Fixed Dark-mode inline table Severity/Class badge contrast (ISA-101 Priority 1/2/3 + neutral); synced `docs/design_guidelines.md` (Sections 3e/3f).
 - [x] **Milestone `v0.9.0`** — Implemented Section 3g Hardware & Device Inventory (`hardware.py` MLFB extraction from `hOmSave7`/SDBs, **Hardware** tab, `hardware.csv` export, EN/ES empty state, unit tests); synced `docs/design_guidelines.md`.
+- [x] **Patch `v0.9.1`** — Pre-1.0 stabilization pass: 0 ruff errors, `__main__.py` + `-V`/`--version` CLI parity + test, `Development Status :: 4 - Beta`, refreshed `README.md`.
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

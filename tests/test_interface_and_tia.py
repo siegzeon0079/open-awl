@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import struct
-from xml.etree import ElementTree as ET
 import zipfile
+from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from conftest import build_dbf, build_dbt
 

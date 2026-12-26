@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from http.server import ThreadingHTTPServer
 import json
-from pathlib import Path
 import threading
 import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 from open_awl.cli import main as cli_main
 from open_awl.html_dossier import render_html_dossier
@@ -127,11 +127,11 @@ def test_web_ui_get_and_inspect_path(synthetic_s7p_zip: Path) -> None:
             f"--{boundary}\r\n"
             f'Content-Disposition: form-data; name="old"; filename="old.zip"\r\n'
             f"Content-Type: application/zip\r\n\r\n"
-        ).encode("utf-8") + zip_bytes + (
+        ).encode() + zip_bytes + (
             f"\r\n--{boundary}\r\n"
             f'Content-Disposition: form-data; name="new"; filename="new.zip"\r\n'
             f"Content-Type: application/zip\r\n\r\n"
-        ).encode("utf-8") + zip_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        ).encode() + zip_bytes + f"\r\n--{boundary}--\r\n".encode()
 
         diff_req = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/diff",

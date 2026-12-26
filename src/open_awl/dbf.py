@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import struct
 from dataclasses import dataclass
 from pathlib import Path
-import struct
 from typing import Any
 
 DEFAULT_MEMO_BLOCK_SIZE = 512
@@ -57,7 +57,7 @@ class DbtReader:
                 self._block_size = header_block_size
 
     @classmethod
-    def from_path(cls, path: str | Path) -> "DbtReader":
+    def from_path(cls, path: str | Path) -> DbtReader:
         return cls(Path(path).read_bytes())
 
     @property

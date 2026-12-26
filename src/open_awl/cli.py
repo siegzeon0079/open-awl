@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
+from . import __version__
 from .diff import diff_projects, format_diff_markdown
 from .emitter import export_project
 from .html_dossier import render_html_dossier
-from .linter import format_lint_markdown, format_lint_sarif, lint_project, summarize_lint
+from .linter import (
+    format_lint_markdown,
+    format_lint_sarif,
+    lint_project,
+    summarize_lint,
+)
 from .plcopen import export_plcopen_xml
 from .project import load_project
 from .st_export import export_sysmac_bundle
@@ -254,7 +260,7 @@ def _cmd_batch(args: argparse.Namespace) -> int:
                 }
             )
             print(f"[OK] {summary.project_name} -> {project_out.name}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             results.append(
                 {
                     "name": target.stem,
@@ -292,7 +298,13 @@ def build_parser() -> argparse.ArgumentParser:
         prog="open-awl",
         description="Clean-room Classic STEP 7 (.s7p) to .awl/.scl rescue tool.",
     )
-    sub = parser.add_subparsers(dest="command", required=True)
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="store_true",
+        help="Print version and exit.",
+    )
+    sub = parser.add_subparsers(dest="command", required=False)
 
     p_inspect = sub.add_parser("inspect", help="Inspect a .s7p folder or .zip archive.")
     p_inspect.add_argument("path", help="Path to extracted .s7p directory or .zip archive.")
@@ -366,6 +378,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.version:
+        print(f"open-awl {__version__}")
+        return 0
+    if not args.command:
+        parser.error("the following arguments are required: command")
     return int(args.func(args))
 
 

@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 import hashlib
 import re
+from collections import defaultdict
 from typing import Any
 
 from . import __version__
 from .project import S7Project
 from .symbols import SymbolTable, normalize_address
-from .xref import _network_for_offset, _resolve_tag_and_address, _strip_scl_comments_and_strings
+from .xref import (
+    _network_for_offset,
+    _resolve_tag_and_address,
+    _strip_scl_comments_and_strings,
+)
 
 _HELP_URI = "https://github.com/siegzeon0079/open-awl#static-plc-linter"
 _SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -420,7 +424,7 @@ def _sanitize_uri(uri: str) -> str:
     if not cleaned:
         return "project"
     # Strip Windows drive prefix (e.g. C:/...) or UNC/POSIX root
-    is_abs = bool(re.match(r"^[A-Za-z]:/", cleaned)) or cleaned.startswith("/") or cleaned.startswith("//")
+    is_abs = bool(re.match(r"^[A-Za-z]:/", cleaned)) or cleaned.startswith(("/", "//"))
     if is_abs:
         return cleaned.rsplit("/", 1)[-1] or "project"
     return cleaned.lstrip("./") or "project"

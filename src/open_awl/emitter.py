@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -221,17 +221,20 @@ def _build_report_dict(
 
 
 def _render_readme_export(report: dict[str, Any]) -> str:
-    coverage_pct = report["decode_coverage"] * 100.0
     lines = [
         f"# Export Summary: {report['project_name']}",
         "",
         f"- **Symbols exported:** {report['symbol_count']} (`symbols.csv`)",
         f"- **Compiled blocks:** {report['block_count']} (`awl/`)",
         f"- **Verbatim sources:** {report['verbatim_sources_copied']} (`sources/`)",
-        f"- **MC7 decode coverage (total):** {report['total_coverage_pct']:.1f}% "
-        f"({report['decoded_instructions']} decoded / {report['unknown_instructions']} unknown)",
-        f"- **MC7 decode coverage (user code):** {report['user_code_coverage_pct']:.1f}% "
-        f"({report['user_decoded_instructions']} decoded / {report['user_unknown_instructions']} unknown)",
+        (
+            f"- **MC7 decode coverage (total):** {report['total_coverage_pct']:.1f}% "
+            f"({report['decoded_instructions']} decoded / {report['unknown_instructions']} unknown)"
+        ),
+        (
+            f"- **MC7 decode coverage (user code):** {report['user_code_coverage_pct']:.1f}% "
+            f"({report['user_decoded_instructions']} decoded / {report['user_unknown_instructions']} unknown)"
+        ),
         "",
     ]
 
