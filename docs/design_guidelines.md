@@ -252,3 +252,4 @@ All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locke
 1. **Read-Only Sibling Reference:** Agents may inspect sibling repos (`open-awl`, `open-zap`, `open-smc2`) to verify exact CSS/SVG conventions, with **zero edits** outside the active target repository.
 2. **Automated Checks:** `ruff check`, `python -m compileall` (Python 3.11+ compatibility — no backslashes inside f-string `{...}`), `pytest`, `build_pages.py --out _site`, and `node --check` on embedded scripts.
 3. **Visual Audit (`1440×900` Headless Chromium):** Verify Light, Dark, and Spanish (`ES`) renders across LAD, FBD, ST, HMI, and Footer with zero JS runtime errors and zero horizontal overflow before tagging a release.
+4. **Versioning Policy (SemVer 2.0.0):** Starting from the aligned **`v0.7.0`** milestone (`open-smc2`, `open-zap`, `open-awl`), all three siblings follow strict [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).

@@ -45,4 +45,5 @@
 - [x] **A5.24 (`v0.6.24`)** — Tightened SVG viewport cropping (`height` attr + `data-orig-viewbox`/`data-orig-height` restore in `copySvgAsPng`), `#logic-view-panel` (`10px 12px`, `gap: 10px`), `.logic-card-head` (`6px 12px`), and `graph.py` SFC loop-back/alt-branch label clearance.
 - [x] **A5.25 (`v0.6.25`)** — Standardized `Copy PNG` (`12px`/`600`/`5px 10px`), `.logic-card-head` (`13px`), removed `.graph-svg-wrap svg` `max-height: 460px`, and unified `graph.py` SFC font scale (`11.5px`/`10.5px`).
 - [x] **A5.26 (`v0.6.26`)** — IEC 61131-3 strictness: sharp `rx="0"` LAD/FBD boxes and SFC steps, downward links without arrowheads, solid upward loop-back arrows, and attached Table 42 `[ Qualifier | Action ]` SFC blocks (`col_w = 560`).
+- [x] **Milestone `v0.7.0`** — Aligned with `open-zap` and `open-smc2` at `v0.7.0` (ISA-101.01 + IEC 61131-3 parity milestone; strict SemVer 2.0.0 adopted).
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

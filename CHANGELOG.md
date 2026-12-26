@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Changed
+- **Milestone Alignment & Strict SemVer 2.0.0:** Aligned `open-awl`, `open-zap`, and `open-smc2` at **`v0.7.0`** marking completion of the ISA-101.01 + IEC 61131-3:2013 (Ed. 3) graphical visualizer parity milestone (sharp `rx="0"` logic boxes & SFC steps, uppercase `EN`/`ENO`, attached Table 42 `[ Qualifier | Action ]` blocks, implicit downward flow, solid upward loop-back arrows, `2×` HiDPI `Copy PNG`, and `export.zip` SVG bundles), and adopted strict SemVer 2.0.0 going forward.
+
 ## [0.6.26] - 2026-12-26
 
 ### Changed
