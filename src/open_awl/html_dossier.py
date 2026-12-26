@@ -678,7 +678,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   .compact-shell {{ display: none; }}
   [data-layout="compact"] header.topbar,
   [data-layout="compact"] nav.tabs,
-  [data-layout="compact"] > main {{ display: none !important; }}
+  [data-layout="compact"] body > main {{ display: none !important; }}
   [data-layout="compact"] .compact-shell {{
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);

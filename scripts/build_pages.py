@@ -365,6 +365,11 @@ _INDEX_HTML = """<!DOCTYPE html>
     color: var(--accent-info);
     border-radius: 4px;
   }
+  [data-theme="dark"] .privacy-pill {
+    background: #172554;
+    color: #93c5fd;
+    border-color: #1d4ed8;
+  }
   .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .btn {
     padding: 6px 11px;
@@ -398,11 +403,8 @@ _INDEX_HTML = """<!DOCTYPE html>
     overflow-x: auto;
   }
   .subbar-status {
-    padding-top: 3px;
-    padding-bottom: 3px;
-    min-height: 0;
+    display: none;
   }
-  [data-layout="compact"] .subbar-status { display: none; }
   [data-layout="compact"] .subbar {
     flex-wrap: nowrap;
     min-height: 44px;

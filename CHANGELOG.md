@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.14] - 2026-12-25
+
+### Fixed
+- **Compact Mode `<main>` Selector & Dark Shell Polish (`A5.16b`):**
+  - Fixed `[data-layout="compact"] > main` to `[data-layout="compact"] body > main` in `src/open_awl/html_dossier.py` so the Classic Block Explorer `<main>` is properly hidden in `Compact` mode.
+  - Added dark-mode contrast override for `.privacy-pill` (`#93c5fd` text on `#172554` background with `#1d4ed8` border) in `scripts/build_pages.py`.
+  - Hidden the redundant `.subbar-status` row in both `Classic` and `Compact` modes (`display: none;`) while preserving `#status` in the DOM.
+
 ## [0.6.13] - 2026-12-25
 
 ### Added

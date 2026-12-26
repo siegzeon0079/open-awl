@@ -1,6 +1,6 @@
 """Clean-room offline Classic STEP 7 (.s7p) to .awl/.scl rescue tool."""
 
-__version__ = "0.6.13"
+__version__ = "0.6.14"
 
 from .plcopen import export_plcopen_xml
 from .st_export import export_sysmac_bundle, render_network_st

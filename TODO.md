@@ -32,3 +32,4 @@
 - [x] **A5.13 (`v0.6.11`)** — Corrected MC7 `_FIXED_2BYTE` opcodes (`0xFB00 -> O`, `0x681C -> CLR`, `0x682C -> SAVE`, `0x682D -> NOT`, `0x682E -> PUSH`) and AND-before-OR ST grouping (`94 passed`).
 - [x] **A5.15 (`v0.6.12`)** — Made `export_plcopen_xml()` cleanly importable into OpenPLC Editor / Beremiz (`Config0`/`Res0`/`MainTask`/`pouInstance`, IEC 61131-3 address & identifier sanitization, block-table filtering, `<interface>` population, S7-GRAPH `CASE _step OF` ST export, `95 passed`).
 - [x] **A5.16 (`v0.6.13`)** — Added canonical ISA-101 `Classic | Compact` sidebar layout mode (`open-awl-layout` persistence, locked `100vh` single-row Pages bar, `220px` left rail, uncapped `.compact-main`, `.kpi-grid`, stacked full-width block/table cards, `96 passed`).
+- [x] **A5.16b (`v0.6.14`)** — Fixed `[data-layout="compact"] body > main` selector, improved dark-mode `.privacy-pill` contrast, and hid redundant `.subbar-status` bar in both modes (`96 passed`).

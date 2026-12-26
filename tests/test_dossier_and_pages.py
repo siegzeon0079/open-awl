@@ -395,6 +395,8 @@ def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, t
     assert 'class="compact-sidebar"' in doc
     assert 'class="kpi-grid"' in doc
     assert '[data-layout="compact"] .compact-shell {' in doc
+    assert '[data-layout="compact"] body > main' in doc
+    assert '[data-layout="compact"] > main' not in doc
     assert "max-width: none;" in doc
     assert "html.embedded .compact-theme-btn { display: none; }" in doc
     assert "msg.layout === \"compact\" || msg.layout === \"classic\"" in doc
