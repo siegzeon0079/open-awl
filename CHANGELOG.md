@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.20] - 2026-12-26
+
+### Changed
+- **Canonical Classic Tab Bar & Bulk View Toggle (`A5.20`):** Aligned `.tabs` (`padding: 0 14px;`), `.tab` (`font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; padding: 8px 12px; border-bottom: 2px solid transparent;`), `.tab.active` (Light `#1D4ED8`, Dark `#93C5FD`, `2px solid #2563EB`), and `.bulk-view-toggle .seg-btn` (`font-family: inherit; font-size: 12px; font-weight: 600; padding: 3px 8px;`, active `#2563EB` / `#FFFFFF`) in `src/open_awl/html_dossier.py`.
+
 ## [0.6.19] - 2026-12-26
 
 ### Changed

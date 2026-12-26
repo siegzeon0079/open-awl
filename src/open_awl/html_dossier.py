@@ -473,23 +473,29 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     flex-wrap: wrap;
     max-width: 100%;
     gap: 2px;
-    padding: 0 18px;
+    padding: 0 14px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
   }}
   .tab {{
-    padding: 10px 14px;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 600;
+    line-height: 1.3;
+    padding: 8px 12px;
     color: var(--ink-secondary);
     background: transparent;
     border: none;
-    border-bottom: 3px solid transparent;
+    border-bottom: 2px solid transparent;
     cursor: pointer;
   }}
   .tab.active {{
-    color: var(--ink-primary);
-    border-bottom-color: var(--accent-active);
+    color: #1D4ED8;
+    border-bottom: 2px solid #2563EB;
+  }}
+  [data-theme="dark"] .tab.active {{
+    color: #93C5FD;
+    border-bottom: 2px solid #2563EB;
   }}
   main {{ padding: 12px; }}
   .workspace {{
@@ -652,7 +658,16 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     max-width: 100%;
   }}
   .bulk-view-toggle .seg-btn {{
-    padding: 4px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 8px;
+    background: var(--surface);
+    color: var(--text);
+  }}
+  .bulk-view-toggle .seg-btn.active {{
+    background: #2563EB;
+    color: #FFFFFF;
   }}
   .logic-card {{
     border: 1px solid var(--border);

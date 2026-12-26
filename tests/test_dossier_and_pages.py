@@ -441,6 +441,8 @@ def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, t
     assert "font-weight: 600;" in doc
     assert "color: #CBD5E1;" in doc
     assert "main { padding: 12px; }" in doc
+    assert "padding: 8px 12px;" in doc
+    assert "color: #93C5FD;" in doc
     assert "text-transform: uppercase;" in doc
     assert "letter-spacing: 0.05em;" in doc
     assert "border-left: 3px solid #2563EB;" in doc
