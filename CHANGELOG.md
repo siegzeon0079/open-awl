@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.13] - 2026-12-25
+
+### Added
+- **ISA-101 Compact Sidebar Layout Mode (`A5.16`):** Replicated the canonical secondary `Classic | Compact` layout mode from `docs/design_guidelines.md` (`open-smc2` `v0.5.5`):
+  - Added bilingual `Classic | Compact` (`Clásico | Compacto`) toggle to `scripts/build_pages.py` with `localStorage` persistence (`open-awl-layout`), locked `100vh` shell (`overflow: hidden` + `min-height: 0` iframe), single-row `[data-layout="compact"] .subbar` (`flex-wrap: nowrap`), and immediate + `load` iframe sync via `postMessage({ lang, theme, layout }, "*")`.
+  - Added `.compact-shell` / `.compact-sidebar` (`220px` left-rail navigation) / uncapped `.compact-main` (`max-width: none; width: 100%;`) / `.kpi-grid` overview / stacked full-width `.compact-section` cards (reusing ISA-101 tokens and `100%` LAD/FBD/ST/AWL renderers) to `src/open_awl/html_dossier.py`, hiding redundant chrome in `compact` mode and deduplicating the sidebar `#compact-theme-toggle` when embedded.
+
 ## [0.6.12] - 2026-12-25
 
 ### Changed

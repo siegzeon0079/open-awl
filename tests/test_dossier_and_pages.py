@@ -385,3 +385,32 @@ def test_dossier_sysmac_and_plcopen_tabs(synthetic_s7p_zip: Path) -> None:
     assert "http://www.plcopen.org/xml/tc6_0201" in payload["plcopenXml"]
 
 
+def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    project = load_project(synthetic_s7p_zip)
+    doc = render_html_dossier(project, lang="en")
+    assert 'data-layout="classic"' in doc
+    assert 'class="compact-sidebar"' in doc
+    assert 'class="kpi-grid"' in doc
+    assert '[data-layout="compact"] .compact-shell {' in doc
+    assert "max-width: none;" in doc
+    assert "html.embedded .compact-theme-btn { display: none; }" in doc
+    assert "msg.layout === \"compact\" || msg.layout === \"classic\"" in doc
+    assert "function renderCompact()" in doc
+
+    script = Path(__file__).resolve().parent.parent / "scripts" / "build_pages.py"
+    out_dir = tmp_path / "_site"
+    subprocess.run([sys.executable, str(script), "--out", str(out_dir)], capture_output=True, text=True, check=True)
+    index_txt = (out_dir / "index.html").read_text(encoding="utf-8")
+    assert 'data-layout="classic"' in index_txt
+    assert 'data-layout-btn="classic"' in index_txt
+    assert 'data-layout-btn="compact"' in index_txt
+    assert "open-awl-layout" in index_txt
+    assert "height: 100vh;" in index_txt
+    assert "overflow: hidden;" in index_txt
+    assert "postMessage({ lang, theme, layout }, \"*\")" in index_txt
+    assert '[data-layout="compact"] .subbar {' in index_txt
+
+

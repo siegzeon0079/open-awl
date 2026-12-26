@@ -31,3 +31,4 @@
 - [x] **A5.12c (`v0.6.10`)** — Added edge-to-edge `100%` LAD card fill on `1920px+` monitors (`lad-svg`) and readable horizontal scroll for `> 1600px` outlier networks (`wide-svg`).
 - [x] **A5.13 (`v0.6.11`)** — Corrected MC7 `_FIXED_2BYTE` opcodes (`0xFB00 -> O`, `0x681C -> CLR`, `0x682C -> SAVE`, `0x682D -> NOT`, `0x682E -> PUSH`) and AND-before-OR ST grouping (`94 passed`).
 - [x] **A5.15 (`v0.6.12`)** — Made `export_plcopen_xml()` cleanly importable into OpenPLC Editor / Beremiz (`Config0`/`Res0`/`MainTask`/`pouInstance`, IEC 61131-3 address & identifier sanitization, block-table filtering, `<interface>` population, S7-GRAPH `CASE _step OF` ST export, `95 passed`).
+- [x] **A5.16 (`v0.6.13`)** — Added canonical ISA-101 `Classic | Compact` sidebar layout mode (`open-awl-layout` persistence, locked `100vh` single-row Pages bar, `220px` left rail, uncapped `.compact-main`, `.kpi-grid`, stacked full-width block/table cards, `96 passed`).

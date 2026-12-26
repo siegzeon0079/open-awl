@@ -293,7 +293,7 @@ def _package_open_awl_zip(out_zip: Path) -> None:
 
 
 _INDEX_HTML = """<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-layout="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -338,13 +338,16 @@ _INDEX_HTML = """<!DOCTYPE html>
     display: flex;
     flex-direction: column;
     height: 100vh;
+    overflow: hidden;
   }
   header {
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
+    padding: 0 16px;
+    height: 49px;
+    flex-shrink: 0;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 10px;
     align-items: center;
     justify-content: space-between;
@@ -378,28 +381,71 @@ _INDEX_HTML = """<!DOCTYPE html>
   .btn.active { border-color: var(--accent-active); background: var(--accent-active-bg); }
   .btn.primary { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pill-group { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .pill-group .btn { border: 0; border-radius: 0; padding: 5px 9px; font-size: 12px; }
+  .pill-group .btn + .btn { border-left: 1px solid var(--border); }
   .subbar {
-    padding: 8px 16px;
+    padding: 6px 14px;
+    min-height: 44px;
+    flex-shrink: 0;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-wrap: nowrap;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
+    overflow-x: auto;
   }
-  .demo-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-secondary); }
+  .subbar-status {
+    padding-top: 3px;
+    padding-bottom: 3px;
+    min-height: 0;
+  }
+  [data-layout="compact"] .subbar-status { display: none; }
+  [data-layout="compact"] .subbar {
+    flex-wrap: nowrap;
+    min-height: 44px;
+    padding: 6px 14px;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  [data-layout="compact"] .demo-group {
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  [data-layout="compact"] .drop-zone {
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: 340px;
+    padding: 4px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-layout="compact"] .subbar .toolbar {
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .demo-group { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-secondary); flex-shrink: 0; }
   .drop-zone {
-    flex: 1;
-    min-width: 240px;
-    padding: 8px 12px;
-    border: 2px dashed var(--border);
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: 340px;
+    padding: 5px 10px;
+    border: 1px dashed var(--border);
     border-radius: 4px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--ink-secondary);
     text-align: center;
     background: var(--bg-elevated);
     cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .drop-zone.dragover { border-color: var(--accent-active); color: var(--ink-primary); }
   .status-line { font-size: 12px; color: var(--ink-secondary); font-weight: 600; }
@@ -432,13 +478,19 @@ _INDEX_HTML = """<!DOCTYPE html>
   }
   iframe#viewer {
     flex: 1;
+    min-height: 0;
     width: 100%;
     border: none;
     background: var(--bg-canvas);
   }
   footer {
-    padding: 8px 16px;
-    font-size: 11px;
+    flex-shrink: 0;
+    padding: 6px 14px;
+    font-size: 10.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--ink-secondary);
     background: var(--bg-surface);
     border-top: 1px solid var(--border);
@@ -454,6 +506,10 @@ _INDEX_HTML = """<!DOCTYPE html>
   </div>
   <div class="toolbar">
     <button type="button" class="btn" id="btn-toggle-diff" data-i18n="toggleDiff">Semantic Diff (2 Files)</button>
+    <div class="pill-group" role="group" aria-label="Layout">
+      <button type="button" class="btn active" id="btn-layout-classic" data-layout-btn="classic" data-i18n="layoutClassic">Classic</button>
+      <button type="button" class="btn" id="btn-layout-compact" data-layout-btn="compact" data-i18n="layoutCompact">Compact</button>
+    </div>
     <button type="button" class="btn" id="btn-lang">EN / ES</button>
     <button type="button" class="btn" id="btn-theme" data-i18n="toggleTheme">Toggle Theme</button>
   </div>
@@ -480,7 +536,7 @@ _INDEX_HTML = """<!DOCTYPE html>
   </div>
 </div>
 
-<div class="subbar" style="padding-top:4px;padding-bottom:4px;">
+<div class="subbar subbar-status">
   <span class="status-line" id="status">Showing instant demo: Traffic Light</span>
 </div>
 
@@ -503,6 +559,8 @@ const I18N = {
   en: {
     privacy: "100% Local in Your Browser (WebAssembly) — Files Never Leave Your Device",
     toggleDiff: "Semantic Diff (2 Files)",
+    layoutClassic: "Classic",
+    layoutCompact: "Compact",
     toggleTheme: "Toggle Theme",
     demosLabel: "Instant Demos:",
     demoTraffic: "Traffic Light",
@@ -526,6 +584,8 @@ const I18N = {
   es: {
     privacy: "100% Local en tu Navegador (WebAssembly) — Tus Archivos Nunca Salen de tu Dispositivo",
     toggleDiff: "Diff Semántico (2 Archivos)",
+    layoutClassic: "Clásico",
+    layoutCompact: "Compacto",
     toggleTheme: "Cambiar Tema",
     demosLabel: "Demos Instantáneos:",
     demoTraffic: "Semáforo",
@@ -550,18 +610,23 @@ const I18N = {
 
 let lang = localStorage.getItem("open-awl-lang") === "es" ? "es" : "en";
 let theme = localStorage.getItem("open-awl-theme") === "dark" ? "dark" : "light";
+let layout = localStorage.getItem("open-awl-layout") === "compact" ? "compact" : "classic";
 let pyodideReady = null;
 let lastExports = null;
 let lastProjectName = "export";
 
 function syncIframe() {
   const frame = document.getElementById("viewer");
-  frame.contentWindow?.postMessage({ lang, theme }, "*");
+  frame.contentWindow?.postMessage({ lang, theme, layout }, "*");
 }
 
 function applyUi() {
   document.documentElement.lang = lang;
   document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-layout", layout);
+  document.querySelectorAll("[data-layout-btn]").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-layout-btn") === layout);
+  });
   const d = I18N[lang];
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
@@ -701,6 +766,15 @@ document.getElementById("btn-theme").addEventListener("click", () => {
   localStorage.setItem("open-awl-theme", theme);
   applyUi();
 });
+document.querySelectorAll("[data-layout-btn]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const next = btn.getAttribute("data-layout-btn");
+    layout = next === "compact" ? "compact" : "classic";
+    localStorage.setItem("open-awl-layout", layout);
+    applyUi();
+  });
+});
+document.getElementById("viewer").addEventListener("load", syncIframe);
 document.querySelectorAll("[data-demo]").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("[data-demo]").forEach(b => b.classList.toggle("active", b === btn));

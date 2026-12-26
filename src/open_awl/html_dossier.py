@@ -267,7 +267,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     safe_title = html.escape(f"open-awl — {project.name}")
 
     return f"""<!DOCTYPE html>
-<html lang="{initial_lang}" data-theme="light">
+<html lang="{initial_lang}" data-theme="light" data-layout="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -673,6 +673,113 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     margin-top: 16px;
   }}
   .in-iframe footer {{ display: none; }}
+
+  /* Compact Sidebar Layout Mode (docs/design_guidelines.md Section 2) */
+  .compact-shell {{ display: none; }}
+  [data-layout="compact"] header.topbar,
+  [data-layout="compact"] nav.tabs,
+  [data-layout="compact"] > main {{ display: none !important; }}
+  [data-layout="compact"] .compact-shell {{
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    min-height: 100vh;
+    width: 100%;
+    background: var(--bg-canvas);
+  }}
+  .compact-sidebar {{
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 14px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }}
+  .compact-brand-title {{ font-weight: 700; font-size: 15px; color: var(--ink-primary); }}
+  .compact-brand-sub {{ font-size: 11.5px; color: var(--ink-secondary); }}
+  .compact-nav {{ display: flex; flex-direction: column; gap: 2px; }}
+  .compact-nav a {{
+    color: var(--ink-primary);
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 12.5px;
+    font-weight: 500;
+  }}
+  .compact-nav a:hover {{ background: var(--bg-canvas); color: var(--accent-active); }}
+  html.embedded .compact-theme-btn {{ display: none; }}
+  .compact-main {{
+    padding: 20px 24px 40px;
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+  }}
+  .compact-overview-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }}
+  .compact-overview-head h1 {{ margin: 0; font-size: 20px; color: var(--ink-primary); }}
+  .kpi-grid {{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 22px;
+  }}
+  .kpi-card {{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 12px;
+  }}
+  .kpi-card-label {{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-secondary);
+  }}
+  .kpi-card-value {{
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 3px;
+    color: var(--ink-primary);
+    word-break: break-word;
+  }}
+  .compact-section {{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+  }}
+  .compact-section h2 {{
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: var(--ink-primary);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }}
+  .compact-block-card {{
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-surface);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }}
+  .compact-block-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }}
 </style>
 </head>
 <body>
@@ -683,6 +790,15 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     const savedTheme = localStorage.getItem('open-awl-theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {{
       document.documentElement.setAttribute('data-theme', savedTheme);
+    }}
+  }} catch (_e) {{}}
+  try {{
+    const parentLayout = (window.parent && window.parent !== window)
+      ? window.parent.document.documentElement.getAttribute('data-layout')
+      : null;
+    const savedLayout = parentLayout || localStorage.getItem('open-awl-layout');
+    if (savedLayout === 'compact' || savedLayout === 'classic') {{
+      document.documentElement.setAttribute('data-layout', savedLayout);
     }}
   }} catch (_e) {{}}
 </script>
@@ -889,6 +1005,68 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   </div>
 </main>
 
+<div class="compact-shell" id="compact-shell">
+  <aside class="compact-sidebar">
+    <div>
+      <div class="compact-brand-title">open-awl</div>
+      <div class="compact-brand-sub" data-i18n="compactSub">Offline STEP 7 Inspector</div>
+    </div>
+    <nav class="compact-nav" id="compact-nav">
+      <a href="#compact-overview" data-i18n="navOverview">Overview</a>
+      <a href="#compact-blocks" data-i18n="tabBlocks">Blocks &amp; Sources</a>
+      <a href="#compact-graph" id="compact-nav-graph" class="hidden" data-i18n="tabGraph">S7-GRAPH SFC</a>
+      <a href="#compact-db" id="compact-nav-db" class="hidden" data-i18n="navDbData">DB Data</a>
+      <a href="#compact-symbols" data-i18n="tabSymbols">Symbol Table</a>
+      <a href="#compact-xref" data-i18n="tabXref">Cross-Reference</a>
+      <a href="#compact-lint" data-i18n="tabLint">Lint</a>
+      <a href="#compact-sysmac" data-i18n="tabSysmac">Sysmac Migration</a>
+      <a href="#compact-plcopen" data-i18n="tabPlcopen">PLCopen XML</a>
+    </nav>
+    <button type="button" class="btn compact-theme-btn" id="compact-theme-toggle" data-i18n="toggleTheme">Toggle Theme</button>
+  </aside>
+  <div class="compact-main">
+    <section id="compact-overview" class="compact-section">
+      <div class="compact-overview-head">
+        <h1 id="compact-project-title"></h1>
+        <span class="badge" data-i18n="subtitle">open-awl ISA-101 Dossier</span>
+      </div>
+      <div class="kpi-grid" id="compact-kpi-grid"></div>
+    </section>
+    <section id="compact-blocks" class="compact-section">
+      <h2 data-i18n="tabBlocks">Blocks &amp; Sources</h2>
+      <div id="compact-blocks-body"></div>
+    </section>
+    <section id="compact-graph" class="compact-section hidden">
+      <h2 data-i18n="tabGraph">S7-GRAPH SFC</h2>
+      <div id="compact-graph-body"></div>
+    </section>
+    <section id="compact-db" class="compact-section hidden">
+      <h2 data-i18n="navDbData">DB Data</h2>
+      <div id="compact-db-body"></div>
+    </section>
+    <section id="compact-symbols" class="compact-section">
+      <h2 data-i18n="tabSymbols">Symbol Table</h2>
+      <div style="overflow-x:auto" id="compact-symbols-body"></div>
+    </section>
+    <section id="compact-xref" class="compact-section">
+      <h2 data-i18n="tabXref">Cross-Reference</h2>
+      <div style="overflow-x:auto" id="compact-xref-body"></div>
+    </section>
+    <section id="compact-lint" class="compact-section">
+      <h2 data-i18n="tabLint">Lint</h2>
+      <div style="overflow-x:auto" id="compact-lint-body"></div>
+    </section>
+    <section id="compact-sysmac" class="compact-section">
+      <h2 data-i18n="tabSysmac">Sysmac Migration</h2>
+      <pre class="code" id="compact-sysmac-body"></pre>
+    </section>
+    <section id="compact-plcopen" class="compact-section">
+      <h2 data-i18n="tabPlcopen">PLCopen XML</h2>
+      <pre class="code" id="compact-plcopen-body"></pre>
+    </section>
+  </div>
+</div>
+
 <footer data-i18n="footer"></footer>
 
 <script>
@@ -905,6 +1083,10 @@ const I18N = {{
     tabLint: "Lint",
     tabSysmac: "Sysmac Migration",
     tabPlcopen: "PLCopen XML",
+    compactSub: "Offline STEP 7 Inspector",
+    navOverview: "Overview",
+    navDbData: "DB Data",
+    toggleTheme: "Toggle Theme",
     globalSearchPlaceholder: "Filter blocks, tags, rules...",
     copySvg: "Copy SVG",
     dlSvg: "Download SVG",
@@ -989,6 +1171,10 @@ const I18N = {{
     tabLint: "Diagnóstico",
     tabSysmac: "Migración Sysmac",
     tabPlcopen: "PLCopen XML",
+    compactSub: "Inspector STEP 7 Offline",
+    navOverview: "Resumen",
+    navDbData: "Datos DB",
+    toggleTheme: "Cambiar Tema",
     globalSearchPlaceholder: "Filtrar bloques, tags, reglas...",
     copySvg: "Copiar SVG",
     dlSvg: "Descargar SVG",
@@ -1672,6 +1858,111 @@ function renderPlcopen() {{
   pre.textContent = DATA.plcopenXml || "";
 }}
 
+function renderCompact() {{
+  if (document.documentElement.getAttribute("data-layout") !== "compact") return;
+  const d = I18N[lang];
+  const titleEl = document.getElementById("compact-project-title");
+  if (titleEl) titleEl.textContent = DATA.projectName;
+
+  const k = DATA.kpis || {{}};
+  const ls = (DATA.lint && DATA.lint.summary) ? DATA.lint.summary : {{ errors: 0, warnings: 0, info: 0 }};
+  const kpiCards = [
+    ["Project", DATA.projectName],
+    ["Blocks", String(k.blocks || 0)],
+    ["Symbols", String(k.symbols || 0)],
+    ["MC7 Coverage", String(k.userCoveragePct ?? k.totalCoveragePct ?? 0) + "%"],
+    ["Errors", String(ls.errors || 0)],
+    ["Warnings", String(ls.warnings || 0)],
+  ];
+  document.getElementById("compact-kpi-grid").innerHTML = kpiCards.map(([lbl, val]) =>
+    '<div class="kpi-card"><div class="kpi-card-label">' + esc(lbl) +
+    '</div><div class="kpi-card-value">' + esc(val) + '</div></div>'
+  ).join("");
+
+  const blocksHtml = (DATA.blocks || []).map(b => {{
+    let body = "";
+    const nets = b.logicNetworks || [];
+    if (b.hasGraphicalLogic && nets.length) {{
+      body = nets.map(net => {{
+        const nwLabel = "NW " + String(net.index).padStart(2, "0") + (net.title ? " — " + net.title : "");
+        if (net.isGraphical) {{
+          const svgStr = (b.defaultView === "fbd" ? (net.fbdSvg || net.ladSvg) : (net.ladSvg || net.fbdSvg)) || "";
+          return '<div class="logic-card"><div class="logic-card-head"><strong>' + esc(nwLabel) +
+            '</strong></div><div class="logic-svg-wrap">' + svgStr + '</div></div>';
+        }}
+        return '<div class="logic-card"><div class="logic-card-head"><strong>' + esc(nwLabel) +
+          '</strong><span class="logic-stl-badge">STL</span></div><pre class="code" style="max-height:240px">' +
+          highlightCode(net.rawAwl || "") + '</pre></div>';
+      }}).join("");
+    }} else if (b.s7GraphSvg) {{
+      body = '<div class="graph-svg-wrap">' + b.s7GraphSvg + '</div>';
+    }} else {{
+      body = '<pre class="code" style="max-height:320px">' + highlightCode(b.code || "") + '</pre>';
+    }}
+    return '<article class="compact-block-card"><div class="compact-block-head">' +
+      '<div><strong>' + esc(b.label) + '</strong> <span class="badge">' + esc(b.language || b.blockType) + '</span> ' +
+      '<span style="font-size:12px;color:var(--muted)">' + esc(b.title || "") + '</span></div>' +
+      '</div>' + body + '</article>';
+  }}).join("");
+  document.getElementById("compact-blocks-body").innerHTML = blocksHtml || '<p style="color:var(--muted)">No blocks found.</p>';
+
+  const graphBlocks = (DATA.blocks || []).filter(b => b.s7Graph && b.s7GraphSvg);
+  document.getElementById("compact-nav-graph").classList.toggle("hidden", !graphBlocks.length);
+  document.getElementById("compact-graph").classList.toggle("hidden", !graphBlocks.length);
+  document.getElementById("compact-graph-body").innerHTML = graphBlocks.map(b =>
+    '<div class="graph-card"><div class="graph-card-head"><strong>' + esc(b.label) + ' — ' + esc(b.title || "") +
+    '</strong></div><div class="graph-svg-wrap">' + b.s7GraphSvg + '</div></div>'
+  ).join("");
+
+  const dbBlocks = (DATA.blocks || []).filter(b => b.blockType === "DB" && (b.dbFields || []).length);
+  document.getElementById("compact-nav-db").classList.toggle("hidden", !dbBlocks.length);
+  document.getElementById("compact-db").classList.toggle("hidden", !dbBlocks.length);
+  document.getElementById("compact-db-body").innerHTML = dbBlocks.map(b =>
+    '<div class="compact-block-card"><div class="compact-block-head"><strong>' + esc(b.label) +
+    '</strong></div><table><thead><tr><th>' + esc(d.dbAddress || "Address") + '</th><th>' + esc(d.dbName || "Name") +
+    '</th><th>' + esc(d.dbType || "Type") + '</th><th>' + esc(d.dbInitial || "Initial") +
+    '</th><th>' + esc(d.dbActual || "Actual") + '</th></tr></thead><tbody>' +
+    (b.dbFields || []).map(f =>
+      '<tr><td><code>' + esc(f.address) + '</code></td><td>' + esc(f.name) + '</td><td>' + esc(f.dataType) +
+      '</td><td><code>' + esc(f.initialValue) + '</code></td><td><code>' + esc(f.actualValue) + '</code></td></tr>'
+    ).join("") + '</tbody></table></div>'
+  ).join("");
+
+  document.getElementById("compact-symbols-body").innerHTML =
+    '<table><thead><tr><th>' + esc(d.colSymbol) + '</th><th>' + esc(d.colType) +
+    '</th><th>' + esc(d.colAddr) + '</th><th>' + esc(d.colComment) + '</th></tr></thead><tbody>' +
+    (DATA.symbols || []).map(s =>
+      '<tr><td><strong>' + esc(s.symbol) + '</strong></td><td>' + esc(s.dataType) +
+      '</td><td><code>' + esc(s.address) + '</code></td><td>' + esc(s.comment) + '</td></tr>'
+    ).join("") + '</tbody></table>';
+
+  const xrefEntries = ((DATA.xref && DATA.xref.entries) || []).slice(0, 600);
+  document.getElementById("compact-xref-body").innerHTML =
+    '<table><thead><tr><th>' + esc(d.colSymbol) + '</th><th>' + esc(d.colAddr) +
+    '</th><th>' + esc(d.colBlock) + '</th><th>' + esc(d.colNet) +
+    '</th><th>' + esc(d.colAccess) + '</th><th>' + esc(d.colMnem) + '</th></tr></thead><tbody>' +
+    xrefEntries.map(e =>
+      '<tr><td><strong>' + esc(e.tag) + '</strong></td><td><code>' + esc(e.address) +
+      '</code></td><td>' + esc(e.block) + '</td><td>' + esc(e.network) + '</td><td><span class="badge">' +
+      esc(e.access) + '</span></td><td><code>' + esc(e.mnemonic) + '</code></td></tr>'
+    ).join("") + '</tbody></table>';
+
+  const lintFindings = ((DATA.lint && DATA.lint.findings) || []).slice(0, 600);
+  document.getElementById("compact-lint-body").innerHTML = lintFindings.length
+    ? ('<table><thead><tr><th>' + esc(d.colRule) + '</th><th>' + esc(d.colSeverity) +
+      '</th><th>' + esc(d.colBlock) + '</th><th>' + esc(d.colLoc) +
+      '</th><th>' + esc(d.colMessage) + '</th></tr></thead><tbody>' +
+      lintFindings.map(f =>
+        '<tr><td><code>' + esc(f.rule_id) + '</code></td><td><span class="badge">' + esc(f.severity) +
+        '</span></td><td>' + esc(f.block) + '</td><td>' + esc(f.network) + ' · L' + esc(f.line) +
+        '</td><td>' + esc(f.message) + '</td></tr>'
+      ).join("") + '</tbody></table>')
+    : ('<p style="color:var(--muted)">' + esc(d.noLint) + '</p>');
+
+  document.getElementById("compact-sysmac-body").innerHTML = highlightSt(DATA.sysmacProgramSt || "");
+  document.getElementById("compact-plcopen-body").textContent = DATA.plcopenXml || "";
+}}
+
 function applyLanguage() {{
   document.documentElement.lang = lang;
   const dict = I18N[lang];
@@ -1696,6 +1987,7 @@ function applyLanguage() {{
   renderLint();
   renderSysmac();
   renderPlcopen();
+  renderCompact();
 }}
 
 document.getElementById("project-title").textContent = DATA.projectName;
@@ -1785,7 +2077,26 @@ document.getElementById("btn-plcopen-dl").addEventListener("click", () => {{
   downloadText("plcopen.xml", DATA.plcopenXml || "", "application/xml;charset=utf-8");
 }});
 
-// Embedded iframe theme/language sync protocol
+const compactThemeBtn = document.getElementById("compact-theme-toggle");
+if (compactThemeBtn) {{
+  compactThemeBtn.addEventListener("click", () => {{
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {{ localStorage.setItem("open-awl-theme", next); }} catch (_e) {{}}
+    applyLanguage();
+  }});
+}}
+document.querySelectorAll('.compact-nav a[href^="#"]').forEach(link => {{
+  link.addEventListener("click", e => {{
+    const id = link.getAttribute("href").slice(1);
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({{ behavior: "smooth", block: "start" }});
+  }});
+}});
+
+// Embedded iframe theme/language/layout sync protocol
 window.addEventListener("message", ev => {{
   const msg = ev.data;
   if (!msg || typeof msg !== "object") return;
@@ -1794,6 +2105,9 @@ window.addEventListener("message", ev => {{
   }}
   if (msg.lang === "en" || msg.lang === "es") {{
     lang = msg.lang;
+  }}
+  if (msg.layout === "compact" || msg.layout === "classic") {{
+    document.documentElement.setAttribute("data-layout", msg.layout);
   }}
   applyLanguage();
 }});
