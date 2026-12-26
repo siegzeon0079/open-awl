@@ -52,4 +52,5 @@
 - [x] **Patch `v0.9.1`** — Pre-1.0 stabilization pass: 0 ruff errors, `__main__.py` + `-V`/`--version` CLI parity + test, `Development Status :: 4 - Beta`, refreshed `README.md`.
 - [x] **Patch `v0.9.2`** — Fixed real-archive hardware extraction (`hOmSave7/*.s7h`, `sdb/*.pg`, skip `.umf`/`s7hmetadata.umf`, filter `"xx"` wildcard MLFB masks) with unit tests.
 - [x] **Patch `v0.9.3`** — Fixed doubled `Hardware (N) (0)` tab count label in `html_dossier.py` (`renderTabCounts` + `applyLanguage`) with regression test.
+- [x] **Milestone `v0.10.0`** — Replaced Pages demo/export button strips with unified ISA-101 `#demo-select` & `#export-select` dropdowns (`.shell-select`) and synced `docs/design_guidelines.md`.
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

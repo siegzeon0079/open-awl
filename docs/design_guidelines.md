@@ -45,10 +45,10 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
 1. **Top Header (`49px`, `--bg-surface`, `1px solid var(--border)` bottom):**
    - **Left:** Project brand name, `GitHub` link, and `--accent-info` local-only WebAssembly privacy pill.
    - **Right:** `Semantic Diff (2 Files)`, optional layout toggle (`Classic | Compact`), segmented `EN | ES` language toggle, `Toggle Theme`.
-2. **Row 2 Utility Bar (full-bleed `--bg-surface`):**
-   - **Left:** `Instant Demos` pills. The active demo pill uses the soft ISA-101 active tint (`background: var(--accent-active-bg); border-color: var(--accent-active); color: var(--accent-active); font-weight: 600;`) — never a heavy solid blue fill.
-   - **Center:** Dashed file dropzone (`Drop a ... archive here, or click to select`).
-   - **Right:** Export pills (`dossier.html`, `project.json`, `plcopen.xml`, etc.).
+2. **Row 2 Utility Bar (full-bleed `--bg-surface`, `display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 14px;`):**
+   - **Left — Demos Dropdown:** Compact muted uppercase label (`.shell-label`: `Demos`, `11px`, `700`, `uppercase`, `0.04em`, `var(--ink-secondary)`) + `<select id="demo-select" class="shell-select">` with a leading disabled placeholder (`Instant Demos…` / `Demos rápidos…`, `value=""`) followed by each companion's Instant Demos. Changing selection immediately loads that demo into the viewer iframe; dropping a user archive resets `demo-select.value = ""`.
+   - **Center — File Drop Zone (`flex: 1; min-width: 240px;`):** Clean centered dashed dropzone (`Drop a ... archive here, or click to select`) with generous breathing room.
+   - **Right — Export Dropdown:** Reset-on-change `<select id="export-select" class="shell-select shell-select-export">` with leading placeholder (`Export…` / `Exportar…`, `value=""`) followed by all export artifacts supported by that companion (`dossier.html`, `project.json`, `plcopen.xml`, `lint.sarif`, `sysmac_migration.zip` / `tia_migration.zip`, `export.zip`, etc.). Selecting an option immediately triggers the download and resets `select.value = ""` so the user can re-download any artifact anytime. Disabled/muted when no project artifacts are ready yet.
 3. **Viewer Frame:**
    - Full-bleed `100%` width, zero horizontal margin or border radius.
    - Always load dynamic/Pyodide HTML via **`Blob` URL (`URL.createObjectURL`)** — **never** `iframe.srcdoc` (prevents nested iframe Inception on `#anchor` navigation).
@@ -61,11 +61,10 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
   - Both `Classic | Compact` and `EN | ES` MUST be 2-segment grouped toggles (`display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden;`).
   - **Idle segment:** `background: var(--bg-elevated); color: var(--ink-primary); font-size: 12px; font-weight: 600; padding: 4px 9px; border: 0;`
   - **Active segment (Light & Dark):** `background: #2563EB; color: #FFFFFF;` (identical solid ISA-101 primary accent across `Classic | Compact`, `EN | ES`, and `Default | All LAD | All FBD | All ST`).
-- **Instant Demo Pills (`.demo-btn`):** `font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 4px;`
-  - **Idle:** `background: var(--bg-elevated); color: var(--ink-primary); border: 1px solid var(--border);`
-  - **Active Light:** `background: #DBEAFE; color: #1D4ED8; border: 1px solid #2563EB;`
-  - **Active Dark:** `background: rgba(37, 99, 235, 0.28); color: #93C5FD; border: 1px solid #3B82F6;`
-- **Export / Utility Action Pills (`.export-btn`):** `font-size: 12px; font-weight: 500; padding: 4px 9px; border-radius: 4px; background: var(--bg-elevated); color: var(--ink-primary); border: 1px solid var(--border);`
+- **Unified Outer Shell Dropdowns (`.shell-label`, `.shell-select`, `.shell-select-export`):**
+  - `.shell-label`: `font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-secondary); white-space: nowrap;`
+  - `.shell-select`: `height: 28px; padding: 0 26px 0 10px; font-family: inherit; font-size: 12px; font-weight: 600; border-radius: 4px; border: 1px solid var(--border); background-color: var(--bg-elevated); color: var(--ink-primary); cursor: pointer;` with `#2563EB` hover border, `2px solid #2563EB` `:focus-visible` ring, and `opacity: 0.45` when disabled.
+  - `.shell-select-export:not(:disabled)`: solid ISA-101 primary `#2563EB` background with `#FFFFFF` text and white chevron (`option` rows reset to `background-color: var(--bg-elevated); color: var(--ink-primary);` for crisp Light & Dark readability).
 
 ### Inner Dossier (`html_dossier.py`)
 - **Single-Row Dossier Header:** Solution/project title & controller metadata on the left, compact rectangular KPI pills in the center, global filter input on the right, using `padding: 8px 18px;` (`~67px` height) across all three PLC dossier apps.
@@ -102,7 +101,7 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
 - **Grid & Selector:** `grid-template-columns: 220px minmax(0, 1fr);`. When `data-layout` is set on `<html>`, hide Classic `<main>` via `[data-layout="compact"] body > main { display: none; }` (never `[data-layout="compact"] > main`).
 - **Layout Toggle & State Sync:** Top-right `Classic | Compact` pill sets `data-layout="classic" | "compact"` on the outer document, persists to `localStorage`, and mirrors `document.documentElement.dataset.layout` into the `#viewer` iframe on every `load` event.
 - **Shared Locked `100vh` Outer Shell:** Both `Classic` and `Compact` lock `body` to `height: 100vh; overflow: hidden;` with `flex-shrink: 0` on `<header>` (`49px`), `.toolbar-bar`, and `<footer>` (`27px`), keeping all vertical scrolling inside `#viewer` (`flex: 1; width: 100%; min-height: 0; border: 0;`) so scrolling never hides the top header.
-- **Single-Row Utility Bar (`min-height: 44px`):** `[data-layout="compact"] .toolbar-bar` uses `display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; overflow-x: auto;` with left `.demo-strip` (`gap: 5px`), center inline dashed `#dropzone` (`flex: 1 1 200px; min-width: 160px; max-width: 340px; white-space: nowrap; text-overflow: ellipsis;` and `.dropzone-sub { display: none; }`), right `.export-strip` (`gap: 5px`), and `.status { display: none; }`.
+- **Single-Row Utility Bar (`min-height: 44px`):** `[data-layout="compact"] .toolbar-bar` / `.subbar` uses the identical 3-part horizontal flex layout (`display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px;`) with left `#demo-select`, center `#dropzone` (`flex: 1; min-width: 240px; white-space: nowrap; text-overflow: ellipsis;` and `.dropzone-sub { display: none; }`), right `#export-select`, and `.status { display: none; }`.
 - **Inner Dossier Left-Rail Sidebar:** `--bg-surface` vertical section rail (`1px solid var(--border)` right) with compact brand/subtitle header and anchor links (`Overview`, `POUs (N)`, `Global Variables`, `Data Types`, `Cross-Reference`, `Lint`, `PLCopen XML`, `Migration`, `Hardware & Motion`, `Tasks`, `HMI`, `3D Scene`).
 - **Embedded Theme-Toggle Deduplication:** Hide the sidebar's `#theme-toggle` button when embedded (`window.parent && window.parent !== window`), keeping it visible in standalone offline `.html` exports.
 - **Uncapped Wide-Screen Main Pane (`.main`):** `padding: 20px 24px 40px; max-width: none; width: 100%;` so Ladder/ST/table cards fill 100% of wide screens (`1368px`–`2560px`) with zero wasted right-side margin.

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
+### Changed
+- **Unified ISA-101 Outer Shell Dropdowns (`scripts/build_pages.py`):** Replaced the demo button strip and export button strip with two canonical `.shell-select` dropdowns (`#demo-select` left with muted uppercase `DEMOS` label, centered `flex: 1; min-width: 240px` dropzone, and reset-on-change `#export-select` right in `#2563EB` when enabled) with full Light/Dark and EN/ES parity.
+- Synced `docs/design_guidelines.md` (Section 2 outer shell 3-part toolbar & `.shell-select` contract) byte-for-byte from `open-smc2`.
+
 ## [0.9.3] - 2026-12-26
 
 ### Fixed

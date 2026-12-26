@@ -125,6 +125,10 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "btn-toggle-diff" in index_txt
     assert "diff-panel" in index_txt
     assert "diff_projects" in index_txt
+    assert 'id="demo-select"' in index_txt
+    assert 'id="export-select"' in index_txt
+    assert ".shell-select" in index_txt
+    assert ".shell-select-export" in index_txt
     assert "dl-graph-svg" in index_txt
     assert "dl-sarif" in index_txt
     assert "dl-plcopen" in index_txt
