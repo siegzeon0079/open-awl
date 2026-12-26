@@ -380,8 +380,9 @@ TITLE = Parallel Latch
     root = _assert_valid_standalone_svg(svg)
 
     # Light theme uses CSS custom properties with light fallbacks
-    assert "var(--svg-bg,#f8fafc)" in svg
-    assert "var(--svg-wire,#334155)" in svg
+    assert "var(--svg-bg,#FFFFFF)" in svg
+    assert '<g class="svg-hdr">' in svg
+    assert "var(--svg-wire,#525D6B)" in svg
 
     # No vertical jog polyline between the OR block and the output coil
     assert not any(el.tag.endswith("}polyline") for el in root.iter())

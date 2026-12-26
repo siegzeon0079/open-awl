@@ -238,8 +238,8 @@ class S7GraphSequence:
             )
         ]
 
-        col_w = 340
-        row_h = 104
+        col_w = 400
+        row_h = 112
         box_w = 156
         box_h = 44
         pad_x = 40
@@ -278,10 +278,10 @@ class S7GraphSequence:
         elems.append(
             "<defs>"
             '<marker id="sfc-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
-            '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted,#5c6670)"/>'
+            '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-wire,#525D6B)"/>'
             "</marker>"
             '<marker id="sfc-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
-            '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warn,#b45309)"/>'
+            '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-pin-lbl,#525D6B)"/>'
             "</marker>"
             "</defs>"
         )
@@ -291,7 +291,7 @@ class S7GraphSequence:
             hx = pad_x + c_pos * col_w + box_w / 2
             elems.append(
                 f'<text x="{hx:.0f}" y="22" text-anchor="middle" font-size="11" font-weight="600" '
-                f'fill="var(--muted,#5c6670)">Chain {chain.index} (S{chain.initial_step})</text>'
+                f'fill="var(--svg-pin-lbl,#525D6B)">Chain {chain.index} (S{chain.initial_step})</text>'
             )
 
         # Draw transitions (lines + horizontal bar + label)
@@ -309,73 +309,73 @@ class S7GraphSequence:
             label_txt = f"T{t.index}: {cond_txt}"
 
             if t.is_loop or y2 <= y1:
-                # Dashed loop-back arrow routed along right side of column
+                # Muted dashed loop-back arrow routed cleanly outside adjacent step/transition text
                 col_key = int(max(x1, x2))
                 l_idx = loop_count_by_col.get(col_key, 0)
                 loop_count_by_col[col_key] = l_idx + 1
-                rail_x = max(x1, x2) + box_w / 2 + 24 + (l_idx % 3) * 14
+                rail_x = max(x1, x2) + box_w / 2 + 44 + (l_idx % 4) * 32
                 elems.append(
                     f'<path d="M {x1:.0f} {start_y:.0f} L {rail_x:.0f} {start_y:.0f} '
                     f'L {rail_x:.0f} {end_y:.0f} L {x2:.0f} {end_y:.0f}" '
-                    f'fill="none" stroke="var(--warn,#b45309)" stroke-width="1.5" '
+                    f'fill="none" stroke="var(--svg-pin-lbl,#525D6B)" stroke-width="1.5" '
                     f'stroke-dasharray="4 3" marker-end="url(#sfc-loop)"/>'
                 )
-                mid_y = (start_y + end_y) / 2 + (l_idx % 2) * 16
+                mid_y = (start_y + end_y) / 2 + ((l_idx % 3) - 1) * 18
                 elems.append(
-                    f'<text x="{rail_x + 5:.0f}" y="{mid_y:.0f}" font-size="9.5" '
-                    f'fill="var(--warn,#b45309)">{html.escape(label_txt)}</text>'
+                    f'<text x="{rail_x + 6:.0f}" y="{mid_y:.0f}" font-size="9.5" '
+                    f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
             elif abs(x1 - x2) > 5 or t.is_alt_branch:
-                # Alternative branch rail
+                # Alternative branch rail (neutral slate)
                 mid_y = (start_y + end_y) / 2
                 elems.append(
                     f'<path d="M {x1:.0f} {start_y:.0f} L {x1:.0f} {mid_y - 10:.0f} '
                     f'L {x2:.0f} {mid_y - 10:.0f} L {x2:.0f} {end_y:.0f}" '
-                    f'fill="none" stroke="var(--accent,#0066a1)" stroke-width="1.5" marker-end="url(#sfc-arr)"/>'
+                    f'fill="none" stroke="var(--svg-wire,#525D6B)" stroke-width="1.5" marker-end="url(#sfc-arr)"/>'
                 )
                 elems.append(
                     f'<line x1="{x2 - 14:.0f}" y1="{mid_y:.0f}" x2="{x2 + 14:.0f}" y2="{mid_y:.0f}" '
-                    f'stroke="var(--accent,#0066a1)" stroke-width="3"/>'
+                    f'stroke="var(--svg-rail,#1E242B)" stroke-width="3"/>'
                 )
                 elems.append(
                     f'<text x="{x2 + 18:.0f}" y="{mid_y + 3:.0f}" font-size="9.5" '
-                    f'fill="var(--accent,#0066a1)">{html.escape(label_txt)}</text>'
+                    f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
             else:
                 # Normal sequential transition
                 mid_y = (start_y + end_y) / 2
                 elems.append(
                     f'<line x1="{x1:.0f}" y1="{start_y:.0f}" x2="{x2:.0f}" y2="{end_y:.0f}" '
-                    f'stroke="var(--muted,#5c6670)" stroke-width="1.5" marker-end="url(#sfc-arr)"/>'
+                    f'stroke="var(--svg-wire,#525D6B)" stroke-width="1.5" marker-end="url(#sfc-arr)"/>'
                 )
                 elems.append(
                     f'<line x1="{x1 - 14:.0f}" y1="{mid_y:.0f}" x2="{x1 + 14:.0f}" y2="{mid_y:.0f}" '
-                    f'stroke="var(--text,#1b1f23)" stroke-width="3"/>'
+                    f'stroke="var(--svg-rail,#1E242B)" stroke-width="3"/>'
                 )
                 elems.append(
                     f'<text x="{x1 + 18:.0f}" y="{mid_y + 3:.0f}" font-size="9.5" '
-                    f'fill="var(--muted,#5c6670)">{html.escape(label_txt)}</text>'
+                    f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(label_txt)}</text>'
                 )
 
-        # Draw steps (double border for initial steps, compact action badge)
+        # Draw steps (reserve #2563EB strictly for initial step double border)
         for s_idx, (cx, cy) in pos.items():
             s = step_by_idx[s_idx]
             rx = cx - box_w / 2
             ry = cy - box_h / 2
-            stroke = "var(--accent,#0066a1)" if s.is_initial else "var(--border,#cfd4da)"
+            stroke = "#2563EB" if s.is_initial else "var(--svg-box-stroke,#525D6B)"
             elems.append(
                 f'<rect x="{rx:.0f}" y="{ry:.0f}" width="{box_w}" height="{box_h}" rx="4" '
-                f'fill="var(--surface,#ffffff)" stroke="{stroke}" stroke-width="1.8"/>'
+                f'fill="var(--svg-box,#FFFFFF)" stroke="{stroke}" stroke-width="1.8"/>'
             )
             if s.is_initial:
                 elems.append(
                     f'<rect x="{rx + 4:.0f}" y="{ry + 4:.0f}" width="{box_w - 8}" height="{box_h - 8}" rx="2" '
-                    f'fill="none" stroke="{stroke}" stroke-width="1.2"/>'
+                    f'fill="none" stroke="#2563EB" stroke-width="1.2"/>'
                 )
             display_name = s.name if len(s.name) <= 18 else s.name[:16] + ".."
             elems.append(
                 f'<text x="{cx:.0f}" y="{cy - 3:.0f}" text-anchor="middle" font-size="11" font-weight="600" '
-                f'fill="var(--text,#1b1f23)">S{s.index}: {html.escape(display_name)}</text>'
+                f'fill="var(--svg-var-lbl,#1E242B)">S{s.index}: {html.escape(display_name)}</text>'
             )
             if s.actions_summary:
                 act_badge = s.actions_summary[0]
@@ -385,7 +385,7 @@ class S7GraphSequence:
                     act_badge = act_badge[:19] + "..."
                 elems.append(
                     f'<text x="{cx:.0f}" y="{cy + 12:.0f}" text-anchor="middle" font-size="9" '
-                    f'fill="var(--ok,#1b7f4b)">{html.escape(act_badge)}</text>'
+                    f'fill="var(--svg-pin-lbl,#525D6B)">{html.escape(act_badge)}</text>'
                 )
 
         elems.append("</svg>")

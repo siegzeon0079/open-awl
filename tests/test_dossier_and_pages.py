@@ -289,7 +289,7 @@ def test_dossier_block_lad_width_ignores_extreme_outlier() -> None:
         for net in networks
     ]
 
-    assert widths[0] == widths[1] == 760
+    assert widths[0] == widths[1] == 960
     assert widths[2] > 1400
 
 
@@ -448,6 +448,13 @@ def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, t
     assert "min-height: 44px;" in doc
     assert "padding: 8px 14px;" in doc
     assert '[data-theme="dark"] .code-head .btn-primary' in doc
+    assert "Copy PNG" in doc
+    assert "Copiar PNG" in doc
+    assert "function copySvgAsPng(" in doc
+    assert "function cropSvgHdr(" in doc
+    assert "--svg-box: #252B33;" in doc
+    assert "--svg-box-hdr: #333C48;" in doc
+    assert "--svg-box-stroke: #98A2B3;" in doc
     assert "text-transform: uppercase;" in doc
     assert "letter-spacing: 0.05em;" in doc
     assert "border-left: 3px solid #2563EB;" in doc

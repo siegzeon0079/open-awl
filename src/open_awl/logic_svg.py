@@ -41,8 +41,10 @@ __all__ = [
 
 _HEADER_H = 44
 _MARGIN_X = 20
-_BAND_GAP = 26
+_BAND_GAP = 20
 _CHAR_W = 6.8
+_MIN_LAD_WIDTH = 960
+_FONT_STACK = 'ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace'
 
 
 def _esc(text: str) -> str:
@@ -52,44 +54,46 @@ def _esc(text: str) -> str:
 def _theme_css(theme: str) -> str:
     if theme == "dark":
         return (
-            ".bg{fill:#0f172a}"
-            ".hdr-bg{fill:#1e293b}"
-            ".hdr-line{stroke:#334155;stroke-width:1}"
-            ".hdr-title{fill:#f1f5f9;font:700 13px ui-monospace,SFMono-Regular,Consolas,monospace}"
-            ".badge-bg{fill:#1d4ed8}"
-            ".badge-txt{fill:#ffffff;font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
-            ".wire{stroke:#94a3b8;stroke-width:1.6;fill:none}"
-            ".rail{stroke:#cbd5e1;stroke-width:3}"
-            ".sym{stroke:#e2e8f0;stroke-width:2;fill:none}"
-            ".sym-accent{fill:#60a5fa;font:700 12px ui-monospace,SFMono-Regular,Consolas,monospace}"
-            ".var-lbl{fill:#f8fafc;font:600 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
-            ".pin-lbl{fill:#cbd5e1;font:500 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
-            ".box{fill:#1e293b;stroke:#64748b;stroke-width:1.5}"
-            ".box-hdr{fill:#334155}"
-            ".box-title{fill:#f8fafc;font:700 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
-            ".neg-dot{fill:#0f172a;stroke:#e2e8f0;stroke-width:1.6}"
+            ".bg{fill:#2D3540}"
+            ".hdr-bg{fill:#252B33}"
+            ".hdr-line{stroke:#38414D;stroke-width:1}"
+            f".hdr-title{{fill:#E2E6EC;font:700 13px {_FONT_STACK}}}"
+            ".badge-bg{fill:#2563EB}"
+            f".badge-txt{{fill:#FFFFFF;font:700 10px {_FONT_STACK}}}"
+            ".wire{stroke:#98A2B3;stroke-width:1.6;fill:none}"
+            ".rail{stroke:#CBD5E1;stroke-width:2.5}"
+            ".sym{stroke:#E2E6EC;stroke-width:2;fill:none}"
+            f".sym-accent{{fill:#60A5FA;font:700 12px {_FONT_STACK}}}"
+            f".var-lbl{{fill:#E2E6EC;font:600 11.5px {_FONT_STACK}}}"
+            f".pin-lbl{{fill:#98A2B3;font:500 10.5px {_FONT_STACK}}}"
+            f".inst-lbl{{fill:#93C5FD;font:600 10.5px {_FONT_STACK}}}"
+            ".box{fill:#252B33;stroke:#98A2B3;stroke-width:1.5}"
+            ".box-hdr{fill:#333C48}"
+            f".box-title{{fill:#E2E6EC;font:700 11.5px {_FONT_STACK}}}"
+            ".neg-dot{fill:#2D3540;stroke:#E2E6EC;stroke-width:1.6}"
             ".sep{stroke:#475569;stroke-width:1;stroke-dasharray:5,5}"
-            ".rung-lbl{fill:#94a3b8;font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
+            f".rung-lbl{{fill:#98A2B3;font:600 10.5px {_FONT_STACK}}}"
         )
     return (
-        ".bg{fill:var(--svg-bg,#f8fafc)}"
-        ".hdr-bg{fill:var(--svg-hdr-bg,#e8edf3)}"
-        ".hdr-line{stroke:var(--svg-hdr-line,#cbd5e1);stroke-width:1}"
-        ".hdr-title{fill:var(--svg-hdr-title,#0f172a);font:700 13px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".badge-bg{fill:var(--svg-badge-bg,#1d4ed8)}"
-        ".badge-txt{fill:var(--svg-badge-txt,#ffffff);font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".wire{stroke:var(--svg-wire,#334155);stroke-width:1.6;fill:none}"
-        ".rail{stroke:var(--svg-rail,#0f172a);stroke-width:3}"
-        ".sym{stroke:var(--svg-sym,#0f172a);stroke-width:2;fill:none}"
-        ".sym-accent{fill:var(--svg-sym-accent,#1d4ed8);font:700 12px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".var-lbl{fill:var(--svg-var-lbl,#0f172a);font:600 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".pin-lbl{fill:var(--svg-pin-lbl,#334155);font:500 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".box{fill:var(--svg-box,#ffffff);stroke:var(--svg-box-stroke,#475569);stroke-width:1.5}"
-        ".box-hdr{fill:var(--svg-box-hdr,#e2e8f0)}"
-        ".box-title{fill:var(--svg-box-title,#0f172a);font:700 11px ui-monospace,SFMono-Regular,Consolas,monospace}"
-        ".neg-dot{fill:var(--svg-neg-dot,#ffffff);stroke:var(--svg-sym,#0f172a);stroke-width:1.6}"
-        ".sep{stroke:var(--svg-sep,#94a3b8);stroke-width:1;stroke-dasharray:5,5}"
-        ".rung-lbl{fill:var(--svg-rung-lbl,#64748b);font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace}"
+        ".bg{fill:var(--svg-bg,#FFFFFF)}"
+        ".hdr-bg{fill:var(--svg-hdr-bg,#E8EDF3)}"
+        ".hdr-line{stroke:var(--svg-hdr-line,#CFD5DE);stroke-width:1}"
+        f".hdr-title{{fill:var(--svg-hdr-title,#1E242B);font:700 13px {_FONT_STACK}}}"
+        ".badge-bg{fill:var(--svg-badge-bg,#2563EB)}"
+        f".badge-txt{{fill:var(--svg-badge-txt,#FFFFFF);font:700 10px {_FONT_STACK}}}"
+        ".wire{stroke:var(--svg-wire,#525D6B);stroke-width:1.6;fill:none}"
+        ".rail{stroke:var(--svg-rail,#1E242B);stroke-width:2.5}"
+        ".sym{stroke:var(--svg-sym,#1E242B);stroke-width:2;fill:none}"
+        f".sym-accent{{fill:var(--svg-sym-accent,#2563EB);font:700 12px {_FONT_STACK}}}"
+        f".var-lbl{{fill:var(--svg-var-lbl,#1E242B);font:600 11.5px {_FONT_STACK}}}"
+        f".pin-lbl{{fill:var(--svg-pin-lbl,#525D6B);font:500 10.5px {_FONT_STACK}}}"
+        f".inst-lbl{{fill:var(--svg-inst-lbl,#525D6B);font:600 10.5px {_FONT_STACK}}}"
+        ".box{fill:var(--svg-box,#FFFFFF);stroke:var(--svg-box-stroke,#525D6B);stroke-width:1.5}"
+        ".box-hdr{fill:var(--svg-box-hdr,#E2E8F0)}"
+        f".box-title{{fill:var(--svg-box-title,#1E242B);font:700 11.5px {_FONT_STACK}}}"
+        ".neg-dot{fill:var(--svg-neg-dot,#FFFFFF);stroke:var(--svg-sym,#1E242B);stroke-width:1.6}"
+        ".sep{stroke:var(--svg-sep,#98A2B3);stroke-width:1;stroke-dasharray:5,5}"
+        f".rung-lbl{{fill:var(--svg-rung-lbl,#525D6B);font:600 10.5px {_FONT_STACK}}}"
     )
 
 
@@ -105,11 +109,13 @@ def _svg_open(width: int, height: int, css: str, title: str, badge: str) -> list
         f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         f"<defs><style><![CDATA[{css}]]></style></defs>",
         f'<rect class="bg" x="0" y="0" width="{width}" height="{height}" />',
+        '<g class="svg-hdr">',
         f'<rect class="hdr-bg" x="0" y="0" width="{width}" height="{_HEADER_H}" />',
         f'<line class="hdr-line" x1="0" y1="{_HEADER_H}" x2="{width}" y2="{_HEADER_H}" />',
         f'<text class="hdr-title" x="{_MARGIN_X}" y="27">{_esc(title)}</text>',
         f'<rect class="badge-bg" x="{badge_x}" y="12" width="{badge_w}" height="20" rx="3" />',
         f'<text class="badge-txt" x="{badge_x + badge_w / 2:.1f}" y="26" text-anchor="middle">{_esc(badge)}</text>',
+        '</g>',
     ]
 
 
@@ -530,7 +536,7 @@ def _lad_natural_width(net: ParsedNetwork) -> int:
 def compute_block_lad_width(
     networks: list[ParsedNetwork],
     *,
-    min_width: int = 760,
+    min_width: int = _MIN_LAD_WIDTH,
     outlier_cap: int = 1400,
 ) -> int:
     """Return the shared width for normal networks in a LAD block."""
@@ -543,7 +549,7 @@ def compute_block_lad_width(
     return max(min_width, max(normal_widths, default=min_width))
 
 
-def render_lad_svg(net: ParsedNetwork, theme: str = "light", min_width: int = 760) -> str:
+def render_lad_svg(net: ParsedNetwork, theme: str = "light", min_width: int = _MIN_LAD_WIDTH) -> str:
     """Render a graphical :class:`ParsedNetwork` as an IEC 61131-3 LAD SVG."""
     if not net.is_graphical or not net.rungs:
         return ""
@@ -572,7 +578,7 @@ def render_lad_svg(net: ParsedNetwork, theme: str = "light", min_width: int = 76
     svg_w = max(natural_width, min_width)
     right_rail_x = float(svg_w - _MARGIN_X - 8)
 
-    y_cursor = float(_HEADER_H + 18)
+    y_cursor = float(_HEADER_H + 14)
     band_positions: list[tuple[float, float, float, float]] = []
     for cond_box, out_boxes, ch, oh in rung_layouts:
         cond_above = cond_box.pin_y if cond_box is not None else 12.0
@@ -585,12 +591,12 @@ def render_lad_svg(net: ParsedNetwork, theme: str = "light", min_width: int = 76
         band_positions.append((y_cursor, bh, rail_above, rail_below))
         y_cursor += bh + _BAND_GAP
 
-    svg_h = max(140, int(round(y_cursor - _BAND_GAP + 22)))
+    svg_h = max(120, int(round(y_cursor - _BAND_GAP + 12)))
     parts = _svg_open(svg_w, svg_h, css, _net_header_title(net), "LAD")
 
     # Left & right power rails
-    rail_top = _HEADER_H + 12.0
-    rail_bot = svg_h - 14.0
+    rail_top = _HEADER_H + 10.0
+    rail_bot = svg_h - 10.0
     parts.append(f'  <line class="rail" x1="{left_rail_x:.1f}" y1="{rail_top:.1f}" x2="{left_rail_x:.1f}" y2="{rail_bot:.1f}" />')
     parts.append(f'  <line class="rail" x1="{right_rail_x:.1f}" y1="{rail_top:.1f}" x2="{right_rail_x:.1f}" y2="{rail_bot:.1f}" />')
 

@@ -9,6 +9,7 @@ from typing import Any
 
 from .graph import render_graph_sheet_svg
 from .linter import lint_project, summarize_lint
+from .logic_svg import render_block_logic_svgs
 from .project import CompiledBlock, S7Project
 from .symbols import SymbolTable
 from .xref import build_xref
@@ -278,7 +279,8 @@ def export_project(project: S7Project, out_dir: str | Path) -> ExportSummary:
     awl_files: list[Path] = []
     for block in project.blocks:
         out_file = awl_dir / f"{block.filename_stem}.awl"
-        out_file.write_text(render_block_awl(block, project.symbols), encoding="utf-8")
+        awl_text = render_block_awl(block, project.symbols)
+        out_file.write_text(awl_text, encoding="utf-8")
         awl_files.append(out_file)
         if block.s7_graph is not None:
             graph_dir = root / "graph"
@@ -289,6 +291,21 @@ def export_project(project: S7Project, out_dir: str | Path) -> ExportSummary:
             (graph_dir / f"{block.filename_stem}.svg").write_text(
                 block.s7_graph.to_svg(), encoding="utf-8"
             )
+        if block.disassembly and block.disassembly.instructions:
+            for net, lad_svg in render_block_logic_svgs(awl_text, mode="lad", theme="light"):
+                if net.is_graphical and lad_svg:
+                    lad_dir = root / "svg" / "lad"
+                    lad_dir.mkdir(parents=True, exist_ok=True)
+                    (lad_dir / f"{block.filename_stem}_nw{net.index:02d}.svg").write_text(
+                        lad_svg, encoding="utf-8"
+                    )
+            for net, fbd_svg in render_block_logic_svgs(awl_text, mode="fbd", theme="light"):
+                if net.is_graphical and fbd_svg:
+                    fbd_dir = root / "svg" / "fbd"
+                    fbd_dir.mkdir(parents=True, exist_ok=True)
+                    (fbd_dir / f"{block.filename_stem}_nw{net.index:02d}.svg").write_text(
+                        fbd_svg, encoding="utf-8"
+                    )
 
     if any(b.s7_graph is not None for b in project.blocks):
         graph_dir = root / "graph"

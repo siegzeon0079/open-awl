@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.23] - 2026-12-26
+
+### Changed
+- **ISA-101.01 Graphical Visualizer Parity (`A5.23`):** Standardized `logic_svg.py` and `html_dossier.py` `--svg-*` variables (Light `#FFFFFF` / Dark `#2D3540` canvas, `#FFFFFF` / `#252B33` box body, `#E2E8F0` / `#333C48` box header, `2.5px` rails, `11.5px` operand/title, `10.5px` pin/instance, `MIN_LAD_WIDTH = 960`, compact vertical rhythm, `<g class="svg-hdr">` cropped inline), replaced per-card `Copy SVG` + `Download SVG` with single `2×` HiDPI `Copy PNG` (`copySvgAsPng()`), updated `emitter.py` to export individual `svg/lad/*.svg` and `svg/fbd/*.svg`, and standardized `graph.py` SFC palette/loop routing to neutral slate with `#2563EB` reserved strictly for the Initial Step double border.
+
 ## [0.6.22] - 2026-12-26
 
 ### Changed

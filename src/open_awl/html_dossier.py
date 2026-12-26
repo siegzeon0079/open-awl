@@ -350,13 +350,14 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     --svg-rail: #CBD5E1;
     --svg-sym: #E2E6EC;
     --svg-sym-accent: #60A5FA;
-    --svg-var-lbl: #F8FAFC;
-    --svg-pin-lbl: #CBD5E1;
-    --svg-box: #2D3540;
-    --svg-box-stroke: #64748B;
-    --svg-box-hdr: #38414D;
-    --svg-box-title: #F8FAFC;
-    --svg-neg-dot: #1C2026;
+    --svg-var-lbl: #E2E6EC;
+    --svg-pin-lbl: #98A2B3;
+    --svg-inst-lbl: #93C5FD;
+    --svg-box: #252B33;
+    --svg-box-stroke: #98A2B3;
+    --svg-box-hdr: #333C48;
+    --svg-box-title: #E2E6EC;
+    --svg-neg-dot: #2D3540;
     --svg-sep: #475569;
     --svg-rung-lbl: #98A2B3;
   }}
@@ -744,9 +745,10 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   }}
   .logic-svg-wrap {{
     overflow-x: auto;
-    padding: 10px;
-    background: var(--code-bg);
+    padding: 8px 10px;
+    background: var(--bg-elevated);
   }}
+  .logic-svg-wrap svg .svg-hdr {{ display: none; }}
   .logic-svg-wrap svg.lad-svg {{ display: block; width: 100%; height: auto; }}
   .logic-svg-wrap svg.lad-svg.wide-svg {{ display: block; width: auto; min-width: 100%; max-width: none; height: auto; }}
   .logic-svg-wrap svg.fbd-svg {{ display: block; max-width: 100%; height: auto; }}
@@ -762,6 +764,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   [data-theme="dark"] .logic-svg-wrap svg .sym-accent {{ fill: var(--svg-sym-accent); }}
   [data-theme="dark"] .logic-svg-wrap svg .var-lbl {{ fill: var(--svg-var-lbl); }}
   [data-theme="dark"] .logic-svg-wrap svg .pin-lbl {{ fill: var(--svg-pin-lbl); }}
+  [data-theme="dark"] .logic-svg-wrap svg .inst-lbl {{ fill: var(--svg-inst-lbl); }}
   [data-theme="dark"] .logic-svg-wrap svg .box {{ fill: var(--svg-box); stroke: var(--svg-box-stroke); }}
   [data-theme="dark"] .logic-svg-wrap svg .box-hdr {{ fill: var(--svg-box-hdr); }}
   [data-theme="dark"] .logic-svg-wrap svg .box-title {{ fill: var(--svg-box-title); }}
@@ -1226,6 +1229,7 @@ const I18N = {{
     globalSearchPlaceholder: "Filter blocks, tags, rules...",
     copySvg: "Copy SVG",
     dlSvg: "Download SVG",
+    copyPng: "Copy PNG",
     graphSteps: "Steps",
     graphTransitions: "Transitions",
     graphBranches: "Branches",
@@ -1314,6 +1318,7 @@ const I18N = {{
     globalSearchPlaceholder: "Filtrar bloques, tags, reglas...",
     copySvg: "Copiar SVG",
     dlSvg: "Descargar SVG",
+    copyPng: "Copiar PNG",
     graphSteps: "Pasos",
     graphTransitions: "Transiciones",
     graphBranches: "Bifurcaciones",
@@ -1759,11 +1764,10 @@ function renderBlocks() {{
           '<div class="logic-card-head">' +
             '<strong>' + esc(nwLabel) + '</strong>' +
             '<div style="display:flex;gap:6px">' +
-              '<button type="button" class="btn logic-copy-svg" data-nidx="' + nIdx + '">' + esc(dMeta.copySvg) + '</button>' +
-              '<button type="button" class="btn primary logic-dl-svg" data-nidx="' + nIdx + '">' + esc(dMeta.dlSvg) + '</button>' +
+              '<button type="button" class="btn logic-copy-png" data-nidx="' + nIdx + '">' + esc(dMeta.copyPng) + '</button>' +
             '</div>' +
           '</div>' +
-          '<div class="logic-svg-wrap">' + svgStr + '</div>' +
+          '<div class="logic-svg-wrap">' + cropSvgHdr(svgStr) + '</div>' +
         '</div>';
       }}
       const reason = net.unsupportedReason ? (" · " + net.unsupportedReason) : "";
@@ -1775,23 +1779,13 @@ function renderBlocks() {{
         '<pre class="code" style="max-height:280px">' + highlightCode(net.rawAwl || "") + '</pre>' +
       '</div>';
     }}).join("");
-    logicPanel.querySelectorAll(".logic-copy-svg").forEach(btn => {{
+    logicPanel.querySelectorAll(".logic-copy-png").forEach(btn => {{
       btn.addEventListener("click", () => {{
         const net = active.logicNetworks[Number(btn.dataset.nidx)];
         if (!net) return;
         const svgStr = mode === "fbd" ? (net.fbdSvg || "") : (net.ladSvg || "");
-        navigator.clipboard?.writeText(svgStr);
-        btn.textContent = dMeta.copied;
-        setTimeout(() => {{ btn.textContent = dMeta.copySvg; }}, 1200);
-      }});
-    }});
-    logicPanel.querySelectorAll(".logic-dl-svg").forEach(btn => {{
-      btn.addEventListener("click", () => {{
-        const net = active.logicNetworks[Number(btn.dataset.nidx)];
-        if (!net) return;
-        const svgStr = mode === "fbd" ? (net.fbdSvg || "") : (net.ladSvg || "");
-        const fname = stem + "_nw" + String(net.index).padStart(2, "0") + "_" + mode + ".svg";
-        downloadText(fname, svgStr, "image/svg+xml;charset=utf-8");
+        const fname = stem + "_nw" + String(net.index).padStart(2, "0") + "_" + mode + ".png";
+        copySvgAsPng(svgStr, btn, fname, dMeta.copyPng, dMeta.copied);
       }});
     }});
   }} else {{
@@ -1802,6 +1796,70 @@ function renderBlocks() {{
     document.getElementById("runtime-code-view").innerHTML = "";
     codeViewEl.innerHTML = highlightCode(active.code);
   }}
+}}
+
+function cropSvgHdr(svgStr) {{
+  return String(svgStr || "").replace(
+    /viewBox="0 0 (\\d+(?:\\.\\d+)?) (\\d+(?:\\.\\d+)?)"/,
+    (_, w, h) => {{
+      const nh = Math.max(40, Number(h) - 44);
+      return 'viewBox="0 44 ' + w + ' ' + nh + '"';
+    }}
+  );
+}}
+
+function copySvgAsPng(svgStr, btn, filename, idleLabel, copiedLabel) {{
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const bgFill = isDark ? "#2D3540" : "#FFFFFF";
+  const rootStyle = getComputedStyle(document.documentElement);
+  const resolved = String(svgStr || "").replace(/var\\((--svg-[a-z-]+)\\s*,\\s*([^)]+)\\)/g, (_, name, fb) => {{
+    const val = rootStyle.getPropertyValue(name).trim();
+    return val || fb.trim();
+  }});
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(resolved, "image/svg+xml");
+  const svgEl = doc.documentElement;
+  if (!svgEl || svgEl.tagName.toLowerCase() !== "svg") return;
+  const vb = (svgEl.getAttribute("viewBox") || "").split(/\\s+/).map(Number);
+  const w = Number(svgEl.getAttribute("width")) || (vb.length === 4 ? vb[2] : 960);
+  const h = Number(svgEl.getAttribute("height")) || (vb.length === 4 ? vb[3] : 200);
+  svgEl.setAttribute("width", String(w));
+  svgEl.setAttribute("height", String(h));
+  svgEl.querySelectorAll(".svg-hdr").forEach(g => g.removeAttribute("style"));
+  const serialized = new XMLSerializer().serializeToString(svgEl);
+  const blob = new Blob([serialized], {{ type: "image/svg+xml;charset=utf-8" }});
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {{
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(w * scale);
+    canvas.height = Math.ceil(h * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = bgFill;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(async (pngBlob) => {{
+      if (!pngBlob) return;
+      try {{
+        if (navigator.clipboard && window.ClipboardItem) {{
+          await navigator.clipboard.write([new ClipboardItem({{ "image/png": pngBlob }})]);
+          btn.textContent = copiedLabel;
+          setTimeout(() => {{ btn.textContent = idleLabel; }}, 1200);
+          return;
+        }}
+      }} catch (e) {{}}
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(pngBlob);
+      a.download = filename || "diagram.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }}, "image/png");
+  }};
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
 }}
 
 function renderGraphTab() {{
@@ -1852,8 +1910,7 @@ function renderGraphTab() {{
         (g.transitions || []).length + ' ' + esc(d.graphTransitions) + ' · ' +
         (chainsCount + branchesCount) + ' ' + esc(d.graphBranches) + '</span></div>' +
         '<div style="display:flex;gap:6px">' +
-          '<button type="button" class="btn graph-copy-svg" data-bid="' + esc(b.id) + '">' + esc(d.copySvg) + '</button>' +
-          '<button type="button" class="btn primary graph-dl-svg" data-bid="' + esc(b.id) + '">' + esc(d.dlSvg) + '</button>' +
+          '<button type="button" class="btn graph-copy-png" data-bid="' + esc(b.id) + '">' + esc(d.copyPng) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="graph-svg-wrap">' + b.s7GraphSvg + '</div>' +
@@ -1863,20 +1920,11 @@ function renderGraphTab() {{
       '</details>' +
     '</div>';
   }}).join("");
-  container.querySelectorAll(".graph-copy-svg").forEach(btn => {{
+  container.querySelectorAll(".graph-copy-png").forEach(btn => {{
     btn.addEventListener("click", () => {{
       const blk = DATA.blocks.find(x => x.id === btn.dataset.bid);
       if (!blk) return;
-      navigator.clipboard?.writeText(blk.s7GraphSvg);
-      btn.textContent = d.copied;
-      setTimeout(() => {{ btn.textContent = d.copySvg; }}, 1200);
-    }});
-  }});
-  container.querySelectorAll(".graph-dl-svg").forEach(btn => {{
-    btn.addEventListener("click", () => {{
-      const blk = DATA.blocks.find(x => x.id === btn.dataset.bid);
-      if (!blk) return;
-      downloadText((blk.stem || blk.id) + ".svg", blk.s7GraphSvg, "image/svg+xml;charset=utf-8");
+      copySvgAsPng(blk.s7GraphSvg, btn, (blk.stem || blk.id) + ".png", d.copyPng, d.copied);
     }});
   }});
 }}
