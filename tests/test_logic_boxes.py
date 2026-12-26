@@ -312,7 +312,7 @@ def test_plcopen_xml_export_with_new_boxes() -> None:
     p_els = root.findall(f".//{{{TC6_NS}}}ST/{{{XHTML_NS}}}p")
     assert len(p_els) == 1
     st_body = p_els[0].text or ""
-    assert "IF I 0.0 THEN" in st_body
-    assert "MW 14 := MW 10 + MW 12;" in st_body
-    assert "MD 20 := INT_TO_DINT(MW 14);" in st_body
+    assert "IF %IX0.0 THEN" in st_body
+    assert "%MW14 := %MW10 + %MW12;" in st_body
+    assert "%MD20 := INT_TO_DINT(%MW14);" in st_body
 

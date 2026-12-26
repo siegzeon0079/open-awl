@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.12] - 2026-12-25
+
+### Changed
+- **OpenPLC / Beremiz-Ready PLCopen TC6 XML Export (`A5.15`):** Updated `export_plcopen_xml()` in `open_awl.plcopen` to emit a valid `<configuration name="Config0"><resource name="Res0"><task name="MainTask" priority="0" interval="T#20ms"><pouInstance name="Inst0" typeName="..."/></task></resource></configuration>` entry point, normalize STEP 7 addresses in `<globalVars>` and inline `<ST>` bodies to strict IEC 61131-3 format (`%IX`/`%QX`/`%MX`/`%IB`/`%IW`/`%ID`/`%QB`/`%QW`/`%QD`/`%MB`/`%MW`/`%MD`), filter out block-table `SYMLIST` entries (`OB`/`FB`/`FC`/`DB`/`SFC`/`SFB`/`UDT`/`VAT`), sanitize `<pou name="...">` identifiers while preserving original labels in `<documentation>`, populate `<interface>` sections (`inputVars`/`outputVars`/`inOutVars`/`localVars`/`tempVars`) from `block.interface`, and export S7-GRAPH blocks as IEC 61131-3 `CASE _step OF ... END_CASE;` ST state machines.
+
 ## [0.6.11] - 2026-12-25
 
 ### Fixed
