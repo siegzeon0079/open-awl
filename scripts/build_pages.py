@@ -357,22 +357,24 @@ _INDEX_HTML = """<!DOCTYPE html>
   .brand a { color: var(--accent-active); font-size: 12px; font-weight: 600; text-decoration: none; }
   .brand a:hover { text-decoration: underline; }
   .privacy-pill {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
-    padding: 4px 10px;
-    border: 1px solid var(--accent-info);
-    background: var(--accent-info-bg);
-    color: var(--accent-info);
+    padding: 3px 10px;
     border-radius: 4px;
+    box-shadow: none;
+    background: #E0F2FE;
+    color: #0369A1;
+    border: 1px solid #7DD3FC;
+    white-space: nowrap;
   }
   [data-theme="dark"] .privacy-pill {
     background: #172554;
-    color: #93c5fd;
-    border-color: #1d4ed8;
+    color: #93C5FD;
+    border: 1px solid #1D4ED8;
   }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .toolbar { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
   .btn {
-    padding: 6px 11px;
+    padding: 4px 9px;
     font-size: 12px;
     font-weight: 600;
     background: var(--bg-elevated);
@@ -381,14 +383,68 @@ _INDEX_HTML = """<!DOCTYPE html>
     border-radius: 4px;
     cursor: pointer;
     text-decoration: none;
+    white-space: nowrap;
   }
   .btn:hover:not(:disabled) { border-color: var(--accent-active); }
   .btn.active { border-color: var(--accent-active); background: var(--accent-active-bg); }
   .btn.primary { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .pill-group { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-  .pill-group .btn { border: 0; border-radius: 0; padding: 5px 9px; font-size: 12px; }
+  .pill-group {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .pill-group .btn {
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border: 0;
+    border-radius: 0;
+  }
   .pill-group .btn + .btn { border-left: 1px solid var(--border); }
+  .pill-group .btn.active {
+    background: #2563EB;
+    color: #FFFFFF;
+  }
+  .demo-btn {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .demo-btn:hover { border-color: var(--accent-active); }
+  .demo-btn.active {
+    background: #DBEAFE;
+    color: #1D4ED8;
+    border: 1px solid #2563EB;
+  }
+  [data-theme="dark"] .demo-btn.active {
+    background: rgba(37, 99, 235, 0.28);
+    color: #93C5FD;
+    border: 1px solid #3B82F6;
+  }
+  .export-btn {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .export-btn:hover:not(:disabled) { border-color: var(--accent-active); }
+  .export-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .subbar {
     padding: 6px 14px;
     min-height: 44px;
@@ -491,6 +547,7 @@ _INDEX_HTML = """<!DOCTYPE html>
     font-size: 10.5px;
     line-height: 1.3;
     white-space: nowrap;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--ink-secondary);
@@ -512,7 +569,10 @@ _INDEX_HTML = """<!DOCTYPE html>
       <button type="button" class="btn active" id="btn-layout-classic" data-layout-btn="classic" data-i18n="layoutClassic">Classic</button>
       <button type="button" class="btn" id="btn-layout-compact" data-layout-btn="compact" data-i18n="layoutCompact">Compact</button>
     </div>
-    <button type="button" class="btn" id="btn-lang">EN / ES</button>
+    <div class="pill-group" id="btn-lang" role="group" aria-label="Language">
+      <button type="button" class="btn active" id="btn-lang-en" data-lang-btn="en">EN</button>
+      <button type="button" class="btn" id="btn-lang-es" data-lang-btn="es">ES</button>
+    </div>
     <button type="button" class="btn" id="btn-theme" data-i18n="toggleTheme">Toggle Theme</button>
   </div>
 </header>
@@ -520,21 +580,21 @@ _INDEX_HTML = """<!DOCTYPE html>
 <div class="subbar">
   <div class="demo-group">
     <span data-i18n="demosLabel">Instant Demos:</span>
-    <button type="button" class="btn active" id="demo-traffic" data-demo="demos/traffic_light_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoTraffic">Traffic Light</button>
-    <button type="button" class="btn" id="demo-conveyor" data-demo="demos/conveyor_fb_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoConveyor">Conveyor FB</button>
-    <button type="button" class="btn" id="demo-graph" data-demo="demos/s7graph_sequencer_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoGraph">S7-GRAPH SFC</button>
+    <button type="button" class="demo-btn active" id="demo-traffic" data-demo="demos/traffic_light_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoTraffic">Traffic Light</button>
+    <button type="button" class="demo-btn" id="demo-conveyor" data-demo="demos/conveyor_fb_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoConveyor">Conveyor FB</button>
+    <button type="button" class="demo-btn" id="demo-graph" data-demo="demos/s7graph_sequencer_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoGraph">S7-GRAPH SFC</button>
   </div>
   <div class="drop-zone" id="dropzone">
     <input type="file" id="file-input" accept=".zip" hidden />
     <span data-i18n="dropTitle">Drop a Classic STEP 7 .zip archive here, or click to select</span>
   </div>
   <div class="toolbar">
-    <button type="button" class="btn" id="dl-html" disabled>dossier.html</button>
-    <button type="button" class="btn" id="dl-graph-svg" disabled>graph_all.svg</button>
-    <button type="button" class="btn" id="dl-sarif" disabled>lint.sarif</button>
-    <button type="button" class="btn" id="dl-plcopen" disabled>plcopen.xml</button>
-    <button type="button" class="btn" id="dl-sysmac-zip" disabled>sysmac_migration.zip</button>
-    <button type="button" class="btn" id="btn-bundle" disabled>export.zip</button>
+    <button type="button" class="export-btn" id="dl-html" disabled>dossier.html</button>
+    <button type="button" class="export-btn" id="dl-graph-svg" disabled>graph_all.svg</button>
+    <button type="button" class="export-btn" id="dl-sarif" disabled>lint.sarif</button>
+    <button type="button" class="export-btn" id="dl-plcopen" disabled>plcopen.xml</button>
+    <button type="button" class="export-btn" id="dl-sysmac-zip" disabled>sysmac_migration.zip</button>
+    <button type="button" class="export-btn" id="btn-bundle" disabled>export.zip</button>
   </div>
 </div>
 
@@ -634,7 +694,9 @@ function applyUi() {
     const k = el.getAttribute("data-i18n");
     if (d[k]) el.textContent = d[k];
   });
-  document.getElementById("btn-lang").textContent = lang === "es" ? "ES / EN" : "EN / ES";
+  document.querySelectorAll("[data-lang-btn]").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-lang-btn") === lang);
+  });
   const statusEl = document.getElementById("status");
   const activeDemo = document.querySelector("[data-demo].active");
   if (statusEl && activeDemo && !statusEl.dataset.custom) {
@@ -758,10 +820,13 @@ json.dumps({
   statusEl.textContent = I18N[lang].ready + " — " + lastProjectName;
 }
 
-document.getElementById("btn-lang").addEventListener("click", () => {
-  lang = lang === "en" ? "es" : "en";
-  localStorage.setItem("open-awl-lang", lang);
-  applyUi();
+document.querySelectorAll("[data-lang-btn]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const next = btn.getAttribute("data-lang-btn");
+    lang = next === "es" ? "es" : "en";
+    localStorage.setItem("open-awl-lang", lang);
+    applyUi();
+  });
 });
 document.getElementById("btn-theme").addEventListener("click", () => {
   theme = theme === "dark" ? "light" : "dark";

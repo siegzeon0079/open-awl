@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.15] - 2026-12-25
+
+### Changed
+- **Canonical Header Toggles, Pills, KPI Indicators & ISA-101.01 Typography (`A5.17`):**
+  - Upgraded `EN / ES` in `scripts/build_pages.py` to a grouped 2-segment **`EN | ES`** toggle matching **`Classic | Compact`** (`#2563EB` / `#FFFFFF` active in Light & Dark modes, idle `var(--bg-elevated)` / `var(--ink-primary)`).
+  - Aligned `.privacy-pill` (`12px`, `#E0F2FE`/`#0369A1`/`#7DD3FC` light, `#172554`/`#93C5FD`/`#1D4ED8` dark), `.demo-btn`, and `.export-btn` styling, and ensured `footer` has `max-width: 100%; overflow: hidden; text-overflow: ellipsis;`.
+  - Applied the ISA-101.01 desktop typography scale (body `14px`/`1.5`, sidebar nav & tables `13px`, pills/controls `12px`, KPI values & `h2` `16px`, `h1` `20px`, monospace code `13px`) and uniform `26px` KPI/severity indicator pills (Dark `#FCA5A5`, `#FCD34D`, `#93C5FD`) in `src/open_awl/html_dossier.py`.
+
 ## [0.6.14] - 2026-12-25
 
 ### Fixed

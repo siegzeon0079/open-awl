@@ -414,5 +414,18 @@ def test_compact_sidebar_layout_mode_and_pages_toggle(synthetic_s7p_zip: Path, t
     assert "overflow: hidden;" in index_txt
     assert "postMessage({ lang, theme, layout }, \"*\")" in index_txt
     assert '[data-layout="compact"] .subbar {' in index_txt
+    assert 'id="btn-lang-en"' in index_txt
+    assert 'id="btn-lang-es"' in index_txt
+    assert ".pill-group .btn.active" in index_txt
+    assert "#2563EB" in index_txt
+    assert "#FFFFFF" in index_txt
+    assert "font-size: 12px;" in index_txt
+    assert "#7DD3FC" in index_txt
+    assert "#172554" in index_txt
+    assert "#93C5FD" in index_txt
+    assert "height: 26px;" in doc
+    assert "#FCA5A5" in doc
+    assert "#FCD34D" in doc
+    assert "#93C5FD" in doc
 
 

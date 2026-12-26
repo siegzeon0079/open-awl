@@ -361,11 +361,11 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   * {{ box-sizing: border-box; }}
   body {{
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
-    line-height: 1.45;
+    line-height: 1.5;
   }}
   header.topbar {{
     position: sticky;
@@ -420,7 +420,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     height: auto;
   }}
   .brand {{ display: flex; flex-direction: column; gap: 2px; }}
-  .brand h1 {{ margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }}
+  .brand h1 {{ margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.01em; }}
   .brand .meta {{ font-size: 12px; color: var(--ink-secondary); }}
   .controls {{ display: flex; gap: 8px; align-items: center; }}
   button.btn {{
@@ -443,17 +443,31 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     align-items: center;
   }}
   .kpi {{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px;
     font-size: 12px;
     font-weight: 600;
-    padding: 4px 10px;
-    border: 1px solid var(--border);
-    background: var(--bg-elevated);
+    border: 1px solid #CFD5DE;
+    background: #FFFFFF;
     border-radius: 4px;
-    color: var(--ink-primary);
+    color: #1E242B;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }}
-  .kpi.sev-error {{ border-color: var(--accent-error); background: var(--accent-error-bg); color: var(--accent-error); }}
-  .kpi.sev-warn {{ border-color: var(--accent-warn); background: var(--accent-warn-bg); color: var(--accent-warn); }}
-  .kpi.sev-info {{ border-color: var(--accent-info); background: var(--accent-info-bg); color: var(--accent-info); }}
+  [data-theme="dark"] .kpi {{
+    background: #2D3540;
+    border-color: #38414D;
+    color: #E2E6EC;
+  }}
+  .kpi.sev-error {{ background: #FEE2E2; border-color: #DC2626; color: #B91C1C; }}
+  [data-theme="dark"] .kpi.sev-error {{ background: rgba(220, 38, 38, 0.22); border-color: #EF4444; color: #FCA5A5; }}
+  .kpi.sev-warn {{ background: #FEF3C7; border-color: #D97706; color: #B45309; }}
+  [data-theme="dark"] .kpi.sev-warn {{ background: rgba(217, 119, 6, 0.22); border-color: #F59E0B; color: #FCD34D; }}
+  .kpi.sev-info {{ background: #E0F2FE; border-color: #0369A1; color: #0369A1; }}
+  [data-theme="dark"] .kpi.sev-info {{ background: rgba(3, 105, 161, 0.24); border-color: #38BDF8; color: #93C5FD; }}
   .tabs {{
     display: flex;
     flex-wrap: wrap;
@@ -549,8 +563,8 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     padding: 12px;
     background: var(--code-bg);
     overflow: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12.5px;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
     line-height: 1.5;
     max-height: 620px;
     white-space: pre;
@@ -698,15 +712,15 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     flex-direction: column;
     gap: 14px;
   }}
-  .compact-brand-title {{ font-weight: 700; font-size: 15px; color: var(--ink-primary); }}
-  .compact-brand-sub {{ font-size: 11.5px; color: var(--ink-secondary); }}
+  .compact-brand-title {{ font-weight: 700; font-size: 16px; color: var(--ink-primary); }}
+  .compact-brand-sub {{ font-size: 12px; color: var(--ink-secondary); }}
   .compact-nav {{ display: flex; flex-direction: column; gap: 2px; }}
   .compact-nav a {{
     color: var(--ink-primary);
     text-decoration: none;
     padding: 6px 10px;
     border-radius: 5px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
   }}
   .compact-nav a:hover {{ background: var(--bg-canvas); color: var(--accent-active); }}
@@ -745,10 +759,11 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     color: var(--ink-secondary);
   }}
   .kpi-card-value {{
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     margin-top: 3px;
     color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
     word-break: break-word;
   }}
   .compact-section {{
@@ -760,7 +775,8 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
   }}
   .compact-section h2 {{
     margin: 0 0 12px;
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 700;
     color: var(--ink-primary);
     border-bottom: 1px solid var(--border);
     padding-bottom: 6px;
