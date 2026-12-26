@@ -104,6 +104,8 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert (site / "demos" / "traffic_light_demo.html").exists()
     assert (site / "demos" / "conveyor_fb_demo.html").exists()
     assert (site / "demos" / "s7graph_sequencer_demo.html").exists()
+    assert (site / "demos" / "s7300_station_demo.html").exists()
+    assert (site / "demos" / "analog_tank_fbd_demo.html").exists()
 
     index_txt = (site / "index.html").read_text(encoding="utf-8")
     assert "pyodide" in index_txt.lower()
@@ -121,6 +123,14 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert re.search(r'data-demo="demos/traffic_light_demo\.html\?v=[0-9a-f]{8}"', index_txt)
     assert re.search(r'data-demo="demos/conveyor_fb_demo\.html\?v=[0-9a-f]{8}"', index_txt)
     assert re.search(r'data-demo="demos/s7graph_sequencer_demo\.html\?v=[0-9a-f]{8}"', index_txt)
+    assert re.search(r'data-demo="demos/s7300_station_demo\.html\?v=[0-9a-f]{8}"', index_txt)
+    assert re.search(r'data-demo="demos/analog_tank_fbd_demo\.html\?v=[0-9a-f]{8}"', index_txt)
+    assert 'id="demo-s7300"' in index_txt
+    assert 'id="demo-tank"' in index_txt
+    assert "S7-300 Station (HW + Lint)" in index_txt
+    assert "Estación S7-300 (HW + Lint)" in index_txt
+    assert "Analog Tank (FBD / Math)" in index_txt
+    assert "Tanque Analógico (FBD / Math)" in index_txt
     assert re.search(r'<iframe id="viewer" src="demos/traffic_light_demo\.html\?v=[0-9a-f]{8}"', index_txt)
     assert "btn-toggle-diff" in index_txt
     assert "diff-panel" in index_txt
@@ -141,6 +151,21 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
 
     graph_demo = (site / "demos" / "s7graph_sequencer_demo.html").read_text(encoding="utf-8")
     assert '"defaultTab": "graph"' in graph_demo
+
+    s7300_demo = (site / "demos" / "s7300_station_demo.html").read_text(encoding="utf-8")
+    assert "6ES7 315-2EH14-0AB0" in s7300_demo
+    assert "6GK7 343-1EX30-0XE0" in s7300_demo
+    assert "6ES7 321-1BL00-0AA0" in s7300_demo
+    assert "6ES7 322-1BL00-0AA0" in s7300_demo
+    assert "6AV6 642-0AA11-0AX1" in s7300_demo
+    assert "OA001" in s7300_demo
+    assert "OA002" in s7300_demo
+
+    tank_demo = (site / "demos" / "analog_tank_fbd_demo.html").read_text(encoding="utf-8")
+    assert "AnalogTankFBD_Demo" in tank_demo
+    assert "SUB_R" in tank_demo
+    assert "MUL_R" in tank_demo
+    assert "ADD_R" in tank_demo
 
     with zipfile.ZipFile(site / "open_awl.zip", "r") as zf:
         names = set(zf.namelist())

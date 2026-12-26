@@ -53,4 +53,5 @@
 - [x] **Patch `v0.9.2`** — Fixed real-archive hardware extraction (`hOmSave7/*.s7h`, `sdb/*.pg`, skip `.umf`/`s7hmetadata.umf`, filter `"xx"` wildcard MLFB masks) with unit tests.
 - [x] **Patch `v0.9.3`** — Fixed doubled `Hardware (N) (0)` tab count label in `html_dossier.py` (`renderTabCounts` + `applyLanguage`) with regression test.
 - [x] **Milestone `v0.10.0`** — Replaced Pages demo/export button strips with unified ISA-101 `#demo-select` & `#export-select` dropdowns (`.shell-select`) and synced `docs/design_guidelines.md`.
+- [x] **Milestone `v0.11.0`** — Expanded built-in instant demo library from 3 to 5 clean-room MIT synthetic demos (`S7-300 Station (HW + Lint)` and `Analog Tank (FBD / Math)`) with full EN/ES labels and test coverage.
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-26
+
+### Added
+- **Expanded Built-In Instant Demo Library (`scripts/build_pages.py`):** Expanded the `DEMOS` dropdown from 3 to 5 clean-room MIT synthetic demos by adding:
+  - **S7-300 Station (HW + Lint)** (`demos/s7300_station_demo.html`): Populates Section 3g Hardware (`6ES7 315-2EH14-0AB0`, `6GK7 343-1EX30-0XE0`, `6ES7 321-1BL00-0AA0`, `6ES7 322-1BL00-0AA0`, `6AV6 642-0AA11-0AX1`) and triggers multi-severity lint diagnostics (`OA001`–`OA005`).
+  - **Analog Tank (FBD / Math)** (`demos/analog_tank_fbd_demo.html`): Showcases `SUB_R`, `MUL_R`, `ADD_R`, comparators, `TON` (`SD`), `CTU` (`CU`), DB scaling parameters, and clean LAD/FBD/ST/AWL rendering.
+- Updated `tests/test_dossier_and_pages.py` to verify all 5 demo HTML files, `#demo-select` options, Hardware inventory entries, lint findings, and FBD/Math blocks.
+
 ## [0.10.0] - 2026-12-26
 
 ### Changed

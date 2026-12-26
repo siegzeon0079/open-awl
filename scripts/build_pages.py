@@ -14,9 +14,10 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from open_awl.graph import parse_s7_graph
+from open_awl.hardware import HardwareDevice
 from open_awl.html_dossier import render_html_dossier
 from open_awl.interface import parse_interface_text
-from open_awl.mc7 import disassemble
+from open_awl.mc7 import DisassemblyResult, Instruction, disassemble
 from open_awl.project import CompiledBlock, S7Project, VerbatimSource
 from open_awl.symbols import SymbolEntry, SymbolTable
 
@@ -282,6 +283,299 @@ END_VAR
         source_path="synthetic://s7graph_sequencer_demo",
         symbols=symbols,
         blocks=[fb1],
+    )
+
+
+def _build_s7300_station_demo() -> S7Project:
+    symbols = SymbolTable()
+    for sym, addr, dtype, cmt in [
+        ("Auto_Start", "I 0.0", "BOOL", "Station auto start pushbutton"),
+        ("Guard_OK", "I 0.1", "BOOL", "Safety gate closed switch"),
+        ("Fault_In", "I 0.2", "BOOL", "Overload relay input"),
+        ("Pump_Run", "Q 0.0", "BOOL", "Main hydraulic pump contactor"),
+        ("Horn_Out", "Q 0.1", "BOOL", "Audible warning beacon"),
+        ("Alarm_Latch", "M 20.0", "BOOL", "Latched station fault flag"),
+        ("Spare_Flag", "M 20.7", "BOOL", "Unreferenced spare marker"),
+        ("Station_Main", "OB 1", "OB 1", "Main cyclic organization block"),
+        ("Pump_Ctrl", "FC 10", "FC 10", "Primary pump start logic"),
+        ("Safety_Override", "FC 11", "FC 11", "Secondary pump & alarm handler"),
+        ("Valve_Driver", "FB 10", "FB 10", "Reusable valve actuation FB"),
+        ("Valve_Inst_DB", "DB 20", "DB 20", "Shared valve instance DB"),
+    ]:
+        symbols.add(SymbolEntry(symbol=sym, address=addr, data_type=dtype, comment=cmt))
+
+    hardware = [
+        HardwareDevice(
+            name="CPU_315_2PNDP",
+            model="6ES7 315-2EH14-0AB0",
+            category="CPU",
+            location="Rack 0 / Slot 2",
+            details="CPU 315-2 PN/DP (PROFINET + PROFIBUS)",
+            source="SDB",
+        ),
+        HardwareDevice(
+            name="CP_343_1_Lean",
+            model="6GK7 343-1EX30-0XE0",
+            category="CP",
+            location="Rack 0 / Slot 4",
+            details="CP 343-1 Lean Industrial Ethernet",
+            source="SDB",
+        ),
+        HardwareDevice(
+            name="DI32xDC24V",
+            model="6ES7 321-1BL00-0AA0",
+            category="I/O",
+            location="Rack 0 / Slot 5",
+            details="SM 321 Digital Input 32xDC24V (I 0.0..I 3.7)",
+            source="SDB",
+        ),
+        HardwareDevice(
+            name="DO32xDC24V",
+            model="6ES7 322-1BL00-0AA0",
+            category="I/O",
+            location="Rack 0 / Slot 6",
+            details="SM 322 Digital Output 32xDC24V (Q 0.0..Q 3.7)",
+            source="SDB",
+        ),
+        HardwareDevice(
+            name="TP177B_HMI",
+            model="6AV6 642-0AA11-0AX1",
+            category="HMI",
+            location="PROFINET / Node 3",
+            details="SIMATIC TP177B 6-inch Color PN/DP",
+            source="SDB",
+        ),
+    ]
+
+    # OB 1: calls FC 10, FC 11, and intentionally reuses DB 20 across two FB 10 calls (OA003 WARNING)
+    ob1_ins = [
+        Instruction(offset=0, raw=b"\x3D\x0A", mnemonic="CALL", operand="FC 10"),
+        Instruction(offset=2, raw=b"\x3D\x0B", mnemonic="CALL", operand="FC 11"),
+        Instruction(offset=4, raw=b"\x70\x0A", mnemonic="CALL", operand="FB 10, DB 20"),
+        Instruction(offset=6, raw=b"\x70\x0A", mnemonic="CALL", operand="FB 10, DB 20"),
+        Instruction(offset=8, raw=b"\x65\x00", mnemonic="BE"),
+    ]
+    ob1 = CompiledBlock(
+        block_type="OB",
+        block_number=1,
+        title="Station Main Cycle",
+        author="open-awl",
+        family="DEMO",
+        language="STL",
+        disassembly=DisassemblyResult(instructions=ob1_ins, decoded_count=len(ob1_ins), unknown_count=0),
+        network_lengths=[4, 6],
+        network_comments=["Call station control FCs", "Call valve driver instances"],
+    )
+
+    # FC 10: writes Q 0.0 (first coil write) and sets M 20.0 without matching Reset (OA002 WARNING)
+    fc10_ins = [
+        Instruction(offset=0, raw=b"\xC0\x00", mnemonic="A", operand="I 0.0"),
+        Instruction(offset=2, raw=b"\xC1\x00", mnemonic="A", operand="I 0.1"),
+        Instruction(offset=4, raw=b"\xC8\x00", mnemonic="=", operand="Q 0.0"),
+        Instruction(offset=6, raw=b"\xC2\x00", mnemonic="A", operand="I 0.2"),
+        Instruction(offset=8, raw=b"\x90\x14", mnemonic="S", operand="M 20.0"),
+        Instruction(offset=10, raw=b"\x65\x00", mnemonic="BE"),
+    ]
+    fc10 = CompiledBlock(
+        block_type="FC",
+        block_number=10,
+        title="Pump Control",
+        author="open-awl",
+        family="DEMO",
+        language="LAD",
+        disassembly=DisassemblyResult(instructions=fc10_ins, decoded_count=len(fc10_ins), unknown_count=0),
+        interface=parse_interface_text(
+            "VAR_INPUT\n  Enable : BOOL ;\nEND_VAR\nVAR_TEMP\n  UnusedTmp : INT ;\nEND_VAR\n"
+        ),
+        network_lengths=[6, 6],
+        network_comments=["Drive hydraulic pump", "Latch station fault"],
+    )
+
+    # FC 11: duplicate '=' coil write to Q 0.0 (OA001 ERROR) + 1 unknown opcode (OA004 INFO)
+    fc11_ins = [
+        Instruction(offset=0, raw=b"\xC1\x00", mnemonic="A", operand="I 0.1"),
+        Instruction(offset=2, raw=b"\xC8\x00", mnemonic="=", operand="Q 0.0"),
+        Instruction(offset=4, raw=b"\x80\x14", mnemonic="A", operand="M 20.0"),
+        Instruction(offset=6, raw=b"\xC9\x00", mnemonic="=", operand="Q 0.1"),
+        Instruction(offset=8, raw=b"\xDE\xAD", mnemonic="UNKNOWN", known=False),
+        Instruction(offset=10, raw=b"\x65\x00", mnemonic="BE"),
+    ]
+    fc11 = CompiledBlock(
+        block_type="FC",
+        block_number=11,
+        title="Safety Override & Alarm",
+        author="open-awl",
+        family="DEMO",
+        language="STL",
+        disassembly=DisassemblyResult(instructions=fc11_ins, decoded_count=5, unknown_count=1),
+        network_lengths=[4, 8],
+        network_comments=["Duplicate pump coil write (lint demo)", "Alarm horn & legacy opcode"],
+    )
+
+    fb10_ins = [
+        Instruction(offset=0, raw=b"\xC0\x00", mnemonic="A", operand="I 0.0"),
+        Instruction(offset=2, raw=b"\xC9\x00", mnemonic="=", operand="Q 0.1"),
+        Instruction(offset=4, raw=b"\x65\x00", mnemonic="BE"),
+    ]
+    fb10 = CompiledBlock(
+        block_type="FB",
+        block_number=10,
+        title="Valve Driver FB",
+        author="open-awl",
+        family="DEMO",
+        language="LAD",
+        disassembly=DisassemblyResult(instructions=fb10_ins, decoded_count=len(fb10_ins), unknown_count=0),
+        interface=parse_interface_text(
+            "VAR_INPUT\n  CmdOpen : BOOL ;\nEND_VAR\nVAR_OUTPUT\n  ValveOut : BOOL ;\nEND_VAR\n"
+        ),
+        network_lengths=[6],
+        network_comments=["Drive output solenoid"],
+    )
+
+    db20 = CompiledBlock(
+        block_type="DB",
+        block_number=20,
+        title="Valve Instance DB",
+        language="DB",
+        parent_fb=10,
+    )
+
+    scl_mode = VerbatimSource(
+        filename="station_mode.SCL",
+        relative_path="s7asrcom/00000001/station_mode.SCL",
+        extension=".scl",
+        content=(
+            "FUNCTION FC12 : INT\n"
+            "VAR_INPUT\n"
+            "  ModeSel : INT;\n"
+            "END_VAR\n"
+            "BEGIN\n"
+            "  CASE ModeSel OF\n"
+            "    1: FC12 := 10;\n"
+            "    2: FC12 := 20;\n"
+            "  END_CASE;\n"
+            "END_FUNCTION\n"
+        ),
+    )
+
+    return S7Project(
+        name="S7300Station_Demo",
+        source_path="synthetic://s7300_station_demo",
+        symbols=symbols,
+        blocks=[ob1, fc10, fc11, fb10, db20],
+        verbatim_sources=[scl_mode],
+        hardware=hardware,
+    )
+
+
+def _build_analog_tank_fbd_demo() -> S7Project:
+    symbols = SymbolTable()
+    for sym, addr, dtype, cmt in [
+        ("Level_Enable", "I 0.0", "BOOL", "Enable tank level control loop"),
+        ("Dose_Pulse", "I 0.1", "BOOL", "Dosing stroke pulse sensor"),
+        ("Inlet_Valve", "Q 0.0", "BOOL", "Tank inlet fill valve"),
+        ("High_Alarm", "Q 0.1", "BOOL", "High tank level alarm lamp"),
+        ("Dose_Ready", "M 30.0", "BOOL", "Dosing settle timer elapsed"),
+        ("Settle_TON", "T 1", "TIMER", "Level settle on-delay timer"),
+        ("Batch_CTU", "C 1", "COUNTER", "Completed dosing batch counter"),
+        ("Raw_Level", "MD 40", "REAL", "Raw transducer value"),
+        ("Zero_Offset", "MD 44", "REAL", "Transducer zero offset"),
+        ("Net_Raw", "MD 48", "REAL", "Zero-adjusted level reading"),
+        ("Scale_Gain", "MD 52", "REAL", "Engineering unit scale factor"),
+        ("Scaled_Lvl", "MD 56", "REAL", "Scaled tank level (liters)"),
+        ("Trim_Bias", "MD 60", "REAL", "Calibration trim bias"),
+        ("Final_Lvl", "MD 64", "REAL", "Final compensated tank level"),
+        ("High_SP", "MD 68", "REAL", "High level alarm setpoint"),
+        ("Low_SP", "MD 72", "REAL", "Low level refill setpoint"),
+        ("Tank_Scale_FC", "FC 30", "FC 30", "Analog tank scaling & dosing FBD"),
+        ("Tank_Params_DB", "DB 30", "DB 30", "Tank scaling & setpoint parameters"),
+    ]:
+        symbols.add(SymbolEntry(symbol=sym, address=addr, data_type=dtype, comment=cmt))
+
+    # Clean graphical FBD/LAD/ST/AWL networks showcasing SUB_R (-R), MUL_R (*R), ADD_R (+R),
+    # comparators (>=R, <=R), TON (SD T 1), and CTU (CU C 1).
+    fc30_ins = [
+        # Net 1 (8 bytes): SUB_R -> Net_Raw := Raw_Level - Zero_Offset
+        Instruction(offset=0, raw=b"\x00\x00", mnemonic="L", operand="MD 40"),
+        Instruction(offset=2, raw=b"\x00\x00", mnemonic="L", operand="MD 44"),
+        Instruction(offset=4, raw=b"\x59\x02", mnemonic="-R"),
+        Instruction(offset=6, raw=b"\x00\x00", mnemonic="T", operand="MD 48"),
+        # Net 2 (8 bytes): MUL_R -> Scaled_Lvl := Net_Raw * Scale_Gain
+        Instruction(offset=8, raw=b"\x00\x00", mnemonic="L", operand="MD 48"),
+        Instruction(offset=10, raw=b"\x00\x00", mnemonic="L", operand="MD 52"),
+        Instruction(offset=12, raw=b"\x69\x02", mnemonic="*R"),
+        Instruction(offset=14, raw=b"\x00\x00", mnemonic="T", operand="MD 56"),
+        # Net 3 (8 bytes): ADD_R -> Final_Lvl := Scaled_Lvl + Trim_Bias
+        Instruction(offset=16, raw=b"\x00\x00", mnemonic="L", operand="MD 56"),
+        Instruction(offset=18, raw=b"\x00\x00", mnemonic="L", operand="MD 60"),
+        Instruction(offset=20, raw=b"\x79\x02", mnemonic="+R"),
+        Instruction(offset=22, raw=b"\x00\x00", mnemonic="T", operand="MD 64"),
+        # Net 4 (10 bytes): Comparator <=R + Enable -> Inlet_Valve
+        Instruction(offset=24, raw=b"\xC0\x00", mnemonic="A", operand="I 0.0"),
+        Instruction(offset=26, raw=b"\x00\x00", mnemonic="L", operand="MD 64"),
+        Instruction(offset=28, raw=b"\x00\x00", mnemonic="L", operand="MD 72"),
+        Instruction(offset=30, raw=b"\x00\x00", mnemonic="<=R"),
+        Instruction(offset=32, raw=b"\xC8\x00", mnemonic="=", operand="Q 0.0"),
+        # Net 5 (10 bytes): Comparator >=R -> High_Alarm + TON settle timer
+        Instruction(offset=34, raw=b"\x00\x00", mnemonic="L", operand="MD 64"),
+        Instruction(offset=36, raw=b"\x00\x00", mnemonic="L", operand="MD 68"),
+        Instruction(offset=38, raw=b"\x00\x00", mnemonic=">=R"),
+        Instruction(offset=40, raw=b"\xC9\x00", mnemonic="=", operand="Q 0.1"),
+        Instruction(offset=42, raw=b"\x30\x0C", mnemonic="L", operand="S5T#3S"),
+        Instruction(offset=44, raw=b"\x1C\x01", mnemonic="SD", operand="T 1"),
+        # Net 6 (8 bytes): Settle timer done + CTU dosing pulse counter
+        Instruction(offset=46, raw=b"\xF8\x01", mnemonic="A", operand="T 1"),
+        Instruction(offset=48, raw=b"\x88\x1E", mnemonic="=", operand="M 30.0"),
+        Instruction(offset=50, raw=b"\xC1\x00", mnemonic="A", operand="I 0.1"),
+        Instruction(offset=52, raw=b"\x00\x00", mnemonic="CU", operand="C 1"),
+        Instruction(offset=54, raw=b"\x65\x00", mnemonic="BE"),
+    ]
+    fc30 = CompiledBlock(
+        block_type="FC",
+        block_number=30,
+        title="Analog Tank Level & Dosing",
+        author="open-awl",
+        family="DEMO",
+        language="FBD",
+        disassembly=DisassemblyResult(instructions=fc30_ins, decoded_count=len(fc30_ins), unknown_count=0),
+        interface=parse_interface_text(
+            "VAR_INPUT\n  EnableLoop : BOOL ;\n  RawSensor : REAL ;\nEND_VAR\n"
+            "VAR_OUTPUT\n  ScaledLevel : REAL ;\n  FillActive : BOOL ;\nEND_VAR\n"
+        ),
+        network_lengths=[8, 8, 8, 10, 12, 10],
+        network_comments=[
+            "SUB_R: Subtract zero offset",
+            "MUL_R: Scale to engineering units",
+            "ADD_R: Apply calibration trim bias",
+            "Low-level comparator drives inlet valve",
+            "High-level comparator & TON settle timer",
+            "Settle flag & CTU dosing batch counter",
+        ],
+    )
+
+    db30 = CompiledBlock(
+        block_type="DB",
+        block_number=30,
+        title="Tank Scaling Parameters",
+        author="open-awl",
+        family="DEMO",
+        language="DB",
+        interface=parse_interface_text(
+            "STRUCT\n"
+            "  ZeroOffset : REAL := 4.0 ;\n"
+            "  ScaleGain : REAL := 62.5 ;\n"
+            "  TrimBias : REAL := 0.5 ;\n"
+            "  LowSetpoint : REAL := 250.0 ;\n"
+            "  HighSetpoint : REAL := 900.0 ;\n"
+            "END_STRUCT ;\n"
+        ),
+    )
+
+    return S7Project(
+        name="AnalogTankFBD_Demo",
+        source_path="synthetic://analog_tank_fbd_demo",
+        symbols=symbols,
+        blocks=[fc30, db30],
     )
 
 
@@ -588,6 +882,8 @@ _INDEX_HTML = """<!DOCTYPE html>
       <option id="demo-traffic" value="demos/traffic_light_demo.html?v=__DEMO_BUILD_HASH__" data-demo="demos/traffic_light_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoTraffic" selected>Traffic Light</option>
       <option id="demo-conveyor" value="demos/conveyor_fb_demo.html?v=__DEMO_BUILD_HASH__" data-demo="demos/conveyor_fb_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoConveyor">Conveyor FB</option>
       <option id="demo-graph" value="demos/s7graph_sequencer_demo.html?v=__DEMO_BUILD_HASH__" data-demo="demos/s7graph_sequencer_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoGraph">S7-GRAPH Sequencer</option>
+      <option id="demo-s7300" value="demos/s7300_station_demo.html?v=__DEMO_BUILD_HASH__" data-demo="demos/s7300_station_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoS7300">S7-300 Station (HW + Lint)</option>
+      <option id="demo-tank" value="demos/analog_tank_fbd_demo.html?v=__DEMO_BUILD_HASH__" data-demo="demos/analog_tank_fbd_demo.html?v=__DEMO_BUILD_HASH__" data-i18n="demoTank">Analog Tank (FBD / Math)</option>
     </select>
   </div>
   <div class="drop-zone" id="dropzone">
@@ -639,6 +935,8 @@ const I18N = {
     demoTraffic: "Traffic Light",
     demoConveyor: "Conveyor FB",
     demoGraph: "S7-GRAPH Sequencer",
+    demoS7300: "S7-300 Station (HW + Lint)",
+    demoTank: "Analog Tank (FBD / Math)",
     dropTitle: "Drop a Classic STEP 7 .zip archive here, or click to select",
     showingDemo: "Showing instant demo: ",
     diffOld: "Old:",
@@ -666,6 +964,8 @@ const I18N = {
     demoTraffic: "Semáforo",
     demoConveyor: "Cinta FB + SCL",
     demoGraph: "Secuenciador S7-GRAPH",
+    demoS7300: "Estación S7-300 (HW + Lint)",
+    demoTank: "Tanque Analógico (FBD / Math)",
     dropTitle: "Arrastra un archivo .zip de STEP 7 Clásico aquí, o haz clic para seleccionar",
     showingDemo: "Mostrando demo instantánea: ",
     diffOld: "Anterior:",
@@ -983,6 +1283,8 @@ def build_site(out_dir: str | Path = REPO_ROOT / "_site") -> Path:
         ("traffic_light_demo.html", render_html_dossier(_build_traffic_light_demo(), lang="en")),
         ("conveyor_fb_demo.html", render_html_dossier(_build_conveyor_fb_demo(), lang="en")),
         ("s7graph_sequencer_demo.html", render_html_dossier(_build_s7graph_sequencer_demo(), lang="en")),
+        ("s7300_station_demo.html", render_html_dossier(_build_s7300_station_demo(), lang="en")),
+        ("analog_tank_fbd_demo.html", render_html_dossier(_build_analog_tank_fbd_demo(), lang="en")),
     ]
     h = hashlib.sha256(zip_bytes)
     for fname, content in demo_files:
