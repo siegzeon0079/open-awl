@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-26
+
+### Fixed
+- **Hardware Extraction (Real Archives):** Extended `extract_project_hardware()` in `src/open_awl/hardware.py` to scan `hOmSave7/*.s7h` and `/sdb/*.pg` (case-insensitive), explicitly skip `.umf` / `s7hmetadata.umf` catalog files, and filter out wildcard mask MLFBs containing `"xx"` (case-insensitive) in `extract_hardware_from_bytes()`.
+- Added unit tests in `tests/test_hardware.py` covering `1.s7h`, `00000089.PG`, `.umf` exclusion, and wildcard mask filtering.
+
 ## [0.9.1] - 2026-12-26
 
 ### Fixed

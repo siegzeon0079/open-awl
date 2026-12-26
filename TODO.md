@@ -50,4 +50,5 @@
 - [x] **Patch `v0.8.1`** — Fixed Dark-mode inline table Severity/Class badge contrast (ISA-101 Priority 1/2/3 + neutral); synced `docs/design_guidelines.md` (Sections 3e/3f).
 - [x] **Milestone `v0.9.0`** — Implemented Section 3g Hardware & Device Inventory (`hardware.py` MLFB extraction from `hOmSave7`/SDBs, **Hardware** tab, `hardware.csv` export, EN/ES empty state, unit tests); synced `docs/design_guidelines.md`.
 - [x] **Patch `v0.9.1`** — Pre-1.0 stabilization pass: 0 ruff errors, `__main__.py` + `-V`/`--version` CLI parity + test, `Development Status :: 4 - Beta`, refreshed `README.md`.
+- [x] **Patch `v0.9.2`** — Fixed real-archive hardware extraction (`hOmSave7/*.s7h`, `sdb/*.pg`, skip `.umf`/`s7hmetadata.umf`, filter `"xx"` wildcard MLFB masks) with unit tests.
 - [x] **A5.20 (`v0.6.20`)** — Locked Classic Tab Bar (`.tabs` / `.tab` / `.tab.active`) and `.bulk-view-toggle .seg-btn` to the canonical ISA-101.01 spec matching `open-zap` `v0.6.20` and `open-smc2` `v0.5.10`.

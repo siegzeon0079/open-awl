@@ -94,6 +94,8 @@ def extract_hardware_from_bytes(
     seen: dict[str, HardwareDevice] = {}
     for match in _MLFB_RE.finditer(data):
         raw_txt = match.group(1).decode("ascii", errors="ignore")
+        if "xx" in raw_txt.lower():
+            continue
         model = normalize_mlfb(raw_txt)
         key = re.sub(r"[^A-Za-z0-9]", "", model)
         if key in seen:
@@ -111,6 +113,8 @@ def extract_hardware_from_bytes(
     if not seen:
         for match in _MLFB_SHORT_RE.finditer(data):
             raw_txt = match.group(1).decode("ascii", errors="ignore")
+            if "xx" in raw_txt.lower():
+                continue
             model = normalize_mlfb(raw_txt)
             key = re.sub(r"[^A-Za-z0-9]", "", model)
             if key in seen or len(key) < 11:
@@ -146,12 +150,16 @@ def extract_project_hardware(vfs: Any, all_paths: list[tuple[str, str]]) -> list
                 existing.location = dev.location
 
     for norm, real in all_paths:
+        if norm.endswith(".umf") or "s7hmetadata.umf" in norm:
+            continue
         is_homsave = "homsave7/" in norm and norm.endswith(
-            ("hobject1.dbf", "hrelat1.dbf", ".dbf", ".dbt")
+            ("hobject1.dbf", "hrelat1.dbf", ".dbf", ".dbt", ".s7h")
         )
-        is_sdb = ("sdb" in norm.rsplit("/", 1)[-1]) and norm.endswith(
-            (".sdb", ".bin", ".dbf", ".dbt")
-        )
+        is_sdb = (
+            "/sdb/" in norm
+            or norm.startswith("sdb/")
+            or "sdb" in norm.rsplit("/", 1)[-1]
+        ) and norm.endswith((".pg", ".sdb", ".bin", ".dbf", ".dbt"))
         if not (is_homsave or is_sdb):
             continue
         try:
