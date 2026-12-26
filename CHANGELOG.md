@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.19] - 2026-12-26
+
+### Changed
+- **Canonical Workspace Outer Gutter (`A5.19b`):** Updated `main` padding from `14px 18px` to `12px` in `src/open_awl/html_dossier.py` so the Block Explorer left/top gutter matches `open-zap` and `open-smc2` pixel-for-pixel.
+
 ## [0.6.18] - 2026-12-26
 
 ### Changed

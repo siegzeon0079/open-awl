@@ -491,7 +491,7 @@ def render_html_dossier(project: S7Project, lang: str = "en") -> str:
     color: var(--ink-primary);
     border-bottom-color: var(--accent-active);
   }}
-  main {{ padding: 14px 18px; }}
+  main {{ padding: 12px; }}
   .workspace {{
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);

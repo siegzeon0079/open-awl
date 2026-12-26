@@ -37,3 +37,4 @@
 - [x] **A5.18 (`v0.6.16`)** — Aligned `260px` Block Explorer (`BLOCK EXPLORER` uppercase header, `3px solid #2563EB`, Dark active `#E2E6EC`), tightened `header.topbar` padding to `8px 18px`, and unified Dark SVG `--svg-hdr-bg: #252B33` / `--svg-bg: #2D3540`.
 - [x] **A5.18b (`v0.6.17`)** — Locked Classic Block Explorer to `260px minmax(0, 1fr)`, `6px` card radius, `8px 12px` header, `7px 10px` rows with `border-bottom: 1px solid var(--border)` dividers (`.block-item:last-child { border-bottom: 0; }`).
 - [x] **A5.19 (`v0.6.18`)** — Removed unselected `.block-item` dividers, locked hover (`#F7F8FA` / `#333C48`), active + active-hover, and scoped ISA-101 neutral-slate `.block-item .badge` styles (`11px`, `600`, `#CBD5E1` dark).
+- [x] **A5.19b (`v0.6.19`)** — Aligned `main` workspace outer padding from `14px 18px` to `12px` to match `open-zap` and `open-smc2`.
