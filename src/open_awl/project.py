@@ -17,6 +17,7 @@ from .interface import (
     parse_network_comments,
     parse_network_lengths,
 )
+from .limits import MAX_ZIP_TOTAL_BYTES, check_zip_limits, read_zip_member_bounded
 from .mc7 import DisassemblyResult, disassemble
 from .symbols import SymbolTable, parse_symlist_bytes
 
@@ -250,9 +251,16 @@ class _VirtualFs:
         self.root = path
         self._zf: zipfile.ZipFile | None = None
         self._entries: dict[str, str] = {}  # normalized posix lowercase -> real key
+        self._total_read = 0
 
         if path.is_file() and path.suffix.lower() == ".zip":
             self._zf = zipfile.ZipFile(path, "r")
+            try:
+                check_zip_limits(self._zf)
+            except Exception:
+                self._zf.close()
+                self._zf = None
+                raise
             for info in self._zf.infolist():
                 if not info.is_dir():
                     norm = info.filename.replace("\\", "/").lstrip("/").lower()
@@ -281,7 +289,18 @@ class _VirtualFs:
 
     def read_bytes(self, key: str) -> bytes:
         if self._zf is not None:
-            return self._zf.read(key)
+            remaining = MAX_ZIP_TOTAL_BYTES - self._total_read
+            if remaining < 0:
+                raise ValueError(
+                    f"ZIP archive exceeds maximum total decompressed size ({MAX_ZIP_TOTAL_BYTES} bytes)"
+                )
+            data = read_zip_member_bounded(self._zf, key)
+            self._total_read += len(data)
+            if self._total_read > MAX_ZIP_TOTAL_BYTES:
+                raise ValueError(
+                    f"ZIP archive exceeds maximum total decompressed size ({MAX_ZIP_TOTAL_BYTES} bytes)"
+                )
+            return data
         return (self.root / key).read_bytes()
 
     def find_sibling(self, norm_path: str, filename_lower: str) -> str | None:

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-27
+
+### Security
+- **Bounded archive decompression caps (`src/open_awl/limits.py`):** Added `MAX_DECOMPRESSED_BYTES` (128 MiB), `MAX_ZIP_TOTAL_BYTES` (256 MiB), `MAX_ZIP_MEMBERS` (10,000), `MAX_ZIP_DEPTH` (3), `check_zip_limits()`, `read_zip_member_bounded()`, and `decompress_zlib_bounded()`, wired into `_VirtualFs` in `src/open_awl/project.py` with a running total-bytes counter against spoofed ZIP headers.
+
 ## [0.11.3] - 2026-12-26
 
 ### Fixed
