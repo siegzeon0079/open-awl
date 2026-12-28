@@ -148,11 +148,15 @@ Siemens, SIMATIC, STEP 7, TIA Portal, and SINAMICS are trademarks of Siemens AG.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — local setup, verification checks, and clean-room / privacy rules.
 - [SECURITY.md](SECURITY.md) — offline threat model and private vulnerability reporting.
 
-## Companion Projects
+## Sibling Ecosystem
 
-- [open-ab](https://github.com/siegzeon0079/open-ab) ([Live web app](https://siegzeon0079.github.io/open-ab/)) — Offline Allen-Bradley / Rockwell Automation PLC, HMI, Motion, Safety, and Drive inspector (`.ACD`, `.L5X`, `.L5K`, `.RSS`, `.ccwarc`, `.apa`, `.optix`, `.PBA`/`.PVA`, `.cd3`, `.iuux`, `.csf`)
-- [open-zap](https://github.com/siegzeon0079/open-zap) ([Live web app](https://siegzeon0079.github.io/open-zap/)) — Offline Siemens TIA Portal (`.zap*` / SimaticML) inspector
-- [open-smc2](https://github.com/siegzeon0079/open-smc2) ([Live web app](https://siegzeon0079.github.io/open-smc2/)) — Offline Omron Sysmac Studio (`.smc2`) inspector
+| Repository | Target Platform | Formats |
+| :--- | :--- | :--- |
+| **[open-smc2](https://github.com/siegzeon0079/open-smc2)** | Omron Sysmac Studio | `.smc2` |
+| **[open-awl](https://github.com/siegzeon0079/open-awl)** | **Siemens STEP 7 (Classic)** | **`.s7p`, `.zip`** |
+| **[open-zap](https://github.com/siegzeon0079/open-zap)** | Siemens TIA Portal | `.zap*`, `.ap*` |
+| **[open-ab](https://github.com/siegzeon0079/open-ab)** | Rockwell / Allen-Bradley (Studio 5000, RSLogix 500, CCW, PanelView, PowerFlex) | `.ACD`, `.L5X`, `.L5K`, `.RSS`, `.ccwarc`, `.apa`, `.csf`, `.iuux` |
+| **[open-loguito](https://github.com/siegzeon0079/open-loguito)** | Siemens LOGO!Soft Comfort | `.lsc`, `.lld`, `.lma`, `.lnp`, `.mnp`, `.zip` |
 
 ## Changelog
 

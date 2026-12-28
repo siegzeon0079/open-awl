@@ -125,6 +125,16 @@ Suite actual: 90 pruebas aprobadas.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — configuración local, verificación y reglas *clean-room* / privacidad.
 - [SECURITY.md](SECURITY.md) — modelo de seguridad offline y reporte privado de vulnerabilidades.
 
+## Ecosistema Hermano
+
+| Repositorio | Plataforma Destino | Formatos |
+| :--- | :--- | :--- |
+| **[open-smc2](https://github.com/siegzeon0079/open-smc2)** | Omron Sysmac Studio | `.smc2` |
+| **[open-awl](https://github.com/siegzeon0079/open-awl)** | **Siemens STEP 7 (Classic)** | **`.s7p`, `.zip`** |
+| **[open-zap](https://github.com/siegzeon0079/open-zap)** | Siemens TIA Portal | `.zap*`, `.ap*` |
+| **[open-ab](https://github.com/siegzeon0079/open-ab)** | Rockwell / Allen-Bradley (Studio 5000, RSLogix 500, CCW, PanelView, PowerFlex) | `.ACD`, `.L5X`, `.L5K`, `.RSS`, `.ccwarc`, `.apa`, `.csf`, `.iuux` |
+| **[open-loguito](https://github.com/siegzeon0079/open-loguito)** | Siemens LOGO!Soft Comfort | `.lsc`, `.lld`, `.lma`, `.lnp`, `.mnp`, `.zip` |
+
 ## Registro de Cambios
 
 Consulta [CHANGELOG.md](CHANGELOG.md).
