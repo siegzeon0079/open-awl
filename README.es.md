@@ -113,6 +113,8 @@ open-awl batch ruta/a/proyectos -o out/lote
 
 ## Ejecutar Pruebas
 
+- Pruebas paralelas de corpus local: `python scripts/test_samples.py` (con `-j`/`--workers`; `Samples/` es solo local y está en `.gitignore`).
+
 ```bash
 pytest
 ```

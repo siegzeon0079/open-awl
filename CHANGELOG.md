@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Parallel Local Sample Runner (`scripts/test_samples.py`):** Added pure-stdlib `ProcessPoolExecutor` sample-archive runner with `-j`/`--workers` (`--workers 1` sequential mode) and `.s7p` parent-directory handling.
+
+## [0.12.0] - 2026-12-28
+
+### Added
+- **Technical Guides (`A11.5`):** Added `docs/S7P_FORMAT.md` and `docs/AWL_PROGRAMMING_GUIDE.md` and linked them in `README.md` and `README.es.md`.
+
 ## [0.11.4] - 2026-12-27
 
 ### Security
