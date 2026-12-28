@@ -47,7 +47,11 @@ def _run_one(sample_path: str) -> tuple[str, bool, str, float]:
 
 def _discover_samples(root: Path) -> list[Path]:
     return sorted(
-        p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in _EXTENSIONS
+        {
+            p.parent if p.suffix.lower() == ".s7p" else p
+            for p in root.rglob("*")
+            if p.is_file() and p.suffix.lower() in _EXTENSIONS
+        }
     )
 
 
