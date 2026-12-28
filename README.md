@@ -116,6 +116,8 @@ open-awl batch path/to/projects -o out/batch
 
 ## Running Tests
 
+- Parallel local sample corpus testing: `python scripts/test_samples.py` (with `-j`/`--workers`; `Samples/` is local-only and gitignored).
+
 ```bash
 pytest
 ```
