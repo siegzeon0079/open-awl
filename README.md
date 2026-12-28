@@ -145,6 +145,8 @@ Siemens, SIMATIC, STEP 7, TIA Portal, and SINAMICS are trademarks of Siemens AG.
 ## Documentation & Contributing
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — pipeline architecture, `.DBF`/`.DBT`, `SUBBLKTYP`, MC7 opcode families, and S7-GRAPH SFC reconstruction.
+- [docs/S7P_FORMAT.md](docs/S7P_FORMAT.md) — clean-room dBase IV `.DBF`/`.DBT`, `SYMLIST.DBF`, `SUBBLK.DBF`, `s7asrcom/`, `S7-GRAPH`, and `limits.py` reference.
+- [docs/AWL_PROGRAMMING_GUIDE.md](docs/AWL_PROGRAMMING_GUIDE.md) — MC7 opcode families, `OB`/`FC`/`FB`/`DB` emission, `tags_tia.xml`, `xref`, `OA001`–`OA006` lint, and view mappings.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — local setup, verification checks, and clean-room / privacy rules.
 - [SECURITY.md](SECURITY.md) — offline threat model and private vulnerability reporting.
 

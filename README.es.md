@@ -122,6 +122,8 @@ Suite actual: 90 pruebas aprobadas.
 ## Documentación y Contribuciones
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — arquitectura del pipeline, `.DBF`/`.DBT`, `SUBBLKTYP`, familias de opcodes MC7 y reconstrucción SFC S7-GRAPH.
+- [docs/S7P_FORMAT.md](docs/S7P_FORMAT.md) — referencia *clean-room* de dBase IV `.DBF`/`.DBT`, `SYMLIST.DBF`, `SUBBLK.DBF`, `s7asrcom/`, `S7-GRAPH` y `limits.py`.
+- [docs/AWL_PROGRAMMING_GUIDE.md](docs/AWL_PROGRAMMING_GUIDE.md) — familias de opcodes MC7, emisión `OB`/`FC`/`FB`/`DB`, `tags_tia.xml`, `xref`, lint `OA001`–`OA006` y mapeo de vistas.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — configuración local, verificación y reglas *clean-room* / privacidad.
 - [SECURITY.md](SECURITY.md) — modelo de seguridad offline y reporte privado de vulnerabilidades.
 
