@@ -11,6 +11,7 @@ from xml.etree import ElementTree as ET
 
 from .db_decoder import decode_db_layout
 from .emitter import render_block_awl
+from .limits import sanitize_csv_cell
 from .linter import lint_project, summarize_lint
 from .logic_ast import parse_awl_networks
 from .logic_svg import compute_block_lad_width, render_fbd_svg, render_lad_svg
@@ -26,7 +27,7 @@ def _symbols_to_csv_string(symbols: SymbolTable) -> str:
     writer = csv.writer(buf)
     writer.writerow(["Name", "Data Type", "Logical Address", "Comment"])
     for entry in symbols.entries:
-        writer.writerow([entry.symbol, entry.data_type, entry.address, entry.comment])
+        writer.writerow([sanitize_csv_cell(c) for c in [entry.symbol, entry.data_type, entry.address, entry.comment]])
     return buf.getvalue()
 
 

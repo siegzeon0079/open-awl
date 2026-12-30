@@ -10,6 +10,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 from .dbf import DbfTable, parse_dbf_bytes, read_dbf
+from .limits import sanitize_csv_cell
 
 # Map German/alternate STEP 7 area prefixes to canonical international IEC prefixes.
 _PREFIX_MAP: dict[str, str] = {
@@ -137,7 +138,10 @@ class SymbolTable:
             writer.writerow(["Name", "Data Type", "Logical Address", "Comment"])
             for entry in self.entries:
                 writer.writerow(
-                    [entry.symbol, entry.data_type, entry.address, entry.comment]
+                    [
+                        sanitize_csv_cell(c)
+                        for c in [entry.symbol, entry.data_type, entry.address, entry.comment]
+                    ]
                 )
         return out_path
 
