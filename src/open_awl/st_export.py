@@ -15,6 +15,7 @@ from typing import Any
 
 from .db_decoder import decode_db_layout
 from .emitter import render_block_awl
+from .limits import sanitize_csv_cell
 from .logic_ast import (
     And,
     Coil,
@@ -362,11 +363,8 @@ def export_sysmac_variables_csv(symbols: SymbolTable) -> str:
         raw_type = (entry.data_type or "").strip().upper()
         iec_type = _SYSMAC_TYPE_MAP.get(raw_type, entry.data_type.strip() or "BOOL")
         writer.writerow([
-            entry.symbol,
-            iec_type,
-            entry.address,
-            "FALSE",
-            entry.comment,
+            sanitize_csv_cell(c)
+            for c in [entry.symbol, iec_type, entry.address, "FALSE", entry.comment]
         ])
     return buf.getvalue()
 
@@ -443,7 +441,7 @@ def export_sysmac_bundle(project: S7Project, out_dir: str | Path) -> dict[str, A
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
         writer.writerow(["Block", "Address", "Section", "Name", "Type", "Initial", "Actual"])
-        writer.writerows(db_rows)
+        writer.writerows([[sanitize_csv_cell(c) for c in row] for row in db_rows])
         db_values_csv = dest / "db_values.csv"
         db_values_csv.write_text(buf.getvalue(), encoding="utf-8")
 
