@@ -122,7 +122,7 @@ open-awl batch path/to/projects -o out/batch
 pytest
 ```
 
-- **Current release:** `v0.12.0` (strict SemVer 2.0.0, pure Python 3.11+ stdlib).
+- **Current release:** `v0.12.1` (strict SemVer 2.0.0, pure Python 3.11+ stdlib).
 
 ## Disclaimers & Notices
 
