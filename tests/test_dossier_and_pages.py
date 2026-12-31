@@ -116,6 +116,11 @@ def test_build_pages_generates_expected_site(tmp_path: Path) -> None:
     assert "lint.sarif" in index_txt
     assert "export.zip" in index_txt
     assert 'cache: "no-store"' in index_txt
+    assert "let loadSeq = 0;" in index_txt
+    assert "if (seq !== loadSeq) return;" in index_txt
+    assert 'py.FS.unlink("/input.zip")' in index_txt
+    assert 'fileInput.value = "";' in index_txt
+    assert "Unable to load project: " in index_txt
     import re
     assert re.search(r"open_awl\.zip\?v=[0-9a-f]{8}", index_txt)
     assert "open-awl-ready" in index_txt

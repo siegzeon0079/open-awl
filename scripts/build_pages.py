@@ -949,6 +949,7 @@ const I18N = {
     diffRunning: "Computing semantic diff locally...",
     loadingPy: "Loading Pyodide WASM runtime...",
     parsing: "Parsing project archive locally...",
+    loadError: "Unable to load project: ",
     ready: "Ready",
     footer: "open-awl is an independent clean-room open-source project and is not affiliated with or endorsed by Siemens AG, OMRON Corporation, or PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio, and PLCopen are trademarks of their respective owners."
   },
@@ -978,6 +979,7 @@ const I18N = {
     diffRunning: "Calculando diff semántico localmente...",
     loadingPy: "Cargando entorno Pyodide WASM...",
     parsing: "Analizando archivo localmente...",
+    loadError: "No se pudo cargar el proyecto: ",
     ready: "Listo",
     footer: "open-awl es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por Siemens AG, OMRON Corporation ni PLCopen. Siemens, SIMATIC, STEP 7, TIA Portal, OMRON, Sysmac Studio y PLCopen son marcas comerciales de sus respectivos propietarios."
   }
@@ -989,6 +991,8 @@ let layout = localStorage.getItem("open-awl-layout") === "compact" ? "compact" :
 let pyodideReady = null;
 let lastExports = null;
 let lastProjectName = "export";
+let loadSeq = 0;
+let inputZipLoadSeq = 0;
 
 function syncIframe() {
   const frame = document.getElementById("viewer");
@@ -1030,11 +1034,13 @@ function downloadText(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
-async function ensurePyodide() {
+async function ensurePyodide(seq) {
   if (pyodideReady) return pyodideReady;
   const statusEl = document.getElementById("status");
-  statusEl.dataset.custom = "1";
-  statusEl.textContent = I18N[lang].loadingPy;
+  if (seq === loadSeq) {
+    statusEl.dataset.custom = "1";
+    statusEl.textContent = I18N[lang].loadingPy;
+  }
   pyodideReady = (async () => {
     await new Promise((resolve, reject) => {
       const s = document.createElement("script");
@@ -1053,20 +1059,28 @@ with zipfile.ZipFile("/open_awl.zip", "r") as zf:
 if "/pkg" not in sys.path:
     sys.path.insert(0, "/pkg")
 `);
-    document.getElementById("status").textContent = I18N[lang].ready;
+    if (seq === loadSeq) statusEl.textContent = I18N[lang].ready;
     return py;
   })();
   return pyodideReady;
 }
 
 async function handleZipFile(file) {
-  const py = await ensurePyodide();
-  document.getElementById("status").textContent = I18N[lang].parsing;
-  const buf = new Uint8Array(await file.arrayBuffer());
-  py.FS.writeFile("/input.zip", buf);
-  py.globals.set("UI_LANG", lang);
-  py.globals.set("UPLOADED_FILENAME", file.name);
-  const resultJson = await py.runPythonAsync(`
+  const seq = ++loadSeq;
+  let py = null;
+  const statusEl = document.getElementById("status");
+  statusEl.dataset.custom = "1";
+  try {
+    py = await ensurePyodide(seq);
+    if (seq !== loadSeq) return;
+    statusEl.textContent = I18N[lang].parsing;
+    const buf = new Uint8Array(await file.arrayBuffer());
+    if (seq !== loadSeq) return;
+    inputZipLoadSeq = seq;
+    py.FS.writeFile("/input.zip", buf);
+    py.globals.set("UI_LANG", lang);
+    py.globals.set("UPLOADED_FILENAME", file.name);
+    const resultJson = await py.runPythonAsync(`
 import base64, json, shutil, zipfile
 from pathlib import Path
 from open_awl.project import load_project
@@ -1117,19 +1131,33 @@ json.dumps({
     "bundleB64": base64.b64encode(bundle_path.read_bytes()).decode("ascii"),
 })
 `);
-  const res = JSON.parse(resultJson);
-  lastExports = res;
-  lastProjectName = res.name || "export";
-  const exportSel = document.getElementById("export-select");
-  exportSel.disabled = false;
-  exportSel.value = "";
-  document.getElementById("dl-graph-svg").disabled = !res.hasGraph;
-  document.getElementById("demo-select").value = "";
-  document.getElementById("viewer").removeAttribute("src");
-  document.getElementById("viewer").srcdoc = res.html;
-  const statusEl = document.getElementById("status");
-  statusEl.dataset.custom = "1";
-  statusEl.textContent = I18N[lang].ready + " — " + lastProjectName;
+    if (seq !== loadSeq) return;
+    const res = JSON.parse(resultJson);
+    lastExports = res;
+    lastProjectName = res.name || "export";
+    const exportSel = document.getElementById("export-select");
+    exportSel.disabled = false;
+    exportSel.value = "";
+    document.getElementById("dl-graph-svg").disabled = !res.hasGraph;
+    document.getElementById("demo-select").value = "";
+    const frame = document.getElementById("viewer");
+    frame.dataset.loadSeq = String(seq);
+    frame.removeAttribute("src");
+    frame.srcdoc = res.html;
+    statusEl.textContent = I18N[lang].ready + " — " + lastProjectName;
+  } catch (error) {
+    if (seq !== loadSeq) return;
+    statusEl.dataset.custom = "1";
+    statusEl.textContent = I18N[lang].loadError + (error && error.message ? error.message : String(error));
+  } finally {
+    if (py && inputZipLoadSeq === seq) {
+      try {
+        py.FS.unlink("/input.zip");
+      } catch {
+      }
+      inputZipLoadSeq = 0;
+    }
+  }
 }
 
 document.querySelectorAll("[data-lang-btn]").forEach(btn => {
@@ -1153,11 +1181,17 @@ document.querySelectorAll("[data-layout-btn]").forEach(btn => {
     applyUi();
   });
 });
-document.getElementById("viewer").addEventListener("load", syncIframe);
+const viewer = document.getElementById("viewer");
+viewer.dataset.loadSeq = String(loadSeq);
+viewer.addEventListener("load", () => {
+  if (Number(viewer.dataset.loadSeq) === loadSeq) syncIframe();
+});
 document.getElementById("demo-select").addEventListener("change", ev => {
   const sel = ev.target;
   if (!sel.value) return;
+  const seq = ++loadSeq;
   const frame = document.getElementById("viewer");
+  frame.dataset.loadSeq = String(seq);
   frame.removeAttribute("srcdoc");
   frame.src = sel.value;
   const exportSel = document.getElementById("export-select");
@@ -1247,7 +1281,9 @@ const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("file-input");
 dropzone.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {
-  if (fileInput.files?.[0]) handleZipFile(fileInput.files[0]);
+  const file = fileInput.files?.[0];
+  fileInput.value = "";
+  if (file) handleZipFile(file);
 });
 dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
 dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
