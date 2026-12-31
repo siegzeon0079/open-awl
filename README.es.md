@@ -2,6 +2,8 @@
 
 # open-awl
 
+> **Desarrollo inicial (0.x):** Este proyecto está en una fase inicial de desarrollo; las funciones y las interfaces pueden cambiar.
+
 [![CI](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml)
 [![Pages](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml)
 [![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -110,6 +112,12 @@ open-awl batch ruta/a/proyectos -o out/lote
 - **Bloques S7-GRAPH:** Los bloques secuenciales `S7-GRAPH` (`BLKLANG` en `{6, 7, 70}`) se reconstruyen en diagramas SFC *clean-room* (pasos, transiciones, bifurcaciones, bucles, nombres/comentarios y condiciones de transición `JL` + acciones de paso decodificadas); únicamente los bloques de runtime de Siemens como `FC 72` se excluyen de las métricas de cobertura MC7 de código de usuario.
 - **Cobertura MC7:** `v0.5.1` decodifica `L`/`T DIB`/`DIW`/`DID` de DB de instancia, `LAR1 P#`, `L T#<ms>ms` y comparaciones `DINT` de 32 bits; los opcodes MC7 poco comunes o no mapeados se emiten de forma segura como comentarios `// UNKNOWN_MC7: <hex>` para que el desensamblado nunca falle.
 - **Bloques de datos (`DB`):** Las interfaces se decodifican de forma recursiva para informar valores iniciales/actuales en informes bilingües y CSV; el AWL emitido sigue siendo una plantilla estructural `DATA_BLOCK`, no una reconstrucción completa de UDT.
+
+## Avisos y descargos de responsabilidad
+
+### Aviso de ingeniería, seguridad y garantía
+
+`open-awl` es una herramienta de solo lectura y sin conexión para inspección, documentación, análisis estático y asistencia para migraciones, proporcionada **«tal cual» y sin garantía de ningún tipo** bajo la [Licencia MIT](LICENSE). **No está certificada para seguridad**; toda la lógica PLC, las asignaciones de etiquetas y los parámetros de hardware deben verificarse con el software oficial de ingeniería del proveedor antes de poner en servicio maquinaria industrial.
 
 ## Ejecutar Pruebas
 

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-30
+
+### Security
+- **Project Directory Access (`A9.3`):** Blocked symlink traversal in project directories and enforced a file-size cap.
+
+### Fixed
+- **Browser Inspector (`A9.4`):** Guarded `loadSeq`, cleaned up the MEMFS filesystem, improved error recovery, and reset the input after changes.
+
+### Changed
+- Added translated Early Development (0.x) notices to both READMEs and the Spanish AS-IS/no-warranty disclaimer.
+- Synchronized package and README release versions to `0.12.2`.
+
 ## [0.12.1] - 2026-12-30
 
 ### Security

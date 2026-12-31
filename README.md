@@ -2,6 +2,8 @@ English | [Español](README.es.md)
 
 # open-awl
 
+> **Early Development (0.x):** This project is in early development; features and interfaces may change.
+
 [![CI](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/ci.yml)
 [![Pages](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml/badge.svg)](https://github.com/siegzeon0079/open-awl/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -122,7 +124,7 @@ open-awl batch path/to/projects -o out/batch
 pytest
 ```
 
-- **Current release:** `v0.12.1` (strict SemVer 2.0.0, pure Python 3.11+ stdlib).
+- **Current release:** `v0.12.2` (strict SemVer 2.0.0, pure Python 3.11+ stdlib).
 
 ## Disclaimers & Notices
 
