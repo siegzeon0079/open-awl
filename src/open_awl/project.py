@@ -17,7 +17,12 @@ from .interface import (
     parse_network_comments,
     parse_network_lengths,
 )
-from .limits import MAX_ZIP_TOTAL_BYTES, check_zip_limits, read_zip_member_bounded
+from .limits import (
+    MAX_DECOMPRESSED_BYTES,
+    MAX_ZIP_TOTAL_BYTES,
+    check_zip_limits,
+    read_zip_member_bounded,
+)
 from .mc7 import DisassemblyResult, disassemble
 from .symbols import SymbolTable, parse_symlist_bytes
 
@@ -248,7 +253,7 @@ class _VirtualFs:
     """Thin abstraction over either a filesystem directory or a zip archive."""
 
     def __init__(self, path: Path) -> None:
-        self.root = path
+        self.root = path.resolve() if path.is_dir() else path
         self._zf: zipfile.ZipFile | None = None
         self._entries: dict[str, str] = {}  # normalized posix lowercase -> real key
         self._total_read = 0
@@ -266,10 +271,17 @@ class _VirtualFs:
                     norm = info.filename.replace("\\", "/").lstrip("/").lower()
                     self._entries[norm] = info.filename
         elif path.is_dir():
+            root_resolved = path.resolve()
             for child in sorted(path.rglob("*")):
-                if child.is_file():
-                    rel = child.relative_to(path).as_posix()
-                    self._entries[rel.lower()] = rel
+                if child.is_symlink():
+                    continue
+                resolved = child.resolve()
+                if not resolved.is_relative_to(root_resolved) or not resolved.is_file():
+                    continue
+                if resolved.stat().st_size > MAX_DECOMPRESSED_BYTES:
+                    continue
+                rel = child.relative_to(path).as_posix()
+                self._entries[rel.lower()] = rel
         else:
             raise FileNotFoundError(f"Project path is neither a directory nor a .zip archive: {path}")
 
@@ -301,7 +313,17 @@ class _VirtualFs:
                     f"ZIP archive exceeds maximum total decompressed size ({MAX_ZIP_TOTAL_BYTES} bytes)"
                 )
             return data
-        return (self.root / key).read_bytes()
+        path = self.root / key
+        if path.is_symlink():
+            raise ValueError(f"Project file is a symlink and cannot be read: {path}")
+        resolved = path.resolve()
+        if not resolved.is_relative_to(self.root):
+            raise ValueError(f"Project file escapes project root: {path}")
+        if resolved.stat().st_size > MAX_DECOMPRESSED_BYTES:
+            raise ValueError(
+                f"Project file exceeds maximum size ({MAX_DECOMPRESSED_BYTES} bytes): {path}"
+            )
+        return resolved.read_bytes()
 
     def find_sibling(self, norm_path: str, filename_lower: str) -> str | None:
         parent = norm_path.rsplit("/", 1)[0] if "/" in norm_path else ""

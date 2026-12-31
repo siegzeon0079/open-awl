@@ -71,6 +71,38 @@ def test_load_project_from_extracted_dir(synthetic_s7p_zip: Path, tmp_path: Path
     assert len(project.verbatim_sources) == 1
 
 
+def test_project_directory_symlink_sources_are_not_loaded_or_emitted(
+    tmp_path: Path, monkeypatch
+) -> None:
+    project_dir = tmp_path / "project"
+    source_dir = project_dir / "s7asrcom"
+    source_dir.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    external_sources = {
+        "secret.awl": "EXTERNAL_AWL_SECRET",
+        "secret.scl": "EXTERNAL_SCL_SECRET",
+    }
+    for filename, content in external_sources.items():
+        target = outside / filename
+        target.write_text(content, encoding="utf-8")
+        (source_dir / filename).symlink_to(target)
+
+    (source_dir / "oversized.awl").write_text("OVERSIZED", encoding="utf-8")
+    monkeypatch.setattr("open_awl.project.MAX_DECOMPRESSED_BYTES", 4)
+    project = load_project(project_dir)
+    assert project.verbatim_sources == []
+
+    summary = export_project(project, tmp_path / "exported")
+    emitted = "\n".join(
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in summary.out_dir.rglob("*")
+        if path.is_file()
+    )
+    assert "EXTERNAL_AWL_SECRET" not in emitted
+    assert "EXTERNAL_SCL_SECRET" not in emitted
+
+
 def test_cli_inspect_export_and_batch(
     synthetic_s7p_zip: Path, tmp_path: Path, capsys
 ) -> None:
