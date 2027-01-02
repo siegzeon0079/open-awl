@@ -1,6 +1,6 @@
 # ISA-101 & IEC 61131-3 Companion Design Guidelines
 
-Canonical visual, color, layout, and schematic standard shared across the clean-room industrial automation companion suite (`open-smc2`, `open-awl`, `open-zap`, and `smc2-3d-viewer`). Every web shell, offline HTML dossier, and SVG logic/HMI renderer must conform to this specification to prevent visual drift across releases and coding agents.
+Canonical visual, color, layout, and schematic standard shared across the clean-room industrial automation companion suite (`open-smc2`, `open-awl`, `open-zap`, `open-ab`, `open-loguito`, `open-cimu`, `open-codito`, and `smc2-3d-viewer`). Every web shell, offline HTML dossier, and SVG logic/HMI renderer must conform to this specification to prevent visual drift across releases and coding agents.
 
 ---
 
@@ -105,7 +105,7 @@ ANSI/ISA-101.01 specifies 16–22 arcminutes visual angle, sans-serif mixed case
 - **Inner Dossier Left-Rail Sidebar:** `--bg-surface` vertical section rail (`1px solid var(--border)` right) with compact brand/subtitle header and anchor links (`Overview`, `POUs (N)`, `Global Variables`, `Data Types`, `Cross-Reference`, `Lint`, `PLCopen XML`, `Migration`, `Hardware & Motion`, `Tasks`, `HMI`, `3D Scene`).
 - **Embedded Theme-Toggle Deduplication:** Hide the sidebar's `#theme-toggle` button when embedded (`window.parent && window.parent !== window`), keeping it visible in standalone offline `.html` exports.
 - **Uncapped Wide-Screen Main Pane (`.main`):** `padding: 20px 24px 40px; max-width: none; width: 100%;` so Ladder/ST/table cards fill 100% of wide screens (`1368px`–`2560px`) with zero wasted right-side margin.
-- **Overview KPI Grid (`.kpi-grid`):** `display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-bottom: 22px;` using `--bg-elevated` `.kpi-card` tiles (`11px` uppercase `--ink-secondary` label + `15px` bold value).
+- **Overview KPI Grid (`.kpi-grid`):** `display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-bottom: 22px;` using `--bg-elevated` `.kpi-card` tiles (`11px` uppercase `--ink-secondary` label + `16px` bold value).
 - **Section & POU Cards:** Full-width `--bg-elevated` `.section` cards (`1px solid var(--border)`, `border-radius: 5px`, `padding: 16px 18px`) with inline kind-filter pills + search input and stacked `.pou-card` items reusing the exact same ISA-101 tokens and IEC 61131-3 `100%` edge-to-edge LAD/FBD/ST renderer as `Classic`.
 
 ---
@@ -147,7 +147,7 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
 
 ## 3b. ISA-101.01 Text Code Visualizer & Syntax Palette (`ST` / `SCL` / `AWL` / `STL`)
 
-All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`) share one locked specification for text code wells, action buttons, disclosure links, and syntax highlighting:
+All three PLC dossier apps (`open-awl`, `open-zap`, `open-smc2`, `open-ab`, `open-loguito`, `open-cimu`, `open-codito`) share one locked specification for text code wells, action buttons, disclosure links, and syntax highlighting:
 
 - **Code Well (`<pre>`):**
   - Light: `background: #F1F3F6; color: #1E242B;`
