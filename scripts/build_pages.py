@@ -627,6 +627,8 @@ _INDEX_HTML = """<!DOCTYPE html>
   body {
     margin: 0;
     font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
     background: var(--bg-canvas);
     color: var(--ink-primary);
     display: flex;
@@ -669,6 +671,7 @@ _INDEX_HTML = """<!DOCTYPE html>
   .toolbar { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
   .btn {
     padding: 4px 9px;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     background: var(--bg-elevated);
@@ -693,6 +696,7 @@ _INDEX_HTML = """<!DOCTYPE html>
   .pill-group .btn {
     background: var(--bg-elevated);
     color: var(--ink-primary);
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     padding: 4px 9px;
